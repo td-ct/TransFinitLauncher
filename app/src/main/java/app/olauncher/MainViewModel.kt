@@ -421,7 +421,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-        val uploadWorkRequest = PeriodicWorkRequestBuilder<WallpaperWorker>(4, TimeUnit.HOURS)
+        val uploadWorkRequest = PeriodicWorkRequestBuilder<WallpaperWorker>(
+            prefs.wallpaperIntervalHours.toLong(),
+            TimeUnit.HOURS
+        )
             .setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.HOURS)
             .setConstraints(constraints)
             .build()

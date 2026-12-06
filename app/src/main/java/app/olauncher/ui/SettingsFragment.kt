@@ -27,7 +27,9 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogNotWorkingBinding
 import app.olauncher.databinding.DialogTextSizeBinding
+import app.olauncher.databinding.DialogWallpaperKeywordBinding
 import app.olauncher.databinding.FragmentSettingsBinding
+import app.olauncher.helper.PublicDomainWallpaper
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.getColorFromAttr
@@ -114,6 +116,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
             R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
+            R.id.wallpaperSourceLayout -> showWallpaperSourceMenu(view)
+            R.id.wallpaperCategoryLayout -> showWallpaperCategoryMenu(view)
+            R.id.wallpaperKeywordLayout -> showWallpaperKeywordDialog()
+            R.id.wallpaperIntervalLayout -> showWallpaperIntervalMenu(view)
             R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
             R.id.dateTime -> showDateTimeMenu(view)
@@ -183,6 +189,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.dailyWallpaperUrl.setOnClickListener(this)
         binding.dailyWallpaper.setOnClickListener(this)
+        binding.wallpaperSourceLayout.setOnClickListener(this)
+        binding.wallpaperCategoryLayout.setOnClickListener(this)
+        binding.wallpaperKeywordLayout.setOnClickListener(this)
+        binding.wallpaperIntervalLayout.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
         binding.dateTime.setOnClickListener(this)
@@ -278,6 +288,44 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
+    private fun showWallpaperSourceMenu(anchor: View) {
+        val sources = listOf(
+            Constants.WALLPAPER_SOURCE_DEFAULT,
+            Constants.WALLPAPER_SOURCE_OPENVERSE,
+            Constants.WALLPAPER_SOURCE_MET,
+        )
+        anchor.showPopupMenu(
+            configure = { menu ->
+                sources.forEachIndexed { index, source ->
+                    menu.add(Menu.NONE, index, index, getString(PublicDomainWallpaper.sourceLabel(source)))
+                }
+            }
+        ) { item -> updateWallpaperSource(sources[item.itemId]) }
+    }
+
+    private fun showWallpaperCategoryMenu(anchor: View) {
+        val categories = PublicDomainWallpaper.categoriesFor(prefs.wallpaperSource)
+        if (categories.isEmpty()) return
+        anchor.showPopupMenu(
+            configure = { menu ->
+                categories.forEachIndexed { index, category ->
+                    menu.add(Menu.NONE, index, index, getString(category.label))
+                }
+            }
+        ) { item -> updateWallpaperCategory(categories[item.itemId].id) }
+    }
+
+    private fun showWallpaperIntervalMenu(anchor: View) {
+        val intervals = Constants.WALLPAPER_INTERVALS_HOURS
+        anchor.showPopupMenu(
+            configure = { menu ->
+                intervals.forEachIndexed { index, hours ->
+                    menu.add(Menu.NONE, index, index, intervalLabel(hours))
+                }
+            }
+        ) { item -> updateWallpaperInterval(intervals[item.itemId]) }
+    }
+
     // Dialogs
 
     private fun showDialog(newDialog: OlDialog) {
@@ -297,6 +345,32 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             textSizePlus.setOnClickListener { adjustTextSizePreview(0.1f, this) }
         }
         dialog.setOnDismissListener { applyTextSizeScale() }
+        showDialog(dialog)
+    }
+
+    private fun showWallpaperKeywordDialog() {
+        var input: DialogWallpaperKeywordBinding? = null
+        val previousKeyword = prefs.wallpaperKeyword
+        val dialog = requireContext().createDialog(
+            R.string.wallpaper_keyword,
+            R.string.okay,
+            message = R.string.wallpaper_keyword_message,
+        ) { container ->
+            DialogWallpaperKeywordBinding.inflate(layoutInflater, container, false)
+                .also { input = it }.root
+        }
+        input?.wallpaperKeywordInput?.apply {
+            setText(previousKeyword)
+            setSelection(length())
+        }
+        dialog.setOnDismissListener {
+            val keyword = input?.wallpaperKeywordInput?.text?.toString()?.trim().orEmpty()
+            if (keyword != previousKeyword) {
+                prefs.wallpaperKeyword = keyword
+                populateWallpaperText()
+                updateWallpaperWorker()
+            }
+        }
         showDialog(dialog)
     }
 
@@ -606,6 +680,49 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun populateWallpaperText() {
         if (prefs.dailyWallpaper) binding.dailyWallpaper.text = getString(R.string.on)
         else binding.dailyWallpaper.text = getString(R.string.off)
+
+        val publicDomainSource = prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
+        binding.wallpaperSource.text = getString(PublicDomainWallpaper.sourceLabel(prefs.wallpaperSource))
+        binding.wallpaperCategory.text = getString(
+            PublicDomainWallpaper.categoryFor(prefs.wallpaperSource, prefs.wallpaperCategory).label
+        )
+        binding.wallpaperKeyword.text =
+            prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
+        binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalHours)
+
+        val optionsVisibility = if (publicDomainSource) View.VISIBLE else View.GONE
+        binding.wallpaperCategoryLayout.visibility = optionsVisibility
+        binding.wallpaperKeywordLayout.visibility = optionsVisibility
+        binding.wallpaperIntervalLayout.visibility = optionsVisibility
+    }
+
+    private fun intervalLabel(hours: Int): String =
+        resources.getQuantityString(R.plurals.wallpaper_interval_hours, hours, hours)
+
+    private fun updateWallpaperSource(source: String) {
+        if (prefs.wallpaperSource == source) return
+        prefs.wallpaperSource = source
+        prefs.wallpaperCategory = PublicDomainWallpaper.ANY_CATEGORY
+        populateWallpaperText()
+        updateWallpaperWorker()
+    }
+
+    private fun updateWallpaperCategory(categoryId: String) {
+        if (prefs.wallpaperCategory == categoryId) return
+        prefs.wallpaperCategory = categoryId
+        populateWallpaperText()
+        updateWallpaperWorker()
+    }
+
+    private fun updateWallpaperInterval(hours: Int) {
+        if (prefs.wallpaperIntervalHours == hours) return
+        prefs.wallpaperIntervalHours = hours
+        populateWallpaperText()
+        updateWallpaperWorker()
+    }
+
+    private fun updateWallpaperWorker() {
+        if (prefs.dailyWallpaper) viewModel.setWallpaperWorker()
     }
 
     private fun updateHomeBottomAlignment() {

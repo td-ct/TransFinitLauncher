@@ -20,6 +20,10 @@ class Prefs(context: Context) {
     private val KEYBOARD_MESSAGE = "KEYBOARD_MESSAGE"
     private val DAILY_WALLPAPER = "DAILY_WALLPAPER"
     private val DAILY_WALLPAPER_URL = "DAILY_WALLPAPER_URL"
+    private val WALLPAPER_SOURCE = "WALLPAPER_SOURCE"
+    private val WALLPAPER_CATEGORY = "WALLPAPER_CATEGORY"
+    private val WALLPAPER_KEYWORD = "WALLPAPER_KEYWORD"
+    private val WALLPAPER_INTERVAL_HOURS = "WALLPAPER_INTERVAL_HOURS"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
     private val HOME_BOTTOM_ALIGNMENT = "HOME_BOTTOM_ALIGNMENT"
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
@@ -159,6 +163,22 @@ class Prefs(context: Context) {
     var dailyWallpaperUrl: String
         get() = prefs.getString(DAILY_WALLPAPER_URL, "").toString()
         set(value) = prefs.edit { putString(DAILY_WALLPAPER_URL, value).apply() }
+
+    var wallpaperSource: String
+        get() = prefs.getString(WALLPAPER_SOURCE, Constants.WALLPAPER_SOURCE_DEFAULT).toString()
+        set(value) = prefs.edit { putString(WALLPAPER_SOURCE, value).apply() }
+
+    var wallpaperCategory: String
+        get() = prefs.getString(WALLPAPER_CATEGORY, "").toString()
+        set(value) = prefs.edit { putString(WALLPAPER_CATEGORY, value).apply() }
+
+    var wallpaperKeyword: String
+        get() = prefs.getString(WALLPAPER_KEYWORD, "").toString()
+        set(value) = prefs.edit { putString(WALLPAPER_KEYWORD, value).apply() }
+
+    var wallpaperIntervalHours: Int
+        get() = prefs.getInt(WALLPAPER_INTERVAL_HOURS, Constants.DEFAULT_WALLPAPER_INTERVAL_HOURS)
+        set(value) = prefs.edit { putInt(WALLPAPER_INTERVAL_HOURS, value).apply() }
 
     var homeAppsNum: Int
         get() = prefs.getInt(HOME_APPS_NUM, 4)

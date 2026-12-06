@@ -145,4 +145,31 @@
     <string name="unable_to_open_shortcut">Verknüpfung kann nicht geöffnet werden</string>
     <string name="unable_to_open_app_info">App-Informationen können nicht geöffnet werden</string>
     <string name="bold_font">Fette Schrift</string>
+    <string name="wallpaper_source">Hintergrundbild-Quelle</string>
+    <string name="wallpaper_source_default">Olauncher</string>
+    <string name="wallpaper_source_openverse">Openverse</string>
+    <string name="wallpaper_source_met">The Met</string>
+    <string name="wallpaper_category">Hintergrundbild-Kategorie</string>
+    <string name="wallpaper_any">Alle</string>
+    <string name="wallpaper_category_photographs">Fotografie</string>
+    <string name="wallpaper_category_illustrations">Illustrationen</string>
+    <string name="wallpaper_category_digitized_artwork">Digitalisierte Kunst</string>
+    <string name="wallpaper_category_european_paintings">Europäische Malerei</string>
+    <string name="wallpaper_category_modern_art">Moderne Kunst</string>
+    <string name="wallpaper_category_drawings_and_prints">Zeichnungen und Drucke</string>
+    <string name="wallpaper_category_asian_art">Asiatische Kunst</string>
+    <string name="wallpaper_category_greek_and_roman_art">Griechische und römische Kunst</string>
+    <string name="wallpaper_category_egyptian_art">Ägyptische Kunst</string>
+    <string name="wallpaper_category_islamic_art">Islamische Kunst</string>
+    <string name="wallpaper_category_medieval_art">Mittelalterliche Kunst</string>
+    <string name="wallpaper_category_arms_and_armor">Waffen und Rüstungen</string>
+    <string name="wallpaper_category_musical_instruments">Musikinstrumente</string>
+    <string name="wallpaper_category_american_decorative_arts">Amerikanische dekorative Kunst</string>
+    <string name="wallpaper_keyword">Hintergrundbild-Stichwort</string>
+    <string name="wallpaper_keyword_message">Mit diesem Stichwort werden die neuen Hintergrundbilder gesucht. Leer lassen für beliebige Public-Domain-Bilder.</string>
+    <string name="wallpaper_interval">Neues Hintergrundbild</string>
+    <plurals name="wallpaper_interval_hours">
+        <item quantity="one">Jede Stunde</item>
+        <item quantity="other">Alle %1$d Stunden</item>
+    </plurals>
 </resources>

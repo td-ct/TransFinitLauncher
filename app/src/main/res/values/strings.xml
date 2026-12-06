@@ -180,4 +180,31 @@
     <string name="invalid_shortcut">Invalid shortcut</string>
     <string name="shortcut_not_found">Shortcut not found</string>
     <string name="unable_to_open_shortcut">Unable to open shortcut</string>
+    <string name="wallpaper_source">Wallpaper source</string>
+    <string name="wallpaper_source_default">Olauncher</string>
+    <string name="wallpaper_source_openverse">Openverse</string>
+    <string name="wallpaper_source_met">The Met</string>
+    <string name="wallpaper_category">Wallpaper category</string>
+    <string name="wallpaper_any">Any</string>
+    <string name="wallpaper_category_photographs">Photographs</string>
+    <string name="wallpaper_category_illustrations">Illustrations</string>
+    <string name="wallpaper_category_digitized_artwork">Digitized artwork</string>
+    <string name="wallpaper_category_european_paintings">European paintings</string>
+    <string name="wallpaper_category_modern_art">Modern art</string>
+    <string name="wallpaper_category_drawings_and_prints">Drawings and prints</string>
+    <string name="wallpaper_category_asian_art">Asian art</string>
+    <string name="wallpaper_category_greek_and_roman_art">Greek and Roman art</string>
+    <string name="wallpaper_category_egyptian_art">Egyptian art</string>
+    <string name="wallpaper_category_islamic_art">Islamic art</string>
+    <string name="wallpaper_category_medieval_art">Medieval art</string>
+    <string name="wallpaper_category_arms_and_armor">Arms and armor</string>
+    <string name="wallpaper_category_musical_instruments">Musical instruments</string>
+    <string name="wallpaper_category_american_decorative_arts">American decorative arts</string>
+    <string name="wallpaper_keyword">Wallpaper keyword</string>
+    <string name="wallpaper_keyword_message">The new wallpapers are searched with this keyword. Leave it empty to get any public domain image.</string>
+    <string name="wallpaper_interval">New wallpaper every</string>
+    <plurals name="wallpaper_interval_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %1$d hours</item>
+    </plurals>
 </resources>

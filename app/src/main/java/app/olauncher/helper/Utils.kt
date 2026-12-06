@@ -44,7 +44,6 @@ import app.olauncher.data.shortcutIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.Collator
@@ -347,22 +346,38 @@ fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String) {
         context.showToast(context.getString(R.string.unable_to_open_app_info))
 }
 
-suspend fun getBitmapFromURL(src: String?): Bitmap? {
+suspend fun getBitmapFromURL(src: String?, maxDimension: Int = 0): Bitmap? {
     return withContext(Dispatchers.IO) {
         var bitmap: Bitmap? = null
         try {
             val url = URL(src)
             val connection: HttpURLConnection = url
                 .openConnection() as HttpURLConnection
+            connection.connectTimeout = 15000
+            connection.readTimeout = 30000
             connection.doInput = true
             connection.connect()
-            val input: InputStream = connection.inputStream
-            bitmap = BitmapFactory.decodeStream(input)
+            val bytes = connection.inputStream.use { it.readBytes() }
+            bitmap = if (maxDimension <= 0)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            else
+                decodeBitmapInSampleSize(bytes, maxDimension)
         } catch (e: Exception) {
             e.printStackTrace()
         }
         bitmap
     }
+}
+
+private fun decodeBitmapInSampleSize(bytes: ByteArray, maxDimension: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sampleSize = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= maxDimension)
+        sampleSize *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
 }
 
 suspend fun getWallpaperBitmap(originalImage: Bitmap, width: Int, height: Int): Bitmap {
@@ -397,12 +412,13 @@ suspend fun getWallpaperBitmap(originalImage: Bitmap, width: Int, height: Int): 
 
 suspend fun setWallpaper(appContext: Context, url: String): Boolean {
     return withContext(Dispatchers.IO) {
-        val originalImageBitmap = getBitmapFromURL(url) ?: return@withContext false
         if (appContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && isTablet(appContext).not())
             return@withContext false
 
         val wallpaperManager = WallpaperManager.getInstance(appContext)
         val (width, height) = getScreenDimensions(appContext)
+        val originalImageBitmap = getBitmapFromURL(url, maxOf(width, height))
+            ?: return@withContext false
         val scaledBitmap = getWallpaperBitmap(originalImageBitmap, width, height)
 
         try {
