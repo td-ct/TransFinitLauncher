@@ -23,7 +23,9 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
+import app.olauncher.data.updateTileAt
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.deletePinnedShortcut
 import app.olauncher.helper.hideKeyboard
@@ -33,6 +35,7 @@ import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openSearch
 import app.olauncher.helper.openUrl
+import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
 import app.olauncher.helper.uninstall
@@ -47,6 +50,8 @@ class AppDrawerFragment : BaseFragment() {
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
+    private var groupSlot = 0
+    private var groupPath = IntArray(0)
     private var currentAppList: List<AppModel>? = null
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
@@ -71,6 +76,8 @@ class AppDrawerFragment : BaseFragment() {
         arguments?.let {
             flag = it.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
             canRename = it.getBoolean(Constants.Key.RENAME, false)
+            groupSlot = it.getInt(Constants.Key.GROUP_SLOT, 0)
+            groupPath = it.getIntArray(Constants.Key.GROUP_PATH) ?: IntArray(0)
         }
 
         initViews()
@@ -91,6 +98,13 @@ class AppDrawerFragment : BaseFragment() {
         } catch (e: Exception) {
             e.printStackTrace()
         }
+        updateHeaderActions()
+    }
+
+    private fun updateHeaderActions() {
+        val homeAppSlot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
+        binding.createGroup.isVisible =
+            groupSlot == 0 && homeAppSlot in 1..8 && binding.search.query.isBlank()
     }
 
     private fun initSearch() {
@@ -111,6 +125,7 @@ class AppDrawerFragment : BaseFragment() {
                     adapter.filter.filter(newText)
                     binding.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
+                    updateHeaderActions()
                     updatePrecisionScrollBar()
                     return true
                 } catch (e: Exception) {
@@ -153,11 +168,16 @@ class AppDrawerFragment : BaseFragment() {
             flag,
             prefs.appLabelAlignment,
             appClickListener = { appModel ->
-                viewModel.selectedApp(appModel, flag)
-                if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
+                if (groupSlot != 0) {
+                    saveTileApp(appModel)
                     findNavController().popBackStack(R.id.mainFragment, false)
-                else
-                    closeDrawer()
+                } else {
+                    viewModel.selectedApp(appModel, flag)
+                    if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
+                        findNavController().popBackStack(R.id.mainFragment, false)
+                    else
+                        closeDrawer()
+                }
             },
             appInfoListener = {
                 openAppInfo(
@@ -316,7 +336,42 @@ class AppDrawerFragment : BaseFragment() {
             binding.search.query.isBlank() && adapter.itemCount > 0
     }
 
+    private fun saveTileApp(appModel: AppModel) {
+        val tile = when (appModel) {
+            is AppModel.App -> HomeTile.App(
+                label = appModel.appLabel,
+                packageName = appModel.appPackage,
+                activityClassName = appModel.activityClassName ?: "",
+                user = appModel.user.toString(),
+            )
+
+            is AppModel.PinnedShortcut -> HomeTile.App(
+                label = appModel.appLabel,
+                packageName = appModel.appPackage,
+                activityClassName = "",
+                user = appModel.user.toString(),
+                isShortcut = true,
+                shortcutId = appModel.shortcutId,
+            )
+
+            is AppModel.PrivateSpaceHeader -> return
+        }
+        val root = prefs.getHomeGroup(groupSlot) ?: return
+        prefs.setHomeGroup(groupSlot, root.updateTileAt(groupPath.toList()) { tile })
+    }
+
     private fun initClickListeners() {
+        binding.createGroup.setOnClickListener {
+            val slot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
+            if (slot !in 1..8) return@setOnClickListener
+            showGroupNameDialog { label ->
+                prefs.setHomeGroup(slot, HomeTile.Group(label, listOf(HomeTile.Empty)))
+                prefs.clearHomeApp(slot)
+                viewModel.refreshHome(false)
+                closeDrawer()
+            }
+        }
+
         binding.appRename.setOnClickListener {
             val name = binding.search.query.toString().trim()
             if (name.isEmpty()) {

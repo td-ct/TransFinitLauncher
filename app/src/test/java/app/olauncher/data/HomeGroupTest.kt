@@ -90,6 +90,34 @@ class HomeGroupTest {
     }
 
     @Test
+    fun tileAtFollowsTilePath() {
+        val root = HomeTile.Group("E-Mail", listOf(chat, work.copy(children = listOf(mail))))
+
+        assertEquals(chat, root.tileAt(listOf(0)))
+        assertEquals(mail, root.tileAt(listOf(1, 0)))
+        assertNull(root.tileAt(emptyList()))
+        assertNull(root.tileAt(listOf(4)))
+    }
+
+    @Test
+    fun updateTileAtWritesIntoNestedGroup() {
+        val root = HomeTile.Group("E-Mail", listOf(chat, work.copy(children = listOf(mail))))
+
+        val updated = root.updateTileAt(listOf(1, 0)) { HomeTile.Empty }
+
+        assertEquals(HomeTile.Empty, updated.tileAt(listOf(1, 0)))
+        assertEquals(chat, updated.tileAt(listOf(0)))
+    }
+
+    @Test
+    fun updateTileAtLeavesTreeUntouchedForMissingPath() {
+        val root = HomeTile.Group("E-Mail", listOf(chat))
+
+        assertEquals(root, root.updateTileAt(listOf(0, 1)) { HomeTile.Empty })
+        assertEquals(root, root.updateTileAt(emptyList()) { HomeTile.Empty })
+    }
+
+    @Test
     fun codecRoundTripsNestedGroups() {
         val slots = mapOf(
             1 to HomeTile.Group("E-Mail", listOf(mail, HomeTile.Empty, HomeTile.Group("Arbeit", listOf(chat)))),

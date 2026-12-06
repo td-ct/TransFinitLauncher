@@ -33,6 +33,25 @@ The only outbound traffic is the wallpaper feature:
 Requests are plain `GET`s for images/JSON with a static `User-Agent`. No account, device or usage
 data is sent, and no analytics, crash reporting or ad SDK is bundled.
 
+## Home groups
+
+Slots 1-8 stay plain app slots. To turn one into a group, long-press it as usual and tap
+`Group` in the app list header, then type the name.
+
+Inside a group the other tiles disappear, and every tile can be
+
+- long-pressed: choose app, create group, add tile above, add tile below, delete tile
+- tapped: launch the app, enter the nested group, or pick an app for an empty tile
+
+Groups nest to any depth and system back leaves one level. Deleting a middle tile re-centres
+the remaining tiles. Group trees are stored as JSON in the `HOME_GROUPS` preference.
+
+## App drawer scroll bar
+
+The strip on the right edge of the full app list scrolls it while dragging. The drag speed
+selects the resolution: a slow drag moves a few pixels per finger pixel, a fast swipe jumps
+through the list. Releasing leaves the list where it is, there is no fling.
+
 ## Installing without a Play Protect block
 
 Play Protect blocks sideloaded APKs that declare `ACCESSIBILITY`, `RECEIVE_SMS`, `READ_SMS` or a

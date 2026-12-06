@@ -53,6 +53,21 @@ fun HomeTile.Group.updateGroupAt(
     return replaceAt(path.first(), child.updateGroupAt(path.drop(1), transform))
 }
 
+fun HomeTile.Group.tileAt(path: List<Int>): HomeTile? {
+    if (path.isEmpty()) return null
+    val parent = groupAt(path.dropLast(1)) ?: return null
+    return parent.children.getOrNull(path.last())
+}
+
+fun HomeTile.Group.updateTileAt(path: List<Int>, transform: (HomeTile) -> HomeTile): HomeTile.Group {
+    if (path.isEmpty()) return this
+    val index = path.last()
+    return updateGroupAt(path.dropLast(1)) { group ->
+        val tile = group.children.getOrNull(index) ?: return@updateGroupAt group
+        group.replaceAt(index, transform(tile))
+    }
+}
+
 object HomeGroupCodec {
 
     private const val KEY_TYPE = "type"

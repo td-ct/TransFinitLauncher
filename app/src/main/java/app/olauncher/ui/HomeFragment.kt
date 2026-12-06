@@ -9,6 +9,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.Menu
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -28,7 +30,13 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
+import app.olauncher.data.groupAt
+import app.olauncher.data.insertAt
+import app.olauncher.data.removeAt
+import app.olauncher.data.replaceAt
+import app.olauncher.data.updateGroupAt
 import app.olauncher.databinding.FragmentHomeBinding
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.dpToPx
@@ -41,6 +49,8 @@ import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.setPlainWallpaperByTheme
+import app.olauncher.helper.showGroupNameDialog
+import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
@@ -50,12 +60,32 @@ import java.util.Locale
 
 class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
+    companion object {
+        private const val MENU_TILE_APP = 1
+        private const val MENU_TILE_GROUP = 2
+        private const val MENU_TILE_ABOVE = 3
+        private const val MENU_TILE_BELOW = 4
+        private const val MENU_TILE_DELETE = 5
+    }
+
     private lateinit var prefs: Prefs
     private lateinit var viewModel: MainViewModel
     private lateinit var deviceManager: DevicePolicyManager
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
+
+    private var openSlot = 0
+    private val openPath = mutableListOf<Int>()
+    private val groupTileViews = mutableListOf<View>()
+
+    private val backCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (openPath.isNotEmpty()) openPath.removeAt(openPath.lastIndex) else openSlot = 0
+            isEnabled = openSlot != 0
+            populateHomeScreen(false)
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -75,6 +105,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
         initClickListeners()
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
     }
 
     override fun onResume() {
@@ -264,6 +295,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeApp6.gravity = horizontalGravity
         binding.homeApp7.gravity = horizontalGravity
         binding.homeApp8.gravity = horizontalGravity
+        groupTileViews.forEach { (it as TextView).gravity = horizontalGravity }
     }
 
     private fun populateDateTime() {
@@ -318,62 +350,38 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
 
+        val group = currentGroup()
+        if (group != null) {
+            populateGroupTiles(group)
+            return
+        }
+        resetGroupState()
+
+        clearGroupTiles()
         val homeAppsNum = prefs.homeAppsNum
         if (homeAppsNum == 0) return
 
-        binding.homeApp1.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp1, prefs.appName1, prefs.appPackage1, prefs.appUser1, prefs.isShortcut1, prefs.shortcutId1)) {
-            prefs.appName1 = ""
-            prefs.appPackage1 = ""
-        }
-        if (homeAppsNum == 1) return
-
-        binding.homeApp2.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp2, prefs.appName2, prefs.appPackage2, prefs.appUser2, prefs.isShortcut2, prefs.shortcutId2)) {
-            prefs.appName2 = ""
-            prefs.appPackage2 = ""
-        }
-        if (homeAppsNum == 2) return
-
-        binding.homeApp3.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp3, prefs.appName3, prefs.appPackage3, prefs.appUser3, prefs.isShortcut3, prefs.shortcutId3)) {
-            prefs.appName3 = ""
-            prefs.appPackage3 = ""
-        }
-        if (homeAppsNum == 3) return
-
-        binding.homeApp4.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp4, prefs.appName4, prefs.appPackage4, prefs.appUser4, prefs.isShortcut4, prefs.shortcutId4)) {
-            prefs.appName4 = ""
-            prefs.appPackage4 = ""
-        }
-        if (homeAppsNum == 4) return
-
-        binding.homeApp5.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp5, prefs.appName5, prefs.appPackage5, prefs.appUser5, prefs.isShortcut5, prefs.shortcutId5)) {
-            prefs.appName5 = ""
-            prefs.appPackage5 = ""
-        }
-        if (homeAppsNum == 5) return
-
-        binding.homeApp6.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp6, prefs.appName6, prefs.appPackage6, prefs.appUser6, prefs.isShortcut6, prefs.shortcutId6)) {
-            prefs.appName6 = ""
-            prefs.appPackage6 = ""
-        }
-        if (homeAppsNum == 6) return
-
-        binding.homeApp7.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp7, prefs.appName7, prefs.appPackage7, prefs.appUser7, prefs.isShortcut7, prefs.shortcutId7)) {
-            prefs.appName7 = ""
-            prefs.appPackage7 = ""
-        }
-        if (homeAppsNum == 7) return
-
-        binding.homeApp8.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp8, prefs.appName8, prefs.appPackage8, prefs.appUser8, prefs.isShortcut8, prefs.shortcutId8)) {
-            prefs.appName8 = ""
-            prefs.appPackage8 = ""
+        homeSlotViews().forEachIndexed { index, view ->
+            val slot = index + 1
+            if (slot > homeAppsNum) {
+                view.visibility = View.GONE
+                return@forEachIndexed
+            }
+            view.visibility = View.VISIBLE
+            val slotGroup = prefs.getHomeGroup(slot)
+            if (slotGroup != null) {
+                view.text = slotGroup.label
+                return@forEachIndexed
+            }
+            val installed = setHomeAppText(
+                view,
+                prefs.getAppName(slot),
+                prefs.getAppPackage(slot),
+                prefs.getAppUser(slot),
+                prefs.getIsShortcut(slot),
+                prefs.getShortcutId(slot),
+            )
+            if (!installed) prefs.clearHomeApp(slot)
         }
     }
 
@@ -424,14 +432,152 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun hideHomeApps() {
-        binding.homeApp1.visibility = View.GONE
-        binding.homeApp2.visibility = View.GONE
-        binding.homeApp3.visibility = View.GONE
-        binding.homeApp4.visibility = View.GONE
-        binding.homeApp5.visibility = View.GONE
-        binding.homeApp6.visibility = View.GONE
-        binding.homeApp7.visibility = View.GONE
-        binding.homeApp8.visibility = View.GONE
+        clearGroupTiles()
+        homeSlotViews().forEach { it.visibility = View.GONE }
+    }
+
+    private fun homeSlotViews(): List<TextView> = listOf(
+        binding.homeApp1,
+        binding.homeApp2,
+        binding.homeApp3,
+        binding.homeApp4,
+        binding.homeApp5,
+        binding.homeApp6,
+        binding.homeApp7,
+        binding.homeApp8,
+    )
+
+    private fun clearGroupTiles() {
+        groupTileViews.forEach { binding.homeAppsLayout.removeView(it) }
+        groupTileViews.clear()
+    }
+
+    private fun currentGroup(): HomeTile.Group? {
+        if (openSlot == 0) return null
+        return prefs.getHomeGroup(openSlot)?.groupAt(openPath)
+    }
+
+    private fun openGroup(slot: Int, path: List<Int> = emptyList()) {
+        openSlot = slot
+        openPath.clear()
+        openPath.addAll(path)
+        backCallback.isEnabled = true
+        populateHomeScreen(false)
+    }
+
+    private fun resetGroupState() {
+        if (openSlot == 0) return
+        openSlot = 0
+        openPath.clear()
+        backCallback.isEnabled = false
+    }
+
+    private fun populateGroupTiles(group: HomeTile.Group) {
+        homeSlotViews().forEach { it.visibility = View.GONE }
+        clearGroupTiles()
+        group.children.forEachIndexed { index, tile ->
+            val view = layoutInflater
+                .inflate(R.layout.adapter_home_tile, binding.homeAppsLayout, false) as TextView
+            view.text = tile.label
+            view.gravity = prefs.homeAlignment
+            view.tag = index
+            view.setOnTouchListener(getGroupTileTouchListener(requireContext(), view))
+            binding.homeAppsLayout.addView(view)
+            groupTileViews.add(view)
+        }
+    }
+
+    private fun getGroupTileTouchListener(context: Context, view: View): View.OnTouchListener {
+        return object : ViewSwipeTouchListener(context, view) {
+            override fun onSwipeLeft() {
+                super.onSwipeLeft()
+                openSwipeLeftApp()
+            }
+
+            override fun onSwipeRight() {
+                super.onSwipeRight()
+                openSwipeRightApp()
+            }
+
+            override fun onSwipeUp() {
+                super.onSwipeUp()
+                showAppList(Constants.FLAG_LAUNCH_APP)
+            }
+
+            override fun onSwipeDown() {
+                super.onSwipeDown()
+                expandNotificationDrawer(requireContext())
+            }
+
+            override fun onClick(view: View) {
+                onGroupTileClick(view.tag as Int)
+            }
+
+            override fun onLongClick(view: View) {
+                showTileMenu(view)
+            }
+        }
+    }
+
+    private fun onGroupTileClick(index: Int) {
+        val group = currentGroup() ?: return
+        when (val tile = group.children.getOrNull(index)) {
+            is HomeTile.App -> launchAppOrShortcut(
+                appName = tile.label,
+                packageName = tile.packageName,
+                activityClassName = tile.activityClassName.ifBlank { null },
+                shortcutId = tile.shortcutId,
+                isShortcut = tile.isShortcut,
+                userString = tile.user,
+            )
+
+            is HomeTile.Group -> openGroup(openSlot, openPath + index)
+
+            else -> requestAppForTile(index)
+        }
+    }
+
+    private fun showTileMenu(view: View) {
+        val index = view.tag as? Int ?: return
+        val group = currentGroup() ?: return
+        val tile = group.children.getOrNull(index) ?: return
+        view.showPopupMenu(
+            configure = { menu ->
+                menu.add(Menu.NONE, MENU_TILE_APP, 0, R.string.tile_choose_app)
+                if (tile !is HomeTile.Group)
+                    menu.add(Menu.NONE, MENU_TILE_GROUP, 1, R.string.tile_create_group)
+                menu.add(Menu.NONE, MENU_TILE_ABOVE, 2, R.string.tile_add_above)
+                menu.add(Menu.NONE, MENU_TILE_BELOW, 3, R.string.tile_add_below)
+                menu.add(Menu.NONE, MENU_TILE_DELETE, 4, R.string.tile_delete)
+            },
+        ) { item ->
+            when (item.itemId) {
+                MENU_TILE_APP -> requestAppForTile(index)
+                MENU_TILE_GROUP -> showGroupNameDialog { label ->
+                    mutateCurrentGroup { it.replaceAt(index, HomeTile.Group(label, listOf(HomeTile.Empty))) }
+                }
+
+                MENU_TILE_ABOVE -> mutateCurrentGroup { it.insertAt(index, HomeTile.Empty) }
+                MENU_TILE_BELOW -> mutateCurrentGroup { it.insertAt(index + 1, HomeTile.Empty) }
+                MENU_TILE_DELETE -> mutateCurrentGroup { it.removeAt(index) }
+            }
+        }
+    }
+
+    private fun mutateCurrentGroup(transform: (HomeTile.Group) -> HomeTile.Group) {
+        val root = prefs.getHomeGroup(openSlot) ?: return
+        prefs.setHomeGroup(openSlot, root.updateGroupAt(openPath, transform))
+        populateHomeScreen(false)
+    }
+
+    private fun requestAppForTile(index: Int) {
+        viewModel.getAppList(true)
+        val args = bundleOf(
+            Constants.Key.FLAG to Constants.FLAG_SET_HOME_APP_1,
+            Constants.Key.GROUP_SLOT to openSlot,
+            Constants.Key.GROUP_PATH to (openPath + index).toIntArray(),
+        )
+        findNavController().navigate(R.id.action_mainFragment_to_appListFragment, args)
     }
 
     private fun launchAppOrShortcut(
@@ -495,6 +641,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun homeAppClicked(location: Int) {
+        if (prefs.getHomeGroup(location) != null) {
+            openGroup(location)
+            return
+        }
         launchAppOrShortcut(
             appName = prefs.getAppName(location),
             packageName = prefs.getAppPackage(location),
@@ -716,6 +866,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        backCallback.remove()
+        clearGroupTiles()
         super.onDestroyView()
         _binding = null
     }

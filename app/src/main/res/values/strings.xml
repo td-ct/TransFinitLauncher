@@ -32,6 +32,16 @@
     <string name="home_button_show_recents">Home button for recents</string>
     <string name="admin_permission_message">Olauncher uses the device admin permission for one feature only: locking the screen on double tap. Olauncher does not collect or share any data.</string>
     <string name="admin_permission_removed">Device admin permission removed.</string>
+    <string name="group_create_short">Group</string>
+    <string name="group_create_title">Create group</string>
+    <string name="group_name_hint">Group name</string>
+    <string name="group_name_required">Type a group name first</string>
+    <string name="group_create_action">Create</string>
+    <string name="tile_choose_app">Choose app</string>
+    <string name="tile_create_group">Create group</string>
+    <string name="tile_add_above">Add tile above</string>
+    <string name="tile_add_below">Add tile below</string>
+    <string name="tile_delete">Delete tile</string>
     <string name="about">About</string>
     <string name="off">Off</string>
     <string name="on">On</string>

@@ -666,6 +666,35 @@ class Prefs(context: Context) {
         if (appPackageSwipeRight == packageName) appActivityClassNameRight = activityClassName
     }
 
+    fun getHomeGroup(location: Int): HomeTile.Group? = getHomeGroups()[location]
+
+    fun getHomeGroups(): Map<Int, HomeTile.Group> = HomeGroupCodec.decode(homeGroups)
+
+    fun setHomeGroup(location: Int, group: HomeTile.Group) {
+        val groups = getHomeGroups().toMutableMap()
+        groups[location] = group
+        homeGroups = HomeGroupCodec.encode(groups)
+    }
+
+    fun removeHomeGroup(location: Int) {
+        val groups = getHomeGroups().toMutableMap()
+        if (groups.remove(location) == null) return
+        homeGroups = HomeGroupCodec.encode(groups)
+    }
+
+    fun clearHomeApp(location: Int) {
+        when (location) {
+            1 -> { appName1 = ""; appPackage1 = ""; appActivityClassName1 = null; appUser1 = ""; isShortcut1 = false; shortcutId1 = "" }
+            2 -> { appName2 = ""; appPackage2 = ""; appActivityClassName2 = null; appUser2 = ""; isShortcut2 = false; shortcutId2 = "" }
+            3 -> { appName3 = ""; appPackage3 = ""; appActivityClassName3 = null; appUser3 = ""; isShortcut3 = false; shortcutId3 = "" }
+            4 -> { appName4 = ""; appPackage4 = ""; appActivityClassName4 = null; appUser4 = ""; isShortcut4 = false; shortcutId4 = "" }
+            5 -> { appName5 = ""; appPackage5 = ""; appActivityClassName5 = null; appUser5 = ""; isShortcut5 = false; shortcutId5 = "" }
+            6 -> { appName6 = ""; appPackage6 = ""; appActivityClassName6 = null; appUser6 = ""; isShortcut6 = false; shortcutId6 = "" }
+            7 -> { appName7 = ""; appPackage7 = ""; appActivityClassName7 = null; appUser7 = ""; isShortcut7 = false; shortcutId7 = "" }
+            8 -> { appName8 = ""; appPackage8 = ""; appActivityClassName8 = null; appUser8 = ""; isShortcut8 = false; shortcutId8 = "" }
+        }
+    }
+
     fun getAppRenameLabel(appPackage: String): String = prefs.getString(appPackage, "").toString()
 
     fun setAppRenameLabel(appPackage: String, renameLabel: String) = prefs.edit { putString(appPackage, renameLabel) }

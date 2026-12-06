@@ -128,6 +128,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (appModel) {
             is AppModel.PrivateSpaceHeader -> return
             is AppModel.App -> {
+                prefs.removeHomeGroup(position)
                 when (position) {
                     1 -> {
                         prefs.appName1 = appModel.appLabel
@@ -204,6 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             is AppModel.PinnedShortcut -> {
+                prefs.removeHomeGroup(position)
                 when (position) {
                     1 -> {
                         prefs.appName1 = appModel.appLabel

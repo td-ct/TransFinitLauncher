@@ -8,11 +8,14 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.EditText
 import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import app.olauncher.R
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogBaseBinding
 
@@ -117,4 +120,24 @@ fun Context.showMessageDialog(
     val dialog = createDialog(title, action, message = message, onAction = onAction)
     dialog.showRespectingStatusBar()
     return dialog
+}
+
+fun Fragment.showGroupNameDialog(onConfirm: (String) -> Unit) {
+    var input: EditText? = null
+    val dialog = requireContext().createDialog(
+        title = R.string.group_create_title,
+        action = R.string.group_create_action,
+        content = { container ->
+            val view = layoutInflater.inflate(R.layout.dialog_group_name, container, false)
+            input = view.findViewById(R.id.groupNameInput)
+            view
+        },
+        onAction = {
+            val label = input?.text?.toString()?.trim().orEmpty()
+            if (label.isEmpty()) requireContext().showToast(R.string.group_name_required)
+            else onConfirm(label)
+        },
+    )
+    dialog.showRespectingStatusBar()
+    input?.showKeyboard()
 }

@@ -5,6 +5,8 @@ object Constants {
     object Key {
         const val FLAG = "flag"
         const val RENAME = "rename"
+        const val GROUP_SLOT = "groupSlot"
+        const val GROUP_PATH = "groupPath"
     }
 
     object Dialog {
