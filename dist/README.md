@@ -8,13 +8,29 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 | `Olauncher-Spinoff-6.11.5-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-8338058e2d89811faaa0888d66d54a7d01bacef9cf73f19794521ae58b4e7e8f  Olauncher-Spinoff-6.11.5-debug.apk
-5d7d89b835007f15a7fe3c78cd92d2afbd88bab3200c82f16ab271d35cb10ddc  Olauncher-Spinoff-6.11.5-release.aab
+880b7f5d6760a73240c79858fefe4d1bd6191ef0e442c9170704a13278099968  Olauncher-Spinoff-6.11.5-debug.apk
+36be6a3117a25e8026b13289e176f790537fa4ea02624d557d8c06e64bdeb1cc  Olauncher-Spinoff-6.11.5-release.aab
 ```
 
 Both have versionName `v6.11.5` and versionCode `117`.
 
-The AAB is unsigned because the repository has no signing config, so it cannot be uploaded to Play as is:
+## Signing your own APK
+
+The release build is signed with your own key as soon as a `keystore.properties`
+exists next to `settings.gradle` (it is git-ignored, see `keystore.properties.sample`):
+
+```properties
+storeFile=/absolute/path/to/upload-keystore.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+```bash
+./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+Without that file the release build stays unsigned, and the AAB has to be signed manually:
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
