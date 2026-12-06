@@ -1,0 +1,134 @@
+package app.olauncher.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+sealed interface HomeTile {
+    val label: String
+
+    data class App(
+        override val label: String,
+        val packageName: String,
+        val activityClassName: String,
+        val user: String,
+        val isShortcut: Boolean = false,
+        val shortcutId: String = "",
+    ) : HomeTile
+
+    data class Group(
+        override val label: String,
+        val children: List<HomeTile> = emptyList(),
+    ) : HomeTile
+
+    data object Empty : HomeTile {
+        override val label: String get() = ""
+    }
+}
+
+fun HomeTile.Group.insertAt(index: Int, tile: HomeTile): HomeTile.Group =
+    copy(children = children.toMutableList().apply { add(index.coerceIn(0, size), tile) })
+
+fun HomeTile.Group.removeAt(index: Int): HomeTile.Group =
+    copy(children = children.filterIndexed { i, _ -> i != index })
+
+fun HomeTile.Group.replaceAt(index: Int, tile: HomeTile): HomeTile.Group {
+    if (index !in children.indices) return this
+    return copy(children = children.toMutableList().apply { set(index, tile) })
+}
+
+fun HomeTile.Group.groupAt(path: List<Int>): HomeTile.Group? {
+    var current: HomeTile.Group = this
+    for (index in path) {
+        current = current.children.getOrNull(index) as? HomeTile.Group ?: return null
+    }
+    return current
+}
+
+fun HomeTile.Group.updateGroupAt(
+    path: List<Int>,
+    transform: (HomeTile.Group) -> HomeTile.Group,
+): HomeTile.Group {
+    if (path.isEmpty()) return transform(this)
+    val child = children.getOrNull(path.first()) as? HomeTile.Group ?: return this
+    return replaceAt(path.first(), child.updateGroupAt(path.drop(1), transform))
+}
+
+object HomeGroupCodec {
+
+    private const val KEY_TYPE = "type"
+    private const val KEY_LABEL = "label"
+    private const val KEY_CHILDREN = "children"
+    private const val KEY_PACKAGE = "package"
+    private const val KEY_ACTIVITY = "activity"
+    private const val KEY_USER = "user"
+    private const val KEY_SHORTCUT = "shortcut"
+    private const val KEY_SHORTCUT_ID = "shortcutId"
+
+    private const val TYPE_APP = "app"
+    private const val TYPE_GROUP = "group"
+    private const val TYPE_EMPTY = "empty"
+
+    fun encode(slots: Map<Int, HomeTile.Group>): String {
+        val json = JSONObject()
+        slots.toSortedMap().forEach { (slot, group) -> json.put(slot.toString(), encodeTile(group)) }
+        return json.toString()
+    }
+
+    fun decode(raw: String?): Map<Int, HomeTile.Group> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            val json = JSONObject(raw)
+            json.keys().asSequence()
+                .mapNotNull { key ->
+                    val slot = key.toIntOrNull() ?: return@mapNotNull null
+                    val tile = json.optJSONObject(key)?.let { decodeTile(it) }
+                    if (tile is HomeTile.Group) slot to tile else null
+                }
+                .toMap()
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    private fun encodeTile(tile: HomeTile): JSONObject = when (tile) {
+        is HomeTile.App -> JSONObject()
+            .put(KEY_TYPE, TYPE_APP)
+            .put(KEY_LABEL, tile.label)
+            .put(KEY_PACKAGE, tile.packageName)
+            .put(KEY_ACTIVITY, tile.activityClassName)
+            .put(KEY_USER, tile.user)
+            .put(KEY_SHORTCUT, tile.isShortcut)
+            .put(KEY_SHORTCUT_ID, tile.shortcutId)
+
+        is HomeTile.Group -> JSONObject()
+            .put(KEY_TYPE, TYPE_GROUP)
+            .put(KEY_LABEL, tile.label)
+            .put(KEY_CHILDREN, JSONArray().apply { tile.children.forEach { put(encodeTile(it)) } })
+
+        HomeTile.Empty -> JSONObject().put(KEY_TYPE, TYPE_EMPTY)
+    }
+
+    private fun decodeTile(json: JSONObject): HomeTile? = when (json.optString(KEY_TYPE)) {
+        TYPE_APP -> HomeTile.App(
+            label = json.optString(KEY_LABEL),
+            packageName = json.optString(KEY_PACKAGE),
+            activityClassName = json.optString(KEY_ACTIVITY),
+            user = json.optString(KEY_USER),
+            isShortcut = json.optBoolean(KEY_SHORTCUT),
+            shortcutId = json.optString(KEY_SHORTCUT_ID),
+        )
+
+        TYPE_GROUP -> HomeTile.Group(
+            label = json.optString(KEY_LABEL),
+            children = json.optJSONArray(KEY_CHILDREN)?.let { array ->
+                (0 until array.length()).mapNotNull { index ->
+                    array.optJSONObject(index)?.let { decodeTile(it) }
+                }
+            } ?: emptyList(),
+        )
+
+        TYPE_EMPTY -> HomeTile.Empty
+
+        else -> null
+    }
+}

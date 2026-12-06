@@ -13,6 +13,7 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -110,6 +111,7 @@ class AppDrawerFragment : BaseFragment() {
                     adapter.filter.filter(newText)
                     binding.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
+                    updatePrecisionScrollBar()
                     return true
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -252,6 +254,7 @@ class AppDrawerFragment : BaseFragment() {
 
         binding.recyclerView.layoutManager = linearLayoutManager
         binding.recyclerView.adapter = adapter
+        binding.precisionScrollBar.attach(binding.recyclerView)
         binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
         binding.recyclerView.itemAnimator = null
         if (requireContext().isEinkDisplay())
@@ -305,6 +308,12 @@ class AppDrawerFragment : BaseFragment() {
 
         adapter.setAppList(combined)
         adapter.filter.filter(binding.search.query)
+        updatePrecisionScrollBar()
+    }
+
+    private fun updatePrecisionScrollBar() {
+        binding.precisionScrollBar.isVisible =
+            binding.search.query.isBlank() && adapter.itemCount > 0
     }
 
     private fun initClickListeners() {
