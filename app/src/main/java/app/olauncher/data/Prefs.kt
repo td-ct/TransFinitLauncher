@@ -25,6 +25,9 @@ class Prefs(context: Context) {
     private val WALLPAPER_CATEGORY = "WALLPAPER_CATEGORY"
     private val WALLPAPER_KEYWORD = "WALLPAPER_KEYWORD"
     private val WALLPAPER_INTERVAL_HOURS = "WALLPAPER_INTERVAL_HOURS"
+    private val WALLPAPER_INTERVAL_MINUTES = "WALLPAPER_INTERVAL_MINUTES"
+    private val WALLPAPER_INFO = "WALLPAPER_INFO"
+    private val LAST_WALLPAPER_CHANGE = "LAST_WALLPAPER_CHANGE"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
     private val HOME_BOTTOM_ALIGNMENT = "HOME_BOTTOM_ALIGNMENT"
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
@@ -177,9 +180,29 @@ class Prefs(context: Context) {
         get() = prefs.getString(WALLPAPER_KEYWORD, "").toString()
         set(value) = prefs.edit { putString(WALLPAPER_KEYWORD, value).apply() }
 
-    var wallpaperIntervalHours: Int
-        get() = prefs.getInt(WALLPAPER_INTERVAL_HOURS, Constants.DEFAULT_WALLPAPER_INTERVAL_HOURS)
-        set(value) = prefs.edit { putInt(WALLPAPER_INTERVAL_HOURS, value).apply() }
+    var wallpaperInfo: String
+        get() = prefs.getString(WALLPAPER_INFO, "").toString()
+        set(value) = prefs.edit { putString(WALLPAPER_INFO, value).apply() }
+
+    var lastWallpaperChange: Long
+        get() = prefs.getLong(LAST_WALLPAPER_CHANGE, 0L)
+        set(value) = prefs.edit { putLong(LAST_WALLPAPER_CHANGE, value).apply() }
+
+    var wallpaperIntervalMinutes: Int
+        get() {
+            val stored = prefs.getInt(WALLPAPER_INTERVAL_MINUTES, -1)
+            if (stored > 0) return stored
+            val migrated = prefs.getInt(WALLPAPER_INTERVAL_HOURS, 4) * 60
+            prefs.edit { putInt(WALLPAPER_INTERVAL_MINUTES, migrated).apply() }
+            return migrated
+        }
+        set(value) = prefs.edit { putInt(WALLPAPER_INTERVAL_MINUTES, value).apply() }
+
+    fun getWallpaperInfo(): WallpaperInfo? = WallpaperInfoCodec.decode(wallpaperInfo)
+
+    fun setWallpaperInfo(info: WallpaperInfo?) {
+        wallpaperInfo = info?.let { WallpaperInfoCodec.encode(it) } ?: ""
+    }
 
     var homeAppsNum: Int
         get() = prefs.getInt(HOME_APPS_NUM, 4)

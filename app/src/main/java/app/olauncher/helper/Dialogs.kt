@@ -76,6 +76,7 @@ fun Context.createDialog(
     @StringRes title: Int,
     @StringRes action: Int,
     @StringRes message: Int = 0,
+    messageText: CharSequence? = null,
     @StringRes neutral: Int = 0,
     onNeutral: () -> Unit = {},
     onAction: () -> Unit = {},
@@ -85,7 +86,10 @@ fun Context.createDialog(
     val binding = DialogBaseBinding.inflate(LayoutInflater.from(dialog.context))
     binding.tvTitle.setText(title)
     binding.tvAction.setText(action)
-    if (message != 0) {
+    if (messageText != null) {
+        binding.tvMessage.text = messageText
+        binding.tvMessage.isVisible = true
+    } else if (message != 0) {
         binding.tvMessage.setText(message)
         binding.tvMessage.isVisible = true
     }

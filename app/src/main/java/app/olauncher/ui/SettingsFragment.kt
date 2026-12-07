@@ -314,11 +314,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun showWallpaperIntervalMenu(anchor: View) {
-        val intervals = Constants.WALLPAPER_INTERVALS_HOURS
+        val intervals = Constants.WALLPAPER_INTERVALS_MINUTES
         anchor.showPopupMenu(
             configure = { menu ->
-                intervals.forEachIndexed { index, hours ->
-                    menu.add(Menu.NONE, index, index, intervalLabel(hours))
+                intervals.forEachIndexed { index, minutes ->
+                    menu.add(Menu.NONE, index, index, intervalLabel(minutes))
                 }
             }
         ) { item -> updateWallpaperInterval(intervals[item.itemId]) }
@@ -650,7 +650,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         )
         binding.wallpaperKeyword.text =
             prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
-        binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalHours)
+        binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
 
         val optionsVisibility = if (publicDomainSource) View.VISIBLE else View.GONE
         binding.wallpaperCategoryLayout.visibility = optionsVisibility
@@ -658,8 +658,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperIntervalLayout.visibility = optionsVisibility
     }
 
-    private fun intervalLabel(hours: Int): String =
-        resources.getQuantityString(R.plurals.wallpaper_interval_hours, hours, hours)
+    private fun intervalLabel(minutes: Int): String =
+        if (minutes >= 60 && minutes % 60 == 0)
+            resources.getQuantityString(R.plurals.wallpaper_interval_hours, minutes / 60, minutes / 60)
+        else
+            resources.getQuantityString(R.plurals.wallpaper_interval_minutes, minutes, minutes)
 
     private fun updateWallpaperSource(source: String) {
         if (prefs.wallpaperSource == source) return
@@ -676,9 +679,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         updateWallpaperWorker()
     }
 
-    private fun updateWallpaperInterval(hours: Int) {
-        if (prefs.wallpaperIntervalHours == hours) return
-        prefs.wallpaperIntervalHours = hours
+    private fun updateWallpaperInterval(minutes: Int) {
+        if (prefs.wallpaperIntervalMinutes == minutes) return
+        prefs.wallpaperIntervalMinutes = minutes
         populateWallpaperText()
         updateWallpaperWorker()
     }

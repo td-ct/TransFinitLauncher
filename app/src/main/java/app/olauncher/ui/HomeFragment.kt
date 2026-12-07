@@ -24,6 +24,7 @@ import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import app.olauncher.MainViewModel
@@ -39,6 +40,7 @@ import app.olauncher.data.replaceAt
 import app.olauncher.data.updateGroupAt
 import app.olauncher.databinding.FragmentHomeBinding
 import app.olauncher.helper.appUsagePermissionGranted
+import app.olauncher.helper.createDialog
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
 import app.olauncher.helper.getChangedAppTheme
@@ -48,12 +50,17 @@ import app.olauncher.helper.openAlarmApp
 import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
+import app.olauncher.helper.openUrl
 import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -66,6 +73,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         private const val MENU_TILE_ABOVE = 3
         private const val MENU_TILE_BELOW = 4
         private const val MENU_TILE_DELETE = 5
+        private const val WALLPAPER_TICK_MS = 20_000L
     }
 
     private lateinit var prefs: Prefs
@@ -78,6 +86,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var openSlot = 0
     private val openPath = mutableListOf<Int>()
     private val groupTileViews = mutableListOf<View>()
+    private var wallpaperTicker: Job? = null
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -112,8 +121,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         super.onResume()
         populateHomeScreen(false)
         viewModel.isOlauncherDefault()
+        startWallpaperTicker()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+    }
+
+    override fun onPause() {
+        wallpaperTicker?.cancel()
+        wallpaperTicker = null
+        super.onPause()
     }
 
     override fun onClick(view: View) {
@@ -124,6 +140,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             R.id.date -> openCalendarApp()
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
+            R.id.wallpaperInfo -> showWallpaperInfoDialog()
 
             else -> {
                 try { // Launch app
@@ -263,6 +280,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
         binding.tvScreenTime.setOnLongClickListener(this)
+        binding.wallpaperInfo.setOnClickListener(this)
 
         // These fire only on d-pad/keyboard events; touch is consumed by ViewSwipeTouchListener
         binding.homeApp1.setOnClickListener(this)
@@ -346,6 +364,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun populateHomeScreen(appCountUpdated: Boolean) {
         if (appCountUpdated) hideHomeApps()
         populateDateTime()
+        populateWallpaperInfo()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
@@ -429,6 +448,49 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         textView.text = ""
         return false
+    }
+
+    private fun populateWallpaperInfo() {
+        binding.wallpaperInfo.isVisible = prefs.dailyWallpaper && prefs.getWallpaperInfo() != null
+    }
+
+    private fun showWallpaperInfoDialog() {
+        val info = prefs.getWallpaperInfo() ?: return
+        val message = if (info.details.isBlank()) info.title else "${info.title}\n\n${info.details}"
+        val dialog = requireContext().createDialog(
+            title = R.string.wallpaper_info_title,
+            action = R.string.wallpaper_info_open,
+            messageText = message,
+            neutral = R.string.wallpaper_info_next,
+            onNeutral = { viewModel.rotateWallpaperNow() },
+            onAction = {
+                if (info.hasSourcePage) requireContext().openUrl(info.sourcePage)
+            },
+        )
+        dialog.showRespectingStatusBar()
+    }
+
+    private fun startWallpaperTicker() {
+        wallpaperTicker?.cancel()
+        wallpaperTicker = null
+        if (!prefs.dailyWallpaper) return
+        val intervalMinutes = prefs.wallpaperIntervalMinutes
+        if (intervalMinutes >= Constants.MIN_PERIODIC_WALLPAPER_MINUTES) return
+
+        wallpaperTicker = viewLifecycleOwner.lifecycleScope.launch {
+            var nextAttempt = 0L
+            while (isActive) {
+                delay(WALLPAPER_TICK_MS)
+                val now = System.currentTimeMillis()
+                val intervalMillis = intervalMinutes * 60_000L
+                val due = prefs.lastWallpaperChange == 0L ||
+                        now - prefs.lastWallpaperChange >= intervalMillis
+                if (prefs.dailyWallpaper && due && now >= nextAttempt) {
+                    nextAttempt = now + intervalMillis
+                    viewModel.rotateWallpaperNow()
+                }
+            }
+        }
     }
 
     private fun hideHomeApps() {

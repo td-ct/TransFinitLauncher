@@ -46,6 +46,16 @@ Inside a group the other tiles disappear, and every tile can be
 Groups nest to any depth and system back leaves one level. Deleting a middle tile re-centres
 the remaining tiles. Group trees are stored as JSON in the `HOME_GROUPS` preference.
 
+## Wallpaper info
+
+When the daily wallpaper comes from Openverse or The Met, a small `i` appears in the top-right
+corner. It shows the title, creator and license of the current image and links to the original
+page, where the image can be downloaded. `Next image` rotates right away.
+
+The interval can go down to 5 minutes. WorkManager only accepts periodic work of 15 minutes or
+more, so shorter intervals are driven by the launcher while it is visible; the info panel is
+updated together with the image.
+
 ## App drawer scroll bar
 
 The strip on the right edge of the full app list scrolls it while dragging. The drag speed
