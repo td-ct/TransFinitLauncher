@@ -46,8 +46,12 @@ Inside a group the other tiles disappear, and every tile can be
 Groups nest to any depth. System back or a tap on any free area leaves one level while a group is
 open; the swipe left and swipe right gestures keep launching the configured apps on every level.
 Picking an app for a tile, launching an app and starting a swipe app all return to level 1 right
-away. Deleting a middle tile re-centres the remaining tiles. Group trees are stored as JSON in the
-`HOME_GROUPS` preference.
+away. Deleting a middle tile re-centres the remaining tiles.
+
+Holding a tile and then moving the finger up or down drags it to another position on that level;
+dropping it between two tiles inserts it there and the tiles below move down and the tiles above
+move up. Releasing a long-press without moving still opens the tile menu. Group trees are stored as
+JSON in the `HOME_GROUPS` preference.
 
 ## Wallpaper info
 
@@ -63,13 +67,15 @@ updated together with the image.
 
 ## App drawer scroll bar
 
-The 64dp strip on the right edge of the full app list is a single continuous slider, there are no
-modes to switch between and the finger never has to be lifted:
+The 120dp strip on the right edge of the full app list is a single continuous slider, there are no
+modes to switch between and the finger never has to be lifted. The strip is taken out of the list
+width, so no app name or row action ends up underneath it:
 
 - on the rail at the very right, one drag from top to bottom walks the list three times over, so
-  every letter A-Z, the digits and the special characters are passed quickly,
-- about 14dp left of the rail the slider drops into a slower band that still covers ground fast, and
-  moving right again switches back to the fast rail without lifting the finger,
+  every letter A-Z, the digits and the special characters are passed quickly; the fast lane is about
+  29dp wide,
+- about 29dp left of the rail the slider drops into a slower band of roughly 79dp that still covers
+  ground fast, and moving right again switches back to the fast rail without lifting the finger,
 - the further the finger moves left, the slower the list follows, down to a tenth of a pixel per
   finger pixel at the left edge of the strip, which is fine enough to land on a single app,
 - moving back to the right speeds up again, and the direction of the list never reverses as long as

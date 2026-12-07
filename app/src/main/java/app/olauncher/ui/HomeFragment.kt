@@ -35,6 +35,7 @@ import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
 import app.olauncher.data.groupAt
 import app.olauncher.data.insertAt
+import app.olauncher.data.move
 import app.olauncher.data.removeAt
 import app.olauncher.data.replaceAt
 import app.olauncher.data.updateGroupAt
@@ -89,6 +90,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var wallpaperTicker: Job? = null
     private var exitGroupOnResume = false
     private var wallpaperInfoRequested = false
+    private var dragTile: View? = null
+    private var dragFromIndex = -1
+    private var dragToIndex = -1
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -599,7 +603,58 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             override fun onLongClick(view: View) {
                 showTileMenu(view)
             }
+
+            override fun onDragStart(view: View): Boolean = startTileDrag(view)
+
+            override fun onDragMove(view: View, offsetY: Float) = moveTileDrag(view, offsetY)
+
+            override fun onDragEnd(view: View, moved: Boolean) = endTileDrag(view, moved)
         }
+    }
+
+    private fun startTileDrag(view: View): Boolean {
+        val index = view.tag as? Int ?: return false
+        val group = currentGroup() ?: return false
+        if (group.children.size < 2) return false
+        dragTile = view
+        dragFromIndex = index
+        dragToIndex = index
+        view.alpha = 0.6f
+        view.translationZ = 6f * resources.displayMetrics.density
+        return true
+    }
+
+    private fun moveTileDrag(view: View, offsetY: Float) {
+        if (dragTile !== view) return
+        view.translationY = offsetY
+        dragToIndex = dropIndexFor(view, offsetY)
+    }
+
+    private fun endTileDrag(view: View, moved: Boolean) {
+        if (dragTile !== view) return
+        val from = dragFromIndex
+        val to = dragToIndex
+        dragTile = null
+        dragFromIndex = -1
+        dragToIndex = -1
+        view.translationY = 0f
+        view.translationZ = 0f
+        view.alpha = 1f
+        if (!moved) {
+            showTileMenu(view)
+            return
+        }
+        if (from < 0 || to < 0 || from == to) return
+        binding.homeAppsLayout.post { mutateCurrentGroup { it.move(from, to) } }
+    }
+
+    private fun dropIndexFor(view: View, offsetY: Float): Int {
+        val center = view.top + offsetY + view.height / 2f
+        var index = 0
+        groupTileViews.forEach { other ->
+            if (other !== view && other.top + other.height / 2f < center) index++
+        }
+        return index
     }
 
     private fun onGroupTileClick(index: Int) {

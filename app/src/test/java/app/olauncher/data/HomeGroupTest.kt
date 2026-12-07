@@ -118,6 +118,31 @@ class HomeGroupTest {
     }
 
     @Test
+    fun movePullsTheOtherTilesAlong() {
+        val group = HomeTile.Group("A", listOf(mail, HomeTile.Empty, chat))
+
+        assertEquals(
+            listOf(HomeTile.Empty, mail, chat),
+            group.move(0, 1).children,
+        )
+        assertEquals(
+            listOf(chat, mail, HomeTile.Empty),
+            group.move(2, 0).children,
+        )
+    }
+
+    @Test
+    fun moveIgnoresImpossibleTargets() {
+        val group = HomeTile.Group("A", listOf(mail, chat))
+        val single = HomeTile.Group("A", listOf(mail))
+
+        assertEquals(group, group.move(0, 0))
+        assertEquals(group, group.move(0, 5))
+        assertEquals(group, group.move(-1, 0))
+        assertEquals(single, single.move(0, 1))
+    }
+
+    @Test
     fun codecRoundTripsNestedGroups() {
         val slots = mapOf(
             1 to HomeTile.Group("E-Mail", listOf(mail, HomeTile.Empty, HomeTile.Group("Arbeit", listOf(chat)))),
