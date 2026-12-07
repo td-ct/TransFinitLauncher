@@ -90,9 +90,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (openPath.isNotEmpty()) openPath.removeAt(openPath.lastIndex) else openSlot = 0
-            isEnabled = openSlot != 0
-            populateHomeScreen(false)
+            goBackOneLevel()
         }
     }
 
@@ -553,12 +551,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return object : ViewSwipeTouchListener(context, view) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
-                openSwipeLeftApp()
+                handleSwipeLeft()
             }
 
             override fun onSwipeRight() {
                 super.onSwipeRight()
-                openSwipeRightApp()
+                handleSwipeRight()
             }
 
             override fun onSwipeUp() {
@@ -717,6 +715,29 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
+    private fun handleSwipeLeft() {
+        if (openSlot != 0) {
+            goBackOneLevel()
+            return
+        }
+        openSwipeLeftApp()
+    }
+
+    private fun handleSwipeRight() {
+        if (openSlot != 0) {
+            goBackOneLevel()
+            return
+        }
+        openSwipeRightApp()
+    }
+
+    private fun goBackOneLevel() {
+        if (openSlot == 0) return
+        if (openPath.isNotEmpty()) openPath.removeAt(openPath.lastIndex) else openSlot = 0
+        backCallback.isEnabled = openSlot != 0
+        populateHomeScreen(false)
+    }
+
     private fun openSwipeRightApp() {
         if (!prefs.swipeRightEnabled) return
         launchAppOrShortcut(
@@ -852,12 +873,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return object : OnSwipeTouchListener(context) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
-                openSwipeLeftApp()
+                handleSwipeLeft()
             }
 
             override fun onSwipeRight() {
                 super.onSwipeRight()
-                openSwipeRightApp()
+                handleSwipeRight()
             }
 
             override fun onSwipeUp() {
