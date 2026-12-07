@@ -677,6 +677,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             showLongPressToast()
             return
         }
+        if (openSlot != 0) exitGroupOnResume = true
         if (isShortcut && !shortcutId.isNullOrEmpty()) {
             launchShortcut(
                 packageName = packageName,
