@@ -22,6 +22,7 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
+import app.olauncher.helper.rotateWallpaper
 import app.olauncher.helper.formattedTimeSpent
 import app.olauncher.helper.getAppsList
 import app.olauncher.helper.getPrivateSpaceApps
@@ -128,6 +129,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (appModel) {
             is AppModel.PrivateSpaceHeader -> return
             is AppModel.App -> {
+                prefs.removeHomeGroup(position)
                 when (position) {
                     1 -> {
                         prefs.appName1 = appModel.appLabel
@@ -204,6 +206,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             is AppModel.PinnedShortcut -> {
+                prefs.removeHomeGroup(position)
                 when (position) {
                     1 -> {
                         prefs.appName1 = appModel.appLabel
@@ -421,11 +424,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
+        val minutes = maxOf(Constants.MIN_PERIODIC_WALLPAPER_MINUTES, prefs.wallpaperIntervalMinutes)
         val uploadWorkRequest = PeriodicWorkRequestBuilder<WallpaperWorker>(
-            prefs.wallpaperIntervalHours.toLong(),
-            TimeUnit.HOURS
+            minutes.toLong(),
+            TimeUnit.MINUTES
         )
-            .setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.HOURS)
+            .setBackoffCriteria(
+                BackoffPolicy.LINEAR,
+                Constants.MIN_PERIODIC_WALLPAPER_MINUTES.toLong(),
+                TimeUnit.MINUTES
+            )
             .setConstraints(constraints)
             .build()
         WorkManager
@@ -441,6 +449,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         WorkManager.getInstance(appContext).cancelUniqueWork(Constants.WALLPAPER_WORKER_NAME)
         prefs.dailyWallpaperUrl = ""
         prefs.dailyWallpaper = false
+        prefs.setWallpaperInfo(null)
+        prefs.lastWallpaperChange = 0L
+    }
+
+    fun rotateWallpaperNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            rotateWallpaper(appContext)
+            withContext(Dispatchers.Main) { refreshHome(false) }
+        }
     }
 
     fun updateHomeAlignment(gravity: Int) {

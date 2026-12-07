@@ -16,6 +16,7 @@ class Prefs(context: Context) {
     private val USER_STATE = "USER_STATE"
     private val LOCK_MODE = "LOCK_MODE"
     private val HOME_APPS_NUM = "HOME_APPS_NUM"
+    private val HOME_GROUPS = "HOME_GROUPS"
     private val AUTO_SHOW_KEYBOARD = "AUTO_SHOW_KEYBOARD"
     private val KEYBOARD_MESSAGE = "KEYBOARD_MESSAGE"
     private val DAILY_WALLPAPER = "DAILY_WALLPAPER"
@@ -24,6 +25,9 @@ class Prefs(context: Context) {
     private val WALLPAPER_CATEGORY = "WALLPAPER_CATEGORY"
     private val WALLPAPER_KEYWORD = "WALLPAPER_KEYWORD"
     private val WALLPAPER_INTERVAL_HOURS = "WALLPAPER_INTERVAL_HOURS"
+    private val WALLPAPER_INTERVAL_MINUTES = "WALLPAPER_INTERVAL_MINUTES"
+    private val WALLPAPER_INFO = "WALLPAPER_INFO"
+    private val LAST_WALLPAPER_CHANGE = "LAST_WALLPAPER_CHANGE"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
     private val HOME_BOTTOM_ALIGNMENT = "HOME_BOTTOM_ALIGNMENT"
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
@@ -176,13 +180,37 @@ class Prefs(context: Context) {
         get() = prefs.getString(WALLPAPER_KEYWORD, "").toString()
         set(value) = prefs.edit { putString(WALLPAPER_KEYWORD, value).apply() }
 
-    var wallpaperIntervalHours: Int
-        get() = prefs.getInt(WALLPAPER_INTERVAL_HOURS, Constants.DEFAULT_WALLPAPER_INTERVAL_HOURS)
-        set(value) = prefs.edit { putInt(WALLPAPER_INTERVAL_HOURS, value).apply() }
+    var wallpaperInfo: String
+        get() = prefs.getString(WALLPAPER_INFO, "").toString()
+        set(value) = prefs.edit { putString(WALLPAPER_INFO, value).apply() }
+
+    var lastWallpaperChange: Long
+        get() = prefs.getLong(LAST_WALLPAPER_CHANGE, 0L)
+        set(value) = prefs.edit { putLong(LAST_WALLPAPER_CHANGE, value).apply() }
+
+    var wallpaperIntervalMinutes: Int
+        get() {
+            val stored = prefs.getInt(WALLPAPER_INTERVAL_MINUTES, -1)
+            if (stored > 0) return stored
+            val migrated = prefs.getInt(WALLPAPER_INTERVAL_HOURS, 4) * 60
+            prefs.edit { putInt(WALLPAPER_INTERVAL_MINUTES, migrated).apply() }
+            return migrated
+        }
+        set(value) = prefs.edit { putInt(WALLPAPER_INTERVAL_MINUTES, value).apply() }
+
+    fun getWallpaperInfo(): WallpaperInfo? = WallpaperInfoCodec.decode(wallpaperInfo)
+
+    fun setWallpaperInfo(info: WallpaperInfo?) {
+        wallpaperInfo = info?.let { WallpaperInfoCodec.encode(it) } ?: ""
+    }
 
     var homeAppsNum: Int
         get() = prefs.getInt(HOME_APPS_NUM, 4)
         set(value) = prefs.edit { putInt(HOME_APPS_NUM, value).apply() }
+
+    var homeGroups: String
+        get() = prefs.getString(HOME_GROUPS, "").toString()
+        set(value) = prefs.edit { putString(HOME_GROUPS, value).apply() }
 
     var homeAlignment: Int
         get() = prefs.getInt(HOME_ALIGNMENT, Gravity.START)
@@ -659,6 +687,35 @@ class Prefs(context: Context) {
         if (screenTimeAppPackage == packageName) screenTimeAppClassName = activityClassName
         if (appPackageSwipeLeft == packageName) appActivityClassNameSwipeLeft = activityClassName
         if (appPackageSwipeRight == packageName) appActivityClassNameRight = activityClassName
+    }
+
+    fun getHomeGroup(location: Int): HomeTile.Group? = getHomeGroups()[location]
+
+    fun getHomeGroups(): Map<Int, HomeTile.Group> = HomeGroupCodec.decode(homeGroups)
+
+    fun setHomeGroup(location: Int, group: HomeTile.Group) {
+        val groups = getHomeGroups().toMutableMap()
+        groups[location] = group
+        homeGroups = HomeGroupCodec.encode(groups)
+    }
+
+    fun removeHomeGroup(location: Int) {
+        val groups = getHomeGroups().toMutableMap()
+        if (groups.remove(location) == null) return
+        homeGroups = HomeGroupCodec.encode(groups)
+    }
+
+    fun clearHomeApp(location: Int) {
+        when (location) {
+            1 -> { appName1 = ""; appPackage1 = ""; appActivityClassName1 = null; appUser1 = ""; isShortcut1 = false; shortcutId1 = "" }
+            2 -> { appName2 = ""; appPackage2 = ""; appActivityClassName2 = null; appUser2 = ""; isShortcut2 = false; shortcutId2 = "" }
+            3 -> { appName3 = ""; appPackage3 = ""; appActivityClassName3 = null; appUser3 = ""; isShortcut3 = false; shortcutId3 = "" }
+            4 -> { appName4 = ""; appPackage4 = ""; appActivityClassName4 = null; appUser4 = ""; isShortcut4 = false; shortcutId4 = "" }
+            5 -> { appName5 = ""; appPackage5 = ""; appActivityClassName5 = null; appUser5 = ""; isShortcut5 = false; shortcutId5 = "" }
+            6 -> { appName6 = ""; appPackage6 = ""; appActivityClassName6 = null; appUser6 = ""; isShortcut6 = false; shortcutId6 = "" }
+            7 -> { appName7 = ""; appPackage7 = ""; appActivityClassName7 = null; appUser7 = ""; isShortcut7 = false; shortcutId7 = "" }
+            8 -> { appName8 = ""; appPackage8 = ""; appActivityClassName8 = null; appUser8 = ""; isShortcut8 = false; shortcutId8 = "" }
+        }
     }
 
     fun getAppRenameLabel(appPackage: String): String = prefs.getString(appPackage, "").toString()

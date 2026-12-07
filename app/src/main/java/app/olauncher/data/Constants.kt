@@ -5,6 +5,8 @@ object Constants {
     object Key {
         const val FLAG = "flag"
         const val RENAME = "rename"
+        const val GROUP_SLOT = "groupSlot"
+        const val GROUP_PATH = "groupPath"
     }
 
     object Dialog {
@@ -60,8 +62,9 @@ object Constants {
     const val WALLPAPER_SOURCE_OPENVERSE = "openverse"
     const val WALLPAPER_SOURCE_MET = "met"
 
-    val WALLPAPER_INTERVALS_HOURS = listOf(1, 3, 6, 12, 24)
-    const val DEFAULT_WALLPAPER_INTERVAL_HOURS = 4
+    val WALLPAPER_INTERVALS_MINUTES = listOf(5, 15, 30, 60, 180, 360, 720, 1440)
+    const val DEFAULT_WALLPAPER_INTERVAL_MINUTES = 240
+    const val MIN_PERIODIC_WALLPAPER_MINUTES = 15
 
 //    const val THEME_MODE_DARK = 0
 //    const val THEME_MODE_LIGHT = 1

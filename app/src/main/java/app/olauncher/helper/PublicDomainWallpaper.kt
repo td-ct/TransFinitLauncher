@@ -3,6 +3,7 @@ package app.olauncher.helper
 import androidx.annotation.StringRes
 import app.olauncher.R
 import app.olauncher.data.Constants
+import app.olauncher.data.WallpaperInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -11,6 +12,8 @@ import java.net.URL
 import java.net.URLEncoder
 
 data class WallpaperCategory(val id: String, @StringRes val label: Int, val apiValue: String)
+
+data class WallpaperCandidate(val imageUrl: String, val info: WallpaperInfo)
 
 object PublicDomainWallpaper {
 
@@ -21,6 +24,8 @@ object PublicDomainWallpaper {
     private const val IMAGES_PER_REQUEST = 20
     private const val MAX_CANDIDATES = 6
     private const val USER_AGENT = "Olauncher (https://github.com/tanujnotes/Olauncher)"
+    private const val OPENVERSE_PROVIDER = "Openverse"
+    private const val MET_PROVIDER = "The Metropolitan Museum of Art"
 
     private val metFallbackQueries = listOf(
         "landscape", "portrait", "flowers", "sea", "mountains", "birds", "garden", "winter",
@@ -69,20 +74,35 @@ object PublicDomainWallpaper {
             ?: WallpaperCategory(ANY_CATEGORY, R.string.wallpaper_any, "")
     }
 
-    suspend fun getImageUrls(source: String, categoryId: String, keyword: String): List<String> {
-        val urls = requestImageUrls(source, categoryFor(source, categoryId), keyword)
-        if (urls.isNotEmpty() || categoryId == ANY_CATEGORY) return urls
-        return requestImageUrls(source, categoryFor(source, ANY_CATEGORY), keyword)
+    suspend fun getCandidates(
+        source: String,
+        categoryId: String,
+        keyword: String,
+        skipImageUrl: String = "",
+    ): List<WallpaperCandidate> {
+        val candidates = requestCandidates(source, categoryFor(source, categoryId), keyword)
+        if (candidates.isNotEmpty() || categoryId == ANY_CATEGORY)
+            return withoutCurrent(candidates, skipImageUrl)
+        return withoutCurrent(requestCandidates(source, categoryFor(source, ANY_CATEGORY), keyword), skipImageUrl)
     }
 
-    private suspend fun requestImageUrls(
+    private fun withoutCurrent(
+        candidates: List<WallpaperCandidate>,
+        skipImageUrl: String,
+    ): List<WallpaperCandidate> {
+        if (skipImageUrl.isBlank()) return candidates
+        val others = candidates.filter { it.imageUrl != skipImageUrl }
+        return if (others.isEmpty()) candidates else others
+    }
+
+    private suspend fun requestCandidates(
         source: String,
         category: WallpaperCategory,
         keyword: String,
-    ): List<String> = try {
+    ): List<WallpaperCandidate> = try {
         when (source) {
-            Constants.WALLPAPER_SOURCE_OPENVERSE -> openverseImageUrls(category, keyword)
-            Constants.WALLPAPER_SOURCE_MET -> metImageUrls(category, keyword)
+            Constants.WALLPAPER_SOURCE_OPENVERSE -> openverseCandidates(category, keyword)
+            Constants.WALLPAPER_SOURCE_MET -> metCandidates(category, keyword)
             else -> emptyList()
         }
     } catch (e: Exception) {
@@ -90,7 +110,10 @@ object PublicDomainWallpaper {
         emptyList()
     }
 
-    private suspend fun openverseImageUrls(category: WallpaperCategory, keyword: String): List<String> {
+    private suspend fun openverseCandidates(
+        category: WallpaperCategory,
+        keyword: String,
+    ): List<WallpaperCandidate> {
         val params = mutableMapOf(
             "license" to "cc0,pdm",
             "page_size" to IMAGES_PER_REQUEST.toString(),
@@ -98,16 +121,13 @@ object PublicDomainWallpaper {
         )
         if (category.apiValue.isNotEmpty()) params["category"] = category.apiValue
         val json = JSONObject(getResponseText(Constants.URL_OPENVERSE_IMAGES, params))
-        val results = json.optJSONArray("results") ?: return emptyList()
-        return (0 until results.length())
-            .mapNotNull { index ->
-                results.optJSONObject(index)?.optString("url")?.takeIf { it.startsWith("http") }
-            }
-            .shuffled()
-            .take(MAX_CANDIDATES)
+        return parseOpenverse(json)
     }
 
-    private suspend fun metImageUrls(category: WallpaperCategory, keyword: String): List<String> {
+    private suspend fun metCandidates(
+        category: WallpaperCategory,
+        keyword: String,
+    ): List<WallpaperCandidate> {
         val params = mutableMapOf(
             "hasImages" to "true",
             "isPublicDomain" to "true",
@@ -120,22 +140,70 @@ object PublicDomainWallpaper {
             .mapNotNull { index -> objectIds.optInt(index, 0).takeIf { it > 0 } }
             .shuffled()
             .take(MAX_CANDIDATES)
-        val imageUrls = mutableListOf<String>()
+        val candidates = mutableListOf<WallpaperCandidate>()
         for (id in ids) {
-            val imageUrl = metImageUrl(id) ?: continue
-            imageUrls.add(imageUrl)
+            val candidate = metCandidate(id) ?: continue
+            candidates.add(candidate)
         }
-        return imageUrls
+        return candidates
     }
 
-    private suspend fun metImageUrl(objectId: Int): String? = try {
+    private suspend fun metCandidate(objectId: Int): WallpaperCandidate? = try {
         val json = JSONObject(getResponseText(Constants.URL_MET_OBJECT + objectId, emptyMap()))
-        json.optString("primaryImage")
-            .ifBlank { json.optString("primaryImageSmall") }
-            .takeIf { it.startsWith("http") }
+        parseMetObject(json, objectId)
     } catch (e: Exception) {
         e.printStackTrace()
         null
+    }
+
+    internal fun parseOpenverse(json: JSONObject): List<WallpaperCandidate> {
+        val results = json.optJSONArray("results") ?: return emptyList()
+        return (0 until results.length())
+            .mapNotNull { index -> results.optJSONObject(index)?.let { parseOpenverseResult(it) } }
+            .shuffled()
+            .take(MAX_CANDIDATES)
+    }
+
+    internal fun parseOpenverseResult(item: JSONObject): WallpaperCandidate? {
+        val imageUrl = item.optString("url")
+        if (!imageUrl.startsWith("http")) return null
+        val page = item.optString("foreign_landing_url").ifBlank { item.optString("detail_url") }
+        val license = listOf(item.optString("license").uppercase(), item.optString("license_version"))
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+        return WallpaperCandidate(
+            imageUrl = imageUrl,
+            info = WallpaperInfo(
+                title = item.optString("title").ifBlank { item.optString("id") },
+                creator = item.optString("creator"),
+                license = license,
+                sourcePage = page,
+                provider = item.optString("source").ifBlank { OPENVERSE_PROVIDER },
+                imageUrl = imageUrl,
+            ),
+        )
+    }
+
+    internal fun parseMetObject(json: JSONObject, objectId: Int): WallpaperCandidate? {
+        val imageUrl = json.optString("primaryImage").ifBlank { json.optString("primaryImageSmall") }
+        if (!imageUrl.startsWith("http")) return null
+        val page = json.optString("objectURL").ifBlank {
+            "https://www.metmuseum.org/art/collection/search/$objectId"
+        }
+        val creator = listOf(json.optString("artistDisplayName"), json.optString("objectDate"))
+            .filter { it.isNotBlank() }
+            .joinToString(", ")
+        return WallpaperCandidate(
+            imageUrl = imageUrl,
+            info = WallpaperInfo(
+                title = json.optString("title").ifBlank { json.optString("objectName") },
+                creator = creator,
+                license = if (json.optBoolean("isPublicDomain")) "Public domain" else "",
+                sourcePage = page,
+                provider = MET_PROVIDER,
+                imageUrl = imageUrl,
+            ),
+        )
     }
 
     private suspend fun getResponseText(baseUrl: String, params: Map<String, String>): String =
