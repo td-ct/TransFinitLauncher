@@ -274,7 +274,9 @@ class AppDrawerFragment : BaseFragment() {
 
         binding.recyclerView.layoutManager = linearLayoutManager
         binding.recyclerView.adapter = adapter
-        binding.precisionScrollBar.attach(binding.recyclerView)
+        binding.precisionScrollBar.attach(binding.recyclerView) { position ->
+            adapter.appFilteredList.getOrNull(position)?.appLabel.orEmpty()
+        }
         binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
         binding.recyclerView.itemAnimator = null
         if (requireContext().isEinkDisplay())
