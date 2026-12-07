@@ -95,7 +95,7 @@ class PrecisionScrollBar @JvmOverloads constructor(
     private fun gainFor(x: Float): Float {
         val view = recyclerView ?: return 1f
         val scrollRange = view.computeVerticalScrollRange() - view.computeVerticalScrollExtent()
-        return scrollGainFor(x, width.toFloat(), height.toFloat(), scrollRange)
+        return scrollGainFor(x, width.toFloat(), height.toFloat(), scrollRange, trackInset)
     }
 
     private fun updateActiveSection() {
