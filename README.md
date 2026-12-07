@@ -43,15 +43,15 @@ Inside a group the other tiles disappear, and every tile can be
 - long-pressed: choose app, create group, add tile above, add tile below, delete tile
 - tapped: launch the app, enter the nested group, or pick an app for an empty tile
 
-Groups nest to any depth. System back, a swipe left or right, or a tap on any free area leaves one
-level while a group is open; the swipe apps of the home screen only apply on level 1. Deleting a
-middle tile re-centres the remaining tiles. Group trees are stored as JSON in the `HOME_GROUPS`
-preference.
+Groups nest to any depth. System back or a tap on any free area leaves one level while a group is
+open; the swipe left and swipe right gestures keep launching the configured apps on every level.
+Picking an app for a tile returns to level 1 right away. Deleting a middle tile re-centres the
+remaining tiles. Group trees are stored as JSON in the `HOME_GROUPS` preference.
 
 ## Wallpaper info
 
 When the daily wallpaper comes from Openverse or The Met, a small `i` appears in the top-right
-corner. It shows the title, creator and license of the current image and links to the original
+corner as soon as that source is active. Tapping it before the first rotation fetches the info. It shows the title, creator and license of the current image and links to the original
 page, where the image can be downloaded. `Next image` rotates right away.
 
 The interval can go down to 5 minutes. WorkManager only accepts periodic work of 15 minutes or
@@ -60,16 +60,16 @@ updated together with the image.
 
 ## App drawer scroll bar
 
-The 72dp strip on the right edge of the full app list has three bands:
+The 56dp strip on the right edge of the full app list has two bands:
 
-- the outermost 20dp are dead, touches there still reach the app rows,
-- the next 28dp walk the list sections: dragging from top to bottom visits every letter A-Z, the
-  digits and the special character bucket, and the current section is drawn next to the thumb,
-- the remaining 24dp scroll finely, and the further left the finger goes the finer the resolution,
-  down to a few pixels per finger pixel, so a single app can be hit exactly.
+- the outermost 28dp walk the list sections: dragging from top to bottom visits every letter A-Z,
+  the digits and the special character bucket, and the current section is drawn next to the thumb,
+- the inner 28dp scroll finely, and the further left the finger goes the finer the resolution, down
+  to a few pixels per finger pixel, so a single app can be hit exactly.
 
-Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up when the
-drawer opens; tap the search field to type.
+Sliding from the section band into the inner band continues the same gesture without lifting the
+finger. Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up
+when the drawer opens; tap the search field to type.
 
 ## Installing without a Play Protect block
 

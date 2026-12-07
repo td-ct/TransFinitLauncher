@@ -218,4 +218,5 @@
     <string name="wallpaper_info_title">Wallpaper</string>
     <string name="wallpaper_info_open">Open source</string>
     <string name="wallpaper_info_next">Next image</string>
+    <string name="wallpaper_info_loading">Fetching image info…</string>
 </resources>

@@ -87,6 +87,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val openPath = mutableListOf<Int>()
     private val groupTileViews = mutableListOf<View>()
     private var wallpaperTicker: Job? = null
+    private var exitGroupOnResume = false
+    private var wallpaperInfoRequested = false
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -117,9 +119,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onResume() {
         super.onResume()
+        if (exitGroupOnResume) {
+            exitGroupOnResume = false
+            resetGroupState()
+        }
         populateHomeScreen(false)
         viewModel.isOlauncherDefault()
         startWallpaperTicker()
+        requestWallpaperInfoIfMissing()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
     }
@@ -448,12 +455,28 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return false
     }
 
+    private fun requestWallpaperInfoIfMissing() {
+        if (wallpaperInfoRequested) return
+        if (!prefs.dailyWallpaper) return
+        if (prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_DEFAULT) return
+        if (prefs.getWallpaperInfo() != null) return
+        wallpaperInfoRequested = true
+        viewModel.rotateWallpaperNow()
+    }
+
     private fun populateWallpaperInfo() {
-        binding.wallpaperInfo.isVisible = prefs.dailyWallpaper && prefs.getWallpaperInfo() != null
+        val rotatesWallpaper = prefs.dailyWallpaper &&
+                prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
+        binding.wallpaperInfo.isVisible = prefs.getWallpaperInfo() != null || rotatesWallpaper
     }
 
     private fun showWallpaperInfoDialog() {
-        val info = prefs.getWallpaperInfo() ?: return
+        val info = prefs.getWallpaperInfo()
+        if (info == null) {
+            requireContext().showToast(R.string.wallpaper_info_loading)
+            viewModel.rotateWallpaperNow()
+            return
+        }
         val message = if (info.details.isBlank()) info.title else "${info.title}\n\n${info.details}"
         val dialog = requireContext().createDialog(
             title = R.string.wallpaper_info_title,
@@ -551,12 +574,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return object : ViewSwipeTouchListener(context, view) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
-                handleSwipeLeft()
+                openSwipeLeftApp()
             }
 
             override fun onSwipeRight() {
                 super.onSwipeRight()
-                handleSwipeRight()
+                openSwipeRightApp()
             }
 
             override fun onSwipeUp() {
@@ -631,6 +654,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun requestAppForTile(index: Int) {
+        exitGroupOnResume = true
         viewModel.getAppList(true)
         val args = bundleOf(
             Constants.Key.FLAG to Constants.FLAG_SET_HOME_APP_1,
@@ -713,22 +737,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             isShortcut = prefs.getIsShortcut(location),
             userString = prefs.getAppUser(location)
         )
-    }
-
-    private fun handleSwipeLeft() {
-        if (openSlot != 0) {
-            goBackOneLevel()
-            return
-        }
-        openSwipeLeftApp()
-    }
-
-    private fun handleSwipeRight() {
-        if (openSlot != 0) {
-            goBackOneLevel()
-            return
-        }
-        openSwipeRightApp()
     }
 
     private fun goBackOneLevel() {
@@ -873,12 +881,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return object : OnSwipeTouchListener(context) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
-                handleSwipeLeft()
+                openSwipeLeftApp()
             }
 
             override fun onSwipeRight() {
                 super.onSwipeRight()
-                handleSwipeRight()
+                openSwipeRightApp()
             }
 
             override fun onSwipeUp() {

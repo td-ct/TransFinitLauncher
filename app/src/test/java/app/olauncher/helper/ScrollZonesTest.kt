@@ -29,6 +29,14 @@ class ScrollZonesTest {
     }
 
     @Test
+    fun shippedLayoutGrabsTheRailAtTheScreenEdge() {
+        assertEquals(ScrollZone.SECTION, scrollZoneFor(55f, 56f, 0f, 28f))
+        assertEquals(ScrollZone.SECTION, scrollZoneFor(28f, 56f, 0f, 28f))
+        assertEquals(ScrollZone.FINE, scrollZoneFor(27f, 56f, 0f, 28f))
+        assertEquals(ScrollZone.FINE, scrollZoneFor(0f, 56f, 0f, 28f))
+    }
+
+    @Test
     fun boundaryValuesBelongToTheInnerZone() {
         assertEquals(ScrollZone.DEAD, scrollZoneFor(52.0001f, width, dead, section))
         assertEquals(ScrollZone.SECTION, scrollZoneFor(24.0001f, width, dead, section))

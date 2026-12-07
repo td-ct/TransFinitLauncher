@@ -489,6 +489,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateWallpaperText()
         if (prefs.dailyWallpaper) {
             viewModel.setWallpaperWorker()
+            viewModel.rotateWallpaperNow()
             showWallpaperToasts()
         } else viewModel.cancelWallpaperWorker()
     }
@@ -687,7 +688,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun updateWallpaperWorker() {
-        if (prefs.dailyWallpaper) viewModel.setWallpaperWorker()
+        if (!prefs.dailyWallpaper) return
+        viewModel.setWallpaperWorker()
+        viewModel.rotateWallpaperNow()
     }
 
     private fun updateHomeBottomAlignment() {

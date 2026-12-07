@@ -43,7 +43,7 @@ class PrecisionScrollBar @JvmOverloads constructor(
     private val thumbWidth = 3f * density
     private val activeThumbWidth = 6f * density
     private val minThumbHeight = 28f * density
-    private val deadWidth = 20f * density
+    private val deadWidth = 0f
     private val sectionLaneWidth = 28f * density
 
     private val dataObserver = object : RecyclerView.AdapterDataObserver() {
