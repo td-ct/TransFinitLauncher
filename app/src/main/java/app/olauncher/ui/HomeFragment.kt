@@ -909,6 +909,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onClick() {
                 super.onClick()
+                if (openSlot != 0) {
+                    goBackOneLevel()
+                    return
+                }
                 viewModel.checkForMessages.call()
             }
         }
