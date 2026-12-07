@@ -82,12 +82,13 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:fadingEdgeLength="24dp"
+            android:paddingEnd="@dimen/app_drawer_scroll_bar_width"
             android:requiresFadingEdge="vertical"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
         <app.olauncher.helper.PrecisionScrollBar
             android:id="@+id/precisionScrollBar"
-            android:layout_width="64dp"
+            android:layout_width="@dimen/app_drawer_scroll_bar_width"
             android:layout_height="match_parent"
             android:layout_gravity="end" />
 

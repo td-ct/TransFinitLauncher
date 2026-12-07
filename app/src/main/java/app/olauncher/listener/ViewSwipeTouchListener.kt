@@ -17,12 +17,51 @@ import kotlin.math.abs
 
 internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListener {
     private var longPressOn = false
+    private var dragReady = false
+    private var dragging = false
+    private var downY = 0f
+    private val dragSlop = 12f * v.resources.displayMetrics.density
     private val gestureDetector: GestureDetector
 
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
-        when (motionEvent.action) {
-            MotionEvent.ACTION_DOWN -> view.isPressed = true
-            MotionEvent.ACTION_UP -> view.isPressed = false
+        when (motionEvent.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                view.isPressed = true
+                downY = motionEvent.y
+                dragReady = false
+                dragging = false
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (dragReady) {
+                    if (!dragging && abs(motionEvent.y - downY) > dragSlop) dragging = true
+                    if (dragging) {
+                        onDragMove(view, motionEvent.y - downY)
+                        return true
+                    }
+                }
+            }
+
+            MotionEvent.ACTION_UP -> {
+                view.isPressed = false
+                longPressOn = false
+                if (dragReady) {
+                    dragReady = false
+                    onDragEnd(view, dragging)
+                    dragging = false
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                view.isPressed = false
+                longPressOn = false
+                if (dragReady) {
+                    dragReady = false
+                    onDragEnd(view, false)
+                    dragging = false
+                }
+            }
         }
         return gestureDetector.onTouchEvent(motionEvent)
     }
@@ -50,8 +89,9 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
             GlobalScope.launch {
                 delay(Constants.LONG_PRESS_DELAY_MS)
                 withContext(Dispatchers.Main) {
-                    if (isActive && longPressOn)
-                        onLongClick(view)
+                    if (!isActive || longPressOn.not()) return@withContext
+                    dragReady = onDragStart(view)
+                    if (dragReady.not()) onLongClick(view)
                 }
             }
             super.onLongPress(e)
@@ -63,6 +103,7 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
             velocityX: Float,
             velocityY: Float,
         ): Boolean {
+            if (dragReady || dragging) return false
             try {
                 val diffY = event2.y - (event1?.y ?: 0F)
                 val diffX = event2.x - (event1?.x ?: 0F)
@@ -87,6 +128,9 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
     open fun onSwipeUp() {}
     open fun onSwipeDown() {}
     open fun onLongClick(view: View) {}
+    open fun onDragStart(view: View): Boolean = false
+    open fun onDragMove(view: View, offsetY: Float) {}
+    open fun onDragEnd(view: View, moved: Boolean) {}
     private fun onDoubleClick() {}
     open fun onClick(view: View) {}
 

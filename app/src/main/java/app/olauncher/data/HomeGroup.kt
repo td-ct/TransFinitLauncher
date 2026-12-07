@@ -36,6 +36,14 @@ fun HomeTile.Group.replaceAt(index: Int, tile: HomeTile): HomeTile.Group {
     return copy(children = children.toMutableList().apply { set(index, tile) })
 }
 
+fun HomeTile.Group.move(from: Int, to: Int): HomeTile.Group {
+    if (from !in children.indices || to !in children.indices || from == to) return this
+    val moved = children.toMutableList()
+    val tile = moved.removeAt(from)
+    moved.add(to, tile)
+    return copy(children = moved)
+}
+
 fun HomeTile.Group.groupAt(path: List<Int>): HomeTile.Group? {
     var current: HomeTile.Group = this
     for (index in path) {
