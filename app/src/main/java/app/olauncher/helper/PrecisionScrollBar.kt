@@ -11,9 +11,7 @@ import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
-import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 
 class PrecisionScrollBar @JvmOverloads constructor(
     context: Context,
@@ -31,20 +29,19 @@ class PrecisionScrollBar @JvmOverloads constructor(
     private var sections: List<ScrollSection> = emptyList()
 
     private var dragging = false
-    private var sectionMode = false
     private var activeSection = 0
     private var lastY = 0f
-    private var lastTime = 0L
     private var pendingScroll = 0f
 
     private val density = resources.displayMetrics.density
     private val edgeInset = 10f * density
+    private val trackInset = 12f * density
     private val trackWidth = 2f * density
     private val thumbWidth = 3f * density
     private val activeThumbWidth = 6f * density
     private val minThumbHeight = 28f * density
-    private val deadWidth = 0f
-    private val sectionLaneWidth = 28f * density
+    private val labelGap = 18f * density
+    private val labelInset = 2f * density
 
     private val dataObserver = object : RecyclerView.AdapterDataObserver() {
         override fun onChanged() = rebuildSections()
@@ -63,8 +60,8 @@ class PrecisionScrollBar @JvmOverloads constructor(
         thumbPaint.color = color
         thumbPaint.alpha = 120
         labelPaint.color = color
-        labelPaint.alpha = 150
-        labelPaint.textSize = 14f * resources.displayMetrics.scaledDensity
+        labelPaint.alpha = 200
+        labelPaint.textSize = 40f * resources.displayMetrics.scaledDensity
         labelPaint.textAlign = Paint.Align.RIGHT
         isClickable = true
     }
@@ -93,37 +90,21 @@ class PrecisionScrollBar @JvmOverloads constructor(
         return view.computeVerticalScrollRange() > view.computeVerticalScrollExtent()
     }
 
-    private fun sectionLaneStart(): Float = width - deadWidth - sectionLaneWidth
+    private fun trackCenterX(): Float = width - trackInset
 
-    private fun trackCenterX(): Float = width - deadWidth - sectionLaneWidth / 2f
-
-    private fun zoneAt(x: Float): ScrollZone =
-        scrollZoneFor(x, width.toFloat(), deadWidth, sectionLaneWidth)
-
-    private fun gainFor(speed: Float): Float = when {
-        speed >= 3.5f -> 4f
-        speed >= 1.8f -> 2f
-        speed >= 0.9f -> 1f
-        speed >= 0.4f -> 0.4f
-        else -> 0.15f
+    private fun gainFor(x: Float): Float {
+        val view = recyclerView ?: return 1f
+        val scrollRange = view.computeVerticalScrollRange() - view.computeVerticalScrollExtent()
+        return scrollGainFor(x, width.toFloat(), height.toFloat(), scrollRange)
     }
 
-    private fun precisionFor(x: Float): Float {
-        val laneStart = sectionLaneStart()
-        if (laneStart <= 0f) return 1f
-        val depth = ((laneStart - x) / laneStart).coerceIn(0f, 1f)
-        return 1f - 0.85f * depth
-    }
-
-    private fun jumpToSection(y: Float) {
-        val list = sections
-        if (list.isEmpty()) return
-        val available = (height - 2 * edgeInset).coerceAtLeast(1f)
-        val fraction = ((y - edgeInset) / available).coerceIn(0f, 0.999f)
-        activeSection = (fraction * list.size).toInt().coerceIn(0, list.lastIndex)
+    private fun updateActiveSection() {
+        if (sections.isEmpty()) return
         val layoutManager = recyclerView?.layoutManager as? LinearLayoutManager ?: return
-        layoutManager.scrollToPositionWithOffset(list[activeSection].position, 0)
-        invalidate()
+        val first = layoutManager.findFirstVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION) return
+        val index = sections.indexOfLast { it.position <= first }
+        activeSection = index.coerceIn(0, sections.lastIndex)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -137,21 +118,27 @@ class PrecisionScrollBar @JvmOverloads constructor(
         val thumbHeight = max(minThumbHeight, available * extent / range)
         val offset = view.computeVerticalScrollOffset().toFloat()
         val maxOffset = (range - extent).toFloat()
-        val top = edgeInset + (available - thumbHeight) * (offset / maxOffset)
+        val thumbTop = edgeInset + (available - thumbHeight) * (offset / maxOffset)
         val thumbW = if (dragging) activeThumbWidth else thumbWidth
         val centerX = trackCenterX()
 
         trackRect.set(centerX - trackWidth / 2, edgeInset, centerX + trackWidth / 2, height - edgeInset)
         canvas.drawRoundRect(trackRect, trackWidth / 2, trackWidth / 2, trackPaint)
 
-        thumbRect.set(centerX - thumbW / 2, top, centerX + thumbW / 2, top + thumbHeight)
+        thumbRect.set(centerX - thumbW / 2, thumbTop, centerX + thumbW / 2, thumbTop + thumbHeight)
         canvas.drawRoundRect(thumbRect, thumbW / 2, thumbW / 2, thumbPaint)
 
-        if (dragging && sectionMode && sections.isNotEmpty()) {
-            val label = sections[activeSection].label
-            val baseline = (top + min(thumbHeight, labelPaint.textSize)).coerceAtMost(height - edgeInset)
-            canvas.drawText(label, centerX - thumbW - 8f * density, baseline, labelPaint)
-        }
+        if (!dragging || sections.isEmpty()) return
+        val anchor = centerX - thumbW - labelGap
+        val label = sections[activeSection].label
+        val fullSize = labelPaint.textSize
+        val measured = labelPaint.measureText(label)
+        val labelSpace = anchor - labelInset
+        if (labelSpace > 0f && measured > labelSpace)
+            labelPaint.textSize = fullSize * labelSpace / measured
+        val baseline = thumbTop + thumbHeight / 2 + labelPaint.textSize / 3f
+        canvas.drawText(label, anchor, baseline, labelPaint)
+        labelPaint.textSize = fullSize
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -159,13 +146,10 @@ class PrecisionScrollBar @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!scrollable()) return false
-                if (zoneAt(event.x) == ScrollZone.DEAD) return false
                 dragging = true
-                sectionMode = sections.isNotEmpty() && zoneAt(event.x) == ScrollZone.SECTION
                 lastY = event.y
-                lastTime = event.eventTime
                 pendingScroll = 0f
-                if (sectionMode) jumpToSection(event.y)
+                updateActiveSection()
                 parent?.requestDisallowInterceptTouchEvent(true)
                 invalidate()
                 return true
@@ -173,29 +157,17 @@ class PrecisionScrollBar @JvmOverloads constructor(
 
             MotionEvent.ACTION_MOVE -> {
                 if (!dragging) return false
-                val inSectionLane = sections.isNotEmpty() && zoneAt(event.x) != ScrollZone.FINE
-                if (inSectionLane) {
-                    sectionMode = true
-                    jumpToSection(event.y)
-                } else {
-                    if (sectionMode) {
-                        sectionMode = false
-                        lastY = event.y
-                        lastTime = event.eventTime
-                        pendingScroll = 0f
-                    }
-                    val dy = event.y - lastY
-                    val elapsed = max(1L, event.eventTime - lastTime)
-                    val speed = abs(dy) / elapsed
-                    pendingScroll += dy * gainFor(speed) * precisionFor(event.x)
+                val dy = event.y - lastY
+                if (dy != 0f) {
+                    pendingScroll += dy * gainFor(event.x)
                     val step = pendingScroll.toInt()
                     if (step != 0) {
                         view.scrollBy(0, step)
                         pendingScroll -= step
                     }
-                    lastY = event.y
-                    lastTime = event.eventTime
                 }
+                lastY = event.y
+                updateActiveSection()
                 invalidate()
                 return true
             }
@@ -203,7 +175,6 @@ class PrecisionScrollBar @JvmOverloads constructor(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (!dragging) return false
                 dragging = false
-                sectionMode = false
                 pendingScroll = 0f
                 invalidate()
                 return true

@@ -50,9 +50,11 @@ remaining tiles. Group trees are stored as JSON in the `HOME_GROUPS` preference.
 
 ## Wallpaper info
 
-When the daily wallpaper comes from Openverse or The Met, a small `i` appears in the top-right
-corner as soon as that source is active. Tapping it before the first rotation fetches the info. It shows the title, creator and license of the current image and links to the original
-page, where the image can be downloaded. `Next image` rotates right away.
+When the wallpaper comes from Openverse or The Met, a small `i` appears in the top-right corner as
+soon as that source is selected, whether or not daily wallpaper is switched on and whether or not
+Olauncher is the default launcher. Tapping it before the first rotation fetches the info. It shows
+the title, creator and license of the current image and links to the original page, where the image
+can be downloaded. `Next image` rotates right away.
 
 The interval can go down to 5 minutes. WorkManager only accepts periodic work of 15 minutes or
 more, so shorter intervals are driven by the launcher while it is visible; the info panel is
@@ -60,16 +62,20 @@ updated together with the image.
 
 ## App drawer scroll bar
 
-The 56dp strip on the right edge of the full app list has two bands:
+The 64dp strip on the right edge of the full app list is a single continuous slider, there are no
+modes to switch between and the finger never has to be lifted:
 
-- the outermost 28dp walk the list sections: dragging from top to bottom visits every letter A-Z,
-  the digits and the special character bucket, and the current section is drawn next to the thumb,
-- the inner 28dp scroll finely, and the further left the finger goes the finer the resolution, down
-  to a few pixels per finger pixel, so a single app can be hit exactly.
+- on the rail at the very right, one drag from top to bottom walks the whole list, so every letter
+  A-Z, the digits and the special characters are passed,
+- the further the finger moves left, the slower the list follows, down to a tenth of a pixel per
+  finger pixel at the left edge of the strip, which is fine enough to land on a single app,
+- moving back to the right speeds up again, and the direction of the list never reverses as long as
+  the finger keeps moving one way,
+- while dragging, the current section letter is drawn large left of the thumb, so it stays readable
+  under the finger.
 
-Sliding from the section band into the inner band continues the same gesture without lifting the
-finger. Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up
-when the drawer opens; tap the search field to type.
+Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up when the
+drawer opens; tap the search field to type.
 
 ## Installing without a Play Protect block
 

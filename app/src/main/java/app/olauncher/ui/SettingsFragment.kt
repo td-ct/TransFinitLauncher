@@ -481,7 +481,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun toggleDailyWallpaperUpdate() {
-        if (prefs.dailyWallpaper.not() && prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES && viewModel.isOlauncherDefault.value == false) {
+        if (prefs.dailyWallpaper.not() && prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_DEFAULT &&
+            prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES && viewModel.isOlauncherDefault.value == false
+        ) {
             requireContext().showToast(R.string.set_as_default_launcher_first)
             return
         }
@@ -495,7 +497,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun showWallpaperToasts() {
-        if (isOlauncherDefault(requireContext()))
+        if (isOlauncherDefault(requireContext()) ||
+            prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
+        )
             requireContext().showToast(getString(R.string.your_wallpaper_will_update_shortly))
         else
             requireContext().showToast(getString(R.string.olauncher_is_not_default_launcher), Toast.LENGTH_LONG)
@@ -688,9 +692,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun updateWallpaperWorker() {
-        if (!prefs.dailyWallpaper) return
-        viewModel.setWallpaperWorker()
-        viewModel.rotateWallpaperNow()
+        if (prefs.dailyWallpaper) viewModel.setWallpaperWorker()
+        val publicDomainSource = prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
+        if (prefs.dailyWallpaper || publicDomainSource) viewModel.rotateWallpaperNow()
     }
 
     private fun updateHomeBottomAlignment() {
