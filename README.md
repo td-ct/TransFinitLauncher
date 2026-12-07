@@ -43,9 +43,10 @@ Inside a group the other tiles disappear, and every tile can be
 - long-pressed: choose app, create group, add tile above, add tile below, delete tile
 - tapped: launch the app, enter the nested group, or pick an app for an empty tile
 
-Groups nest to any depth. System back, a swipe left or a swipe right leaves one level while a
-group is open; the swipe apps of the home screen only apply on level 1. Deleting a middle tile
-re-centres the remaining tiles. Group trees are stored as JSON in the `HOME_GROUPS` preference.
+Groups nest to any depth. System back, a swipe left or right, or a tap on any free area leaves one
+level while a group is open; the swipe apps of the home screen only apply on level 1. Deleting a
+middle tile re-centres the remaining tiles. Group trees are stored as JSON in the `HOME_GROUPS`
+preference.
 
 ## Wallpaper info
 
@@ -59,12 +60,16 @@ updated together with the image.
 
 ## App drawer scroll bar
 
-The strip on the right edge of the full app list scrolls it while dragging. Its outermost 16dp
-walk the list sections: dragging from top to bottom visits every letter A-Z, the digits and the
-special character bucket, and the current section is drawn next to the thumb. Moving the finger
-left of that lane switches to fine scrolling, and the further left it goes the finer the
-resolution, down to a few pixels per finger pixel, so a single app can be hit exactly. Releasing
-leaves the list where it is, there is no fling.
+The 72dp strip on the right edge of the full app list has three bands:
+
+- the outermost 20dp are dead, touches there still reach the app rows,
+- the next 28dp walk the list sections: dragging from top to bottom visits every letter A-Z, the
+  digits and the special character bucket, and the current section is drawn next to the thumb,
+- the remaining 24dp scroll finely, and the further left the finger goes the finer the resolution,
+  down to a few pixels per finger pixel, so a single app can be hit exactly.
+
+Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up when the
+drawer opens; tap the search field to type.
 
 ## Installing without a Play Protect block
 
