@@ -55,8 +55,8 @@ JSON in the `HOME_GROUPS` preference.
 
 ## Wallpaper info
 
-When the wallpaper comes from Openverse or The Met, a small `i` appears in the top-right corner as
-soon as that source is selected, whether or not daily wallpaper is switched on and whether or not
+When the wallpaper comes from Openverse or The Met, a small `i` sits just left of the clock as soon
+as that source is selected, whether or not daily wallpaper is switched on and whether or not
 Olauncher is the default launcher. Tapping it before the first rotation fetches the info. It shows
 the title, creator and license of the current image and links to the original page, where the image
 can be downloaded. `Next image` rotates right away.
@@ -64,6 +64,11 @@ can be downloaded. `Next image` rotates right away.
 The interval can go down to 5 minutes. WorkManager only accepts periodic work of 15 minutes or
 more, so shorter intervals are driven by the launcher while it is visible; the info panel is
 updated together with the image.
+
+Downloaded wallpapers are scaled to fit the screen instead of being cropped, so the whole image
+stays visible. The remaining area is filled with a frame colour that can be picked under
+`Frame colour` next to the wallpaper source; `Automatic` follows the theme, the other entries are
+black, white, dark grey and light grey. Changing the colour re-renders the current image right away.
 
 ## App drawer scroll bar
 

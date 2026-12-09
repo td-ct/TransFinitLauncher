@@ -10,6 +10,7 @@ suspend fun rotateWallpaper(context: Context): Boolean {
     if (prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_DEFAULT)
         return applyDailyWallpaper(context, prefs)
 
+    val frameColor = context.wallpaperFrameColor(prefs.wallpaperFrame)
     val candidates = PublicDomainWallpaper.getCandidates(
         source = prefs.wallpaperSource,
         categoryId = prefs.wallpaperCategory,
@@ -17,7 +18,7 @@ suspend fun rotateWallpaper(context: Context): Boolean {
         skipImageUrl = prefs.dailyWallpaperUrl,
     )
     for (candidate in candidates) {
-        if (!setWallpaper(context, candidate.imageUrl)) continue
+        if (!setWallpaper(context, candidate.imageUrl, frameColor)) continue
         prefs.dailyWallpaperUrl = candidate.imageUrl
         prefs.setWallpaperInfo(candidate.info)
         prefs.lastWallpaperChange = System.currentTimeMillis()
@@ -26,13 +27,20 @@ suspend fun rotateWallpaper(context: Context): Boolean {
     return false
 }
 
+suspend fun reapplyWallpaperFrame(context: Context): Boolean {
+    val prefs = Prefs(context)
+    val url = prefs.dailyWallpaperUrl
+    if (url.isBlank()) return false
+    return setWallpaper(context, url, context.wallpaperFrameColor(prefs.wallpaperFrame))
+}
+
 private suspend fun applyDailyWallpaper(context: Context, prefs: Prefs): Boolean {
     if (prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES && isOlauncherDefault(context).not())
         return true
 
     val wallpaperUrl = getTodaysWallpaper(wallpaperType(context, prefs), prefs.firstOpenTime)
     if (prefs.dailyWallpaperUrl == wallpaperUrl) return true
-    if (!setWallpaper(context, wallpaperUrl)) return false
+    if (!setWallpaper(context, wallpaperUrl, context.wallpaperFrameColor(prefs.wallpaperFrame))) return false
 
     prefs.dailyWallpaperUrl = wallpaperUrl
     prefs.setWallpaperInfo(null)

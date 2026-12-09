@@ -215,6 +215,12 @@
         <item quantity="one">Every minute</item>
         <item quantity="other">Every %1$d minutes</item>
     </plurals>
+    <string name="wallpaper_frame">Frame colour</string>
+    <string name="wallpaper_frame_auto">Automatic</string>
+    <string name="wallpaper_frame_black">Black</string>
+    <string name="wallpaper_frame_white">White</string>
+    <string name="wallpaper_frame_dark_grey">Dark grey</string>
+    <string name="wallpaper_frame_light_grey">Light grey</string>
     <string name="wallpaper_info_title">Wallpaper</string>
     <string name="wallpaper_info_open">Open source</string>
     <string name="wallpaper_info_next">Next image</string>

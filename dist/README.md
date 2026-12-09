@@ -4,15 +4,15 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 
 | File | Package | Signing | Use |
 | --- | --- | --- | --- |
-| `Olauncher-Spinoff-6.11.14-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
-| `Olauncher-Spinoff-6.11.14-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
+| `Olauncher-Spinoff-6.11.15-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
+| `Olauncher-Spinoff-6.11.15-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-6455c2f8de27ea1571dd3465f318d0d121f91f0f04feeceb7d50a392c58a94ba  Olauncher-Spinoff-6.11.14-debug.apk
-87fb2156539c120faca6ee8f3d04c8e2ab78faf5a07808945ad97633e7e5b1b1  Olauncher-Spinoff-6.11.14-release.aab
+aa9c9fb43c2963cb48ef571f5a86e341c1b6c04e8d4dd568bc43d1ffac6f72fc  Olauncher-Spinoff-6.11.15-debug.apk
+eff2f7c678fe206512eeb50874e51cd850a0c803c7dbba5ff5c4980b8e00a652  Olauncher-Spinoff-6.11.15-release.aab
 ```
 
-Both have versionName `v6.11.14` and versionCode `126`.
+Both have versionName `v6.11.15` and versionCode `127`.
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
 apps that declare `ACCESSIBILITY`. `v6.11.7` added the recursive home groups and the app drawer
@@ -25,7 +25,8 @@ drawer scroll bar into a single continuous slider with a large section letter le
 keeps the Openverse / Met wallpaper info available even when Olauncher is not the default launcher;
 `v6.11.13` gives the slider back its fast rail with a slower band just left of it and returns to
 level 1 after launching an app out of a group; `v6.11.14` doubles the width of both slider lanes to
-120dp and adds dragging a tile to another position on its level.
+120dp and adds dragging a tile to another position on its level; `v6.11.15` moves the wallpaper
+info icon next to the clock, fits wallpapers to the screen and adds the frame colour.
 
 ## Signing your own APK
 
@@ -47,7 +48,7 @@ Without that file the release build stays unsigned, and the AAB has to be signed
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
-  dist/Olauncher-Spinoff-6.11.14-release.aab upload
+  dist/Olauncher-Spinoff-6.11.15-release.aab upload
 ```
 
 Rebuild locally:

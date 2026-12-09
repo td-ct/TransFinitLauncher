@@ -45,6 +45,8 @@ import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
+import app.olauncher.helper.wallpaperFrame
+import app.olauncher.helper.wallpaperFrames
 import app.olauncher.listener.DeviceAdmin
 
 class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
@@ -123,6 +125,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.wallpaperCategoryLayout -> showWallpaperCategoryMenu(view)
             R.id.wallpaperKeywordLayout -> showWallpaperKeywordDialog()
             R.id.wallpaperIntervalLayout -> showWallpaperIntervalMenu(view)
+            R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
             R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
             R.id.dateTime -> showDateTimeMenu(view)
@@ -191,6 +194,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperCategoryLayout.setOnClickListener(this)
         binding.wallpaperKeywordLayout.setOnClickListener(this)
         binding.wallpaperIntervalLayout.setOnClickListener(this)
+        binding.wallpaperFrameLayout.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
         binding.dateTime.setOnClickListener(this)
@@ -311,6 +315,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 }
             }
         ) { item -> updateWallpaperCategory(categories[item.itemId].id) }
+    }
+
+    private fun showWallpaperFrameMenu(anchor: View) {
+        anchor.showPopupMenu(
+            configure = { menu ->
+                wallpaperFrames.forEachIndexed { index, frame ->
+                    menu.add(Menu.NONE, index, index, getString(frame.label))
+                }
+            }
+        ) { item -> updateWallpaperFrame(wallpaperFrames[item.itemId].color) }
     }
 
     private fun showWallpaperIntervalMenu(anchor: View) {
@@ -656,11 +670,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeyword.text =
             prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
         binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
+        binding.wallpaperFrame.text = getString(wallpaperFrame(prefs.wallpaperFrame).label)
 
         val optionsVisibility = if (publicDomainSource) View.VISIBLE else View.GONE
         binding.wallpaperCategoryLayout.visibility = optionsVisibility
         binding.wallpaperKeywordLayout.visibility = optionsVisibility
         binding.wallpaperIntervalLayout.visibility = optionsVisibility
+        binding.wallpaperFrameLayout.visibility = optionsVisibility
     }
 
     private fun intervalLabel(minutes: Int): String =
@@ -689,6 +705,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         prefs.wallpaperIntervalMinutes = minutes
         populateWallpaperText()
         updateWallpaperWorker()
+    }
+
+    private fun updateWallpaperFrame(frame: Int) {
+        if (prefs.wallpaperFrame == frame) return
+        prefs.wallpaperFrame = frame
+        populateWallpaperText()
+        viewModel.applyWallpaperFrameNow()
     }
 
     private fun updateWallpaperWorker() {

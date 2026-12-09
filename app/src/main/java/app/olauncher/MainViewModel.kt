@@ -22,6 +22,7 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
+import app.olauncher.helper.reapplyWallpaperFrame
 import app.olauncher.helper.rotateWallpaper
 import app.olauncher.helper.formattedTimeSpent
 import app.olauncher.helper.getAppsList
@@ -456,6 +457,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun rotateWallpaperNow() {
         viewModelScope.launch(Dispatchers.IO) {
             rotateWallpaper(appContext)
+            withContext(Dispatchers.Main) { refreshHome(false) }
+        }
+    }
+
+    fun applyWallpaperFrameNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            reapplyWallpaperFrame(appContext)
             withContext(Dispatchers.Main) { refreshHome(false) }
         }
     }
