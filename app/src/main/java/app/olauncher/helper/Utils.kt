@@ -379,23 +379,24 @@ private fun decodeBitmapInSampleSize(bytes: ByteArray, maxDimension: Int): Bitma
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
 }
 
-suspend fun getWallpaperBitmap(originalImage: Bitmap, width: Int, height: Int): Bitmap {
+suspend fun getWallpaperBitmap(
+    originalImage: Bitmap,
+    width: Int,
+    height: Int,
+    backgroundColor: Int,
+): Bitmap {
     return withContext(Dispatchers.IO) {
 
         val background = createBitmap(width, height)
+        background.eraseColor(backgroundColor)
 
         val originalWidth: Float = originalImage.width.toFloat()
         val originalHeight: Float = originalImage.height.toFloat()
 
         val canvas = Canvas(background)
-        val heightScale: Float = height / originalHeight
-        val widthScale: Float = width / originalWidth
-        val scale = maxOf(heightScale, widthScale)
-
-        val (xTranslation, yTranslation) = if (heightScale > widthScale)
-            Pair((width - originalWidth * heightScale) / 2.0f, 0f)
-        else
-            Pair(0f, (height - originalHeight * widthScale) / 2.0f)
+        val scale = minOf(width / originalWidth, height / originalHeight)
+        val xTranslation = (width - originalWidth * scale) / 2.0f
+        val yTranslation = (height - originalHeight * scale) / 2.0f
 
         val transformation = Matrix()
         transformation.postTranslate(xTranslation, yTranslation)
@@ -409,7 +410,7 @@ suspend fun getWallpaperBitmap(originalImage: Bitmap, width: Int, height: Int): 
     }
 }
 
-suspend fun setWallpaper(appContext: Context, url: String): Boolean {
+suspend fun setWallpaper(appContext: Context, url: String, backgroundColor: Int): Boolean {
     return withContext(Dispatchers.IO) {
         if (appContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && isTablet(appContext).not())
             return@withContext false
@@ -418,7 +419,7 @@ suspend fun setWallpaper(appContext: Context, url: String): Boolean {
         val (width, height) = getScreenDimensions(appContext)
         val originalImageBitmap = getBitmapFromURL(url, maxOf(width, height))
             ?: return@withContext false
-        val scaledBitmap = getWallpaperBitmap(originalImageBitmap, width, height)
+        val scaledBitmap = getWallpaperBitmap(originalImageBitmap, width, height, backgroundColor)
 
         try {
             wallpaperManager.setBitmap(scaledBitmap, null, false, WallpaperManager.FLAG_SYSTEM)

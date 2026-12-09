@@ -27,6 +27,7 @@ class Prefs(context: Context) {
     private val WALLPAPER_INTERVAL_HOURS = "WALLPAPER_INTERVAL_HOURS"
     private val WALLPAPER_INTERVAL_MINUTES = "WALLPAPER_INTERVAL_MINUTES"
     private val WALLPAPER_INFO = "WALLPAPER_INFO"
+    private val WALLPAPER_FRAME = "WALLPAPER_FRAME"
     private val LAST_WALLPAPER_CHANGE = "LAST_WALLPAPER_CHANGE"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
     private val HOME_BOTTOM_ALIGNMENT = "HOME_BOTTOM_ALIGNMENT"
@@ -197,6 +198,10 @@ class Prefs(context: Context) {
             return migrated
         }
         set(value) = prefs.edit { putInt(WALLPAPER_INTERVAL_MINUTES, value).apply() }
+
+    var wallpaperFrame: Int
+        get() = prefs.getInt(WALLPAPER_FRAME, Constants.WALLPAPER_FRAME_AUTO)
+        set(value) = prefs.edit { putInt(WALLPAPER_FRAME, value).apply() }
 
     fun getWallpaperInfo(): WallpaperInfo? = WallpaperInfoCodec.decode(wallpaperInfo)
 

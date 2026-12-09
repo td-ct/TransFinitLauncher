@@ -471,7 +471,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun populateWallpaperInfo() {
         val publicDomainSource = prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
-        binding.wallpaperInfo.isVisible = prefs.getWallpaperInfo() != null || publicDomainSource
+        val showInfo = prefs.getWallpaperInfo() != null || publicDomainSource
+        binding.wallpaperInfo.isVisible = showInfo
+        if (showInfo)
+            binding.dateTimeLayout.isVisible = true
+        else
+            binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
     }
 
     private fun showWallpaperInfoDialog() {
