@@ -45,6 +45,9 @@ class Prefs(context: Context) {
     private val WALLPAPER_MSG_SHOWN = "WALLPAPER_MSG_SHOWN"
     private val SHARE_SHOWN_TIME = "SHARE_SHOWN_TIME"
     private val TEXT_SIZE_SCALE = "TEXT_SIZE_SCALE"
+    private val TEXT_COLOR = "TEXT_COLOR"
+    private val TEXT_OUTLINE_COLOR = "TEXT_OUTLINE_COLOR"
+    private val TEXT_OUTLINE_WIDTH_DP = "TEXT_OUTLINE_WIDTH_DP"
     private val BOLD_FONT = "BOLD_FONT"
     private val PRO_MESSAGE_SHOWN = "PRO_MESSAGE_SHOWN"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
@@ -252,6 +255,18 @@ class Prefs(context: Context) {
     var textSizeScale: Float
         get() = prefs.getFloat(TEXT_SIZE_SCALE, 1.0f)
         set(value) = prefs.edit { putFloat(TEXT_SIZE_SCALE, value).apply() }
+
+    var textColor: Int
+        get() = prefs.getInt(TEXT_COLOR, Constants.TEXT_COLOR_AUTO)
+        set(value) = prefs.edit { putInt(TEXT_COLOR, value).apply() }
+
+    var textOutlineColor: Int
+        get() = prefs.getInt(TEXT_OUTLINE_COLOR, Constants.TEXT_OUTLINE_OFF)
+        set(value) = prefs.edit { putInt(TEXT_OUTLINE_COLOR, value).apply() }
+
+    var textOutlineWidthDp: Float
+        get() = prefs.getFloat(TEXT_OUTLINE_WIDTH_DP, 0f)
+        set(value) = prefs.edit { putFloat(TEXT_OUTLINE_WIDTH_DP, value).apply() }
 
     var boldFont: Boolean
         get() = prefs.getBoolean(BOLD_FONT, false)

@@ -1,0 +1,50 @@
+package app.olauncher.helper
+
+import android.content.Context
+import android.graphics.Color
+import androidx.annotation.StringRes
+import app.olauncher.R
+import app.olauncher.data.Constants
+
+data class TextOutline(val color: Int, val width: Float)
+
+data class TextStyleSpec(val textColor: Int?, val outline: TextOutline?)
+
+data class TextColorChoice(val color: Int, @StringRes val label: Int)
+
+data class TextOutlineChoice(val color: Int, val widthDp: Float, @StringRes val label: Int)
+
+val textColorChoices = listOf(
+    TextColorChoice(Constants.TEXT_COLOR_AUTO, R.string.text_color_auto),
+    TextColorChoice(Color.WHITE, R.string.text_color_white),
+    TextColorChoice(Color.BLACK, R.string.text_color_black),
+    TextColorChoice(Color.LTGRAY, R.string.text_color_light_grey),
+    TextColorChoice(Color.DKGRAY, R.string.text_color_dark_grey),
+    TextColorChoice(Color.YELLOW, R.string.text_color_yellow),
+    TextColorChoice(Color.RED, R.string.text_color_red),
+    TextColorChoice(Color.GREEN, R.string.text_color_green),
+    TextColorChoice(Color.BLUE, R.string.text_color_blue),
+)
+
+val textOutlineChoices = listOf(
+    TextOutlineChoice(Constants.TEXT_OUTLINE_OFF, 0f, R.string.text_outline_off),
+    TextOutlineChoice(Color.WHITE, 1.2f, R.string.text_outline_white_thin),
+    TextOutlineChoice(Color.WHITE, 2.5f, R.string.text_outline_white_thick),
+    TextOutlineChoice(Color.BLACK, 1.2f, R.string.text_outline_black_thin),
+    TextOutlineChoice(Color.BLACK, 2.5f, R.string.text_outline_black_thick),
+)
+
+fun textColorChoice(color: Int): TextColorChoice =
+    textColorChoices.firstOrNull { it.color == color } ?: textColorChoices.first()
+
+fun textOutlineChoice(color: Int, widthDp: Float): TextOutlineChoice =
+    textOutlineChoices.firstOrNull { it.color == color && it.widthDp == widthDp }
+        ?: textOutlineChoices.first()
+
+fun textStyleSpec(textColor: Int, outlineColor: Int, outlineWidthDp: Float, density: Float): TextStyleSpec {
+    val color = textColor.takeIf { it != Constants.TEXT_COLOR_AUTO }
+    val outline = outlineColor
+        .takeIf { it != Constants.TEXT_OUTLINE_OFF && outlineWidthDp > 0f }
+        ?.let { TextOutline(it, outlineWidthDp * density) }
+    return TextStyleSpec(color, outline)
+}

@@ -45,6 +45,11 @@ import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
+import app.olauncher.helper.TextOutlineChoice
+import app.olauncher.helper.textColorChoice
+import app.olauncher.helper.textColorChoices
+import app.olauncher.helper.textOutlineChoice
+import app.olauncher.helper.textOutlineChoices
 import app.olauncher.helper.wallpaperFrame
 import app.olauncher.helper.wallpaperFrames
 import app.olauncher.listener.DeviceAdmin
@@ -88,6 +93,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateWallpaperText()
         populateAppThemeText()
         populateTextSize()
+        populateTextStyle()
         populateBoldFont()
         populateAlignment()
         populateStatusBar()
@@ -126,6 +132,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.wallpaperKeywordLayout -> showWallpaperKeywordDialog()
             R.id.wallpaperIntervalLayout -> showWallpaperIntervalMenu(view)
             R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
+            R.id.textColorLayout -> showTextColorMenu(view)
+            R.id.textOutlineLayout -> showTextOutlineMenu(view)
             R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
             R.id.dateTime -> showDateTimeMenu(view)
@@ -195,6 +203,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeywordLayout.setOnClickListener(this)
         binding.wallpaperIntervalLayout.setOnClickListener(this)
         binding.wallpaperFrameLayout.setOnClickListener(this)
+        binding.textColorLayout.setOnClickListener(this)
+        binding.textOutlineLayout.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
         binding.dateTime.setOnClickListener(this)
@@ -634,6 +644,49 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateTextSize() {
         binding.textSizeValue.text = formatScale(prefs.textSizeScale)
+    }
+
+    private fun populateTextStyle() {
+        binding.textColor.text = getString(textColorChoice(prefs.textColor).label)
+        binding.textOutline.text = getString(
+            textOutlineChoice(prefs.textOutlineColor, prefs.textOutlineWidthDp).label
+        )
+    }
+
+    private fun showTextColorMenu(anchor: View) {
+        anchor.showPopupMenu(
+            configure = { menu ->
+                textColorChoices.forEachIndexed { index, choice ->
+                    menu.add(Menu.NONE, index, index, getString(choice.label))
+                }
+            }
+        ) { item -> updateTextColor(textColorChoices[item.itemId].color) }
+    }
+
+    private fun showTextOutlineMenu(anchor: View) {
+        anchor.showPopupMenu(
+            configure = { menu ->
+                textOutlineChoices.forEachIndexed { index, choice ->
+                    menu.add(Menu.NONE, index, index, getString(choice.label))
+                }
+            }
+        ) { item -> updateTextOutline(textOutlineChoices[item.itemId]) }
+    }
+
+    private fun updateTextColor(color: Int) {
+        if (prefs.textColor == color) return
+        prefs.textColor = color
+        populateTextStyle()
+        viewModel.refreshHome(false)
+    }
+
+    private fun updateTextOutline(choice: TextOutlineChoice) {
+        if (prefs.textOutlineColor == choice.color && prefs.textOutlineWidthDp == choice.widthDp)
+            return
+        prefs.textOutlineColor = choice.color
+        prefs.textOutlineWidthDp = choice.widthDp
+        populateTextStyle()
+        viewModel.refreshHome(false)
     }
 
     private fun toggleBoldFont() {

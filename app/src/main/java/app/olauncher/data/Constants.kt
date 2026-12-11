@@ -66,6 +66,8 @@ object Constants {
     const val DEFAULT_WALLPAPER_INTERVAL_MINUTES = 240
     const val MIN_PERIODIC_WALLPAPER_MINUTES = 15
     const val WALLPAPER_FRAME_AUTO = 0
+    const val TEXT_COLOR_AUTO = 0
+    const val TEXT_OUTLINE_OFF = 0
 
 //    const val THEME_MODE_DARK = 0
 //    const val THEME_MODE_LIGHT = 1

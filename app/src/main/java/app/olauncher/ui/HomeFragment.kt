@@ -56,6 +56,9 @@ import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
+import app.olauncher.helper.TextStyleSpec
+import app.olauncher.helper.textStyleSpec
+import app.olauncher.ui.widget.OutlinedText
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import kotlinx.coroutines.Job
@@ -380,9 +383,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
 
+        applyHomeTextStyle()
+
         val group = currentGroup()
         if (group != null) {
             populateGroupTiles(group)
+            applyHomeTextStyle()
             return
         }
         resetGroupState()
@@ -413,6 +419,29 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             )
             if (!installed) prefs.clearHomeApp(slot)
         }
+    }
+
+    private fun applyHomeTextStyle() {
+        val spec = textStyleSpec(
+            textColor = prefs.textColor,
+            outlineColor = prefs.textOutlineColor,
+            outlineWidthDp = prefs.textOutlineWidthDp,
+            density = resources.displayMetrics.density,
+        )
+        homeSlotViews().forEach { it.applyTextStyle(spec) }
+        binding.clock.applyTextStyle(spec)
+        binding.date.applyTextStyle(spec)
+        binding.tvScreenTime.applyTextStyle(spec)
+        binding.firstRunTips.applyTextStyle(spec)
+        binding.setDefaultLauncher.applyTextStyle(spec)
+        groupTileViews.forEach { (it as TextView).applyTextStyle(spec) }
+    }
+
+    private fun TextView.applyTextStyle(spec: TextStyleSpec) {
+        val original = getTag(R.id.original_text_color) as? Int ?: currentTextColor
+        setTag(R.id.original_text_color, original)
+        setTextColor(spec.textColor ?: original)
+        (this as? OutlinedText)?.textOutline = spec.outline
     }
 
     private fun setHomeAppText(

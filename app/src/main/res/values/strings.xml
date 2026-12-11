@@ -215,6 +215,22 @@
         <item quantity="one">Every minute</item>
         <item quantity="other">Every %1$d minutes</item>
     </plurals>
+    <string name="text_color">Text colour</string>
+    <string name="text_color_auto">Automatic</string>
+    <string name="text_color_white">White</string>
+    <string name="text_color_black">Black</string>
+    <string name="text_color_light_grey">Light grey</string>
+    <string name="text_color_dark_grey">Dark grey</string>
+    <string name="text_color_yellow">Yellow</string>
+    <string name="text_color_red">Red</string>
+    <string name="text_color_green">Green</string>
+    <string name="text_color_blue">Blue</string>
+    <string name="text_outline">Text outline</string>
+    <string name="text_outline_off">Off</string>
+    <string name="text_outline_white_thin">White thin</string>
+    <string name="text_outline_white_thick">White thick</string>
+    <string name="text_outline_black_thin">Black thin</string>
+    <string name="text_outline_black_thick">Black thick</string>
     <string name="wallpaper_frame">Frame colour</string>
     <string name="wallpaper_frame_auto">Automatic</string>
     <string name="wallpaper_frame_black">Black</string>
