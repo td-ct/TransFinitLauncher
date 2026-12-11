@@ -70,6 +70,19 @@ stays visible. The remaining area is filled with a frame colour that can be pick
 `Frame colour` next to the wallpaper source; `Automatic` follows the theme, the other entries are
 black, white, dark grey and light grey. Changing the colour re-renders the current image right away.
 
+## Text on the wallpaper
+
+Home screen text can get its own colour plus a thin outline, so it stays readable on light and dark
+parts of a picture without any background box behind it:
+
+- `Text colour` offers Automatic (keeps the theme colour), white, black, light grey, dark grey,
+  yellow, red, green and blue,
+- `Text outline` draws a white or black line around the glyphs, thin or thick, or turns it off.
+
+The outline is drawn below the fill, so half of the line width sits outside the glyphs. It covers the
+home screen text that lies on the wallpaper - app labels, group tiles, clock, date, screen time and
+the tips - while the drawers and settings keep their theme colour because their background is solid.
+
 ## App drawer scroll bar
 
 The 120dp strip on the right edge of the full app list is a single continuous slider, there are no

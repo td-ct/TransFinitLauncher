@@ -44,7 +44,7 @@
                 android:src="@drawable/ic_info"
                 android:visibility="gone" />
 
-            <TextClock
+            <app.olauncher.ui.widget.OutlinedTextClock
                 android:id="@+id/clock"
                 style="@style/TextDefault"
                 android:layout_width="wrap_content"
@@ -55,7 +55,7 @@
                 tools:text="02:34" />
         </LinearLayout>
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/date"
             style="@style/TextDefault"
             android:layout_width="wrap_content"
@@ -68,7 +68,7 @@
     </LinearLayout>
 
     <!-- Screen time-->
-    <androidx.appcompat.widget.AppCompatTextView
+    <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/tvScreenTime"
         style="@style/TextSmall"
         android:layout_width="wrap_content"
@@ -93,7 +93,7 @@
         android:orientation="vertical"
         android:paddingVertical="@dimen/home_app_padding_vertical">
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp1"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -105,7 +105,7 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp2"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -117,7 +117,7 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp3"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -129,7 +129,7 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp4"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -141,7 +141,7 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp5"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -153,7 +153,7 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp6"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -165,7 +165,7 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp7"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -177,7 +177,7 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/homeApp8"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -191,7 +191,7 @@
 
     </LinearLayout>
 
-    <TextView
+    <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/firstRunTips"
         style="@style/TextSmall"
         android:layout_width="wrap_content"
@@ -202,7 +202,7 @@
         android:text="@string/swipe_up_for_apps" />
 
     <!-- Set default launcher -->
-    <TextView
+    <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/setDefaultLauncher"
         style="@style/TextMedium"
         android:layout_width="wrap_content"
