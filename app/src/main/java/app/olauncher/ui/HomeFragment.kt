@@ -3,6 +3,7 @@ package app.olauncher.ui
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.pm.LauncherApps
 import android.content.res.Configuration
 import android.os.BatteryManager
@@ -20,6 +21,7 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.graphics.ColorUtils
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
@@ -78,6 +80,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         private const val MENU_TILE_BELOW = 4
         private const val MENU_TILE_DELETE = 5
         private const val WALLPAPER_TICK_MS = 20_000L
+        private const val PLACEHOLDER_ALPHA = 128
     }
 
     private lateinit var prefs: Prefs
@@ -435,12 +438,20 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.firstRunTips.applyTextStyle(spec)
         binding.setDefaultLauncher.applyTextStyle(spec)
         groupTileViews.forEach { (it as TextView).applyTextStyle(spec) }
+        binding.wallpaperInfo.imageTintList = spec.textColor?.let { ColorStateList.valueOf(it) }
     }
 
     private fun TextView.applyTextStyle(spec: TextStyleSpec) {
         val original = getTag(R.id.original_text_color) as? Int ?: currentTextColor
         setTag(R.id.original_text_color, original)
-        setTextColor(spec.textColor ?: original)
+        val originalHint = getTag(R.id.original_hint_color) as? Int ?: currentHintTextColor
+        setTag(R.id.original_hint_color, originalHint)
+        val textColor = spec.textColor ?: original
+        setTextColor(textColor)
+        setHintTextColor(
+            if (spec.textColor == null) originalHint
+            else ColorUtils.setAlphaComponent(textColor, PLACEHOLDER_ALPHA)
+        )
         (this as? OutlinedText)?.textOutline = spec.outline
     }
 

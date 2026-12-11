@@ -19,6 +19,7 @@ suspend fun rotateWallpaper(context: Context): Boolean {
     )
     for (candidate in candidates) {
         if (!setWallpaper(context, candidate.imageUrl, frameColor)) continue
+        PublicDomainWallpaper.rememberUsed(candidate.imageUrl)
         prefs.dailyWallpaperUrl = candidate.imageUrl
         prefs.setWallpaperInfo(candidate.info)
         prefs.lastWallpaperChange = System.currentTimeMillis()

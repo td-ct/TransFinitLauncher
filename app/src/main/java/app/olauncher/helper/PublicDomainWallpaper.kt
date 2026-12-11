@@ -10,6 +10,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.random.Random
 
 data class WallpaperCategory(val id: String, @StringRes val label: Int, val apiValue: String)
 
@@ -23,6 +26,8 @@ object PublicDomainWallpaper {
     private const val READ_TIMEOUT_MS = 20000
     private const val IMAGES_PER_REQUEST = 20
     private const val MAX_CANDIDATES = 6
+    private const val MAX_OPENVERSE_PAGE = 100
+    private const val RECENT_IMAGE_LIMIT = 40
     private const val USER_AGENT = "Olauncher (https://github.com/tanujnotes/Olauncher)"
     private const val OPENVERSE_PROVIDER = "Openverse"
     private const val MET_PROVIDER = "The Metropolitan Museum of Art"
@@ -30,6 +35,17 @@ object PublicDomainWallpaper {
     private val metFallbackQueries = listOf(
         "landscape", "portrait", "flowers", "sea", "mountains", "birds", "garden", "winter",
     )
+
+    private val knownPageCounts = ConcurrentHashMap<String, Int>()
+    private val recentImageUrls = ConcurrentLinkedQueue<String>()
+
+    data class OpenversePage(val pageCount: Int, val candidates: List<WallpaperCandidate>)
+
+    fun rememberUsed(imageUrl: String) {
+        if (imageUrl.isBlank()) return
+        recentImageUrls.add(imageUrl)
+        while (recentImageUrls.size > RECENT_IMAGE_LIMIT) recentImageUrls.poll()
+    }
 
     private val openverseCategories = listOf(
         WallpaperCategory(ANY_CATEGORY, R.string.wallpaper_any, ""),
@@ -86,11 +102,15 @@ object PublicDomainWallpaper {
         return withoutCurrent(requestCandidates(source, categoryFor(source, ANY_CATEGORY), keyword), skipImageUrl)
     }
 
-    private fun withoutCurrent(
+    internal fun withoutCurrent(
         candidates: List<WallpaperCandidate>,
         skipImageUrl: String,
     ): List<WallpaperCandidate> {
-        if (skipImageUrl.isBlank()) return candidates
+        if (candidates.isEmpty()) return candidates
+        val fresh = candidates.filter { candidate ->
+            candidate.imageUrl != skipImageUrl && candidate.imageUrl !in recentImageUrls
+        }
+        if (fresh.isNotEmpty()) return fresh
         val others = candidates.filter { it.imageUrl != skipImageUrl }
         return if (others.isEmpty()) candidates else others
     }
@@ -114,15 +134,61 @@ object PublicDomainWallpaper {
         category: WallpaperCategory,
         keyword: String,
     ): List<WallpaperCandidate> {
+        val cacheKey = openverseCacheKey(category, keyword)
+        val page = randomOpenversePage(knownPageCounts[cacheKey] ?: 1)
+        val response = try {
+            openversePage(category, keyword, page)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+        if (response != null) {
+            rememberPageCount(cacheKey, response.pageCount)
+            if (response.candidates.isNotEmpty() || page == 1) return response.candidates
+            rememberPageCount(cacheKey, page - 1)
+        } else {
+            knownPageCounts.remove(cacheKey)
+        }
+        return try {
+            val firstPage = openversePage(category, keyword, 1)
+            rememberPageCount(cacheKey, firstPage.pageCount)
+            firstPage.candidates
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
+    private suspend fun openversePage(
+        category: WallpaperCategory,
+        keyword: String,
+        page: Int,
+    ): OpenversePage {
         val params = mutableMapOf(
             "license" to "cc0,pdm",
             "page_size" to IMAGES_PER_REQUEST.toString(),
+            "page" to page.toString(),
             "q" to keyword.trim(),
         )
         if (category.apiValue.isNotEmpty()) params["category"] = category.apiValue
         val json = JSONObject(getResponseText(Constants.URL_OPENVERSE_IMAGES, params))
-        return parseOpenverse(json)
+        return OpenversePage(parsePageCount(json), parseOpenverse(json))
     }
+
+    internal fun openverseCacheKey(category: WallpaperCategory, keyword: String): String =
+        category.apiValue + "|" + keyword.trim().lowercase()
+
+    private fun rememberPageCount(cacheKey: String, pageCount: Int) {
+        if (pageCount > 0) knownPageCounts[cacheKey] = pageCount
+    }
+
+    internal fun randomOpenversePage(pageCount: Int, random: Random = Random.Default): Int {
+        val lastPage = pageCount.coerceIn(0, MAX_OPENVERSE_PAGE)
+        if (lastPage <= 1) return 1
+        return random.nextInt(1, lastPage + 1)
+    }
+
+    internal fun parsePageCount(json: JSONObject): Int = json.optInt("page_count", 0)
 
     private suspend fun metCandidates(
         category: WallpaperCategory,

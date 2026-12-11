@@ -65,6 +65,16 @@ The interval can go down to 5 minutes. WorkManager only accepts periodic work of
 more, so shorter intervals are driven by the launcher while it is visible; the info panel is
 updated together with the image.
 
+### How the next image is picked
+
+Openverse is paged. A request returns `page_count` and the app then asks for a random page between 1
+and that count, so the whole result set is used instead of only the first page: a query currently has
+12 pages of 20 images, which is 240 pictures, and only 6 of them are offered per rotation. Pages that
+fail (a page beyond the result set answers with 401, and transient errors happen) fall back to page 1
+and the cached page count is dropped. The last 40 applied images are remembered in memory and skipped,
+and the current image is always skipped, so a rotation never repeats a recent picture. A keyword
+narrows the same pool; without a keyword the full pool of the selected category is used.
+
 Downloaded wallpapers are scaled to fit the screen instead of being cropped, so the whole image
 stays visible. The remaining area is filled with a frame colour that can be picked under
 `Frame colour` next to the wallpaper source; `Automatic` follows the theme, the other entries are
@@ -76,12 +86,15 @@ Home screen text can get its own colour plus a thin outline, so it stays readabl
 parts of a picture without any background box behind it:
 
 - `Text colour` offers Automatic (keeps the theme colour), white, black, light grey, dark grey,
-  yellow, red, green and blue,
-- `Text outline` draws a white or black line around the glyphs, thin or thick, or turns it off.
+  yellow, red, green, light green, dark green and blue,
+- `Text outline` draws a white, black, light green or dark green line around the glyphs, thin or
+  thick, or turns it off.
 
 The outline is drawn below the fill, so half of the line width sits outside the glyphs. It covers the
 home screen text that lies on the wallpaper - app labels, group tiles, clock, date, screen time and
 the tips - while the drawers and settings keep their theme colour because their background is solid.
+The chosen colour also tints the empty-tile placeholders, at half opacity, and the `i` button, so
+they stay readable on the same picture.
 
 ## App drawer scroll bar
 

@@ -224,6 +224,8 @@
     <string name="text_color_yellow">Yellow</string>
     <string name="text_color_red">Red</string>
     <string name="text_color_green">Green</string>
+    <string name="text_color_light_green">Light green</string>
+    <string name="text_color_dark_green">Dark green</string>
     <string name="text_color_blue">Blue</string>
     <string name="text_outline">Text outline</string>
     <string name="text_outline_off">Off</string>
@@ -231,6 +233,10 @@
     <string name="text_outline_white_thick">White thick</string>
     <string name="text_outline_black_thin">Black thin</string>
     <string name="text_outline_black_thick">Black thick</string>
+    <string name="text_outline_light_green_thin">Light green thin</string>
+    <string name="text_outline_light_green_thick">Light green thick</string>
+    <string name="text_outline_dark_green_thin">Dark green thin</string>
+    <string name="text_outline_dark_green_thick">Dark green thick</string>
     <string name="wallpaper_frame">Frame colour</string>
     <string name="wallpaper_frame_auto">Automatic</string>
     <string name="wallpaper_frame_black">Black</string>

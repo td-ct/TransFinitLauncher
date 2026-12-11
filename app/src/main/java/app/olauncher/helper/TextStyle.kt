@@ -14,6 +14,9 @@ data class TextColorChoice(val color: Int, @StringRes val label: Int)
 
 data class TextOutlineChoice(val color: Int, val widthDp: Float, @StringRes val label: Int)
 
+private val LIGHT_GREEN = 0xFF8BC34A.toInt()
+private val DARK_GREEN = 0xFF1B5E20.toInt()
+
 val textColorChoices = listOf(
     TextColorChoice(Constants.TEXT_COLOR_AUTO, R.string.text_color_auto),
     TextColorChoice(Color.WHITE, R.string.text_color_white),
@@ -23,6 +26,8 @@ val textColorChoices = listOf(
     TextColorChoice(Color.YELLOW, R.string.text_color_yellow),
     TextColorChoice(Color.RED, R.string.text_color_red),
     TextColorChoice(Color.GREEN, R.string.text_color_green),
+    TextColorChoice(LIGHT_GREEN, R.string.text_color_light_green),
+    TextColorChoice(DARK_GREEN, R.string.text_color_dark_green),
     TextColorChoice(Color.BLUE, R.string.text_color_blue),
 )
 
@@ -32,6 +37,10 @@ val textOutlineChoices = listOf(
     TextOutlineChoice(Color.WHITE, 2.5f, R.string.text_outline_white_thick),
     TextOutlineChoice(Color.BLACK, 1.2f, R.string.text_outline_black_thin),
     TextOutlineChoice(Color.BLACK, 2.5f, R.string.text_outline_black_thick),
+    TextOutlineChoice(LIGHT_GREEN, 1.2f, R.string.text_outline_light_green_thin),
+    TextOutlineChoice(LIGHT_GREEN, 2.5f, R.string.text_outline_light_green_thick),
+    TextOutlineChoice(DARK_GREEN, 1.2f, R.string.text_outline_dark_green_thin),
+    TextOutlineChoice(DARK_GREEN, 2.5f, R.string.text_outline_dark_green_thick),
 )
 
 fun textColorChoice(color: Int): TextColorChoice =
