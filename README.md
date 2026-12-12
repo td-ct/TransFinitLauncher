@@ -92,9 +92,10 @@ Home screen text can get its own colour plus a thin outline, so it stays readabl
 parts of a picture without any background box behind it:
 
 - `Text colour` offers Automatic (keeps the theme colour), white, black, light grey, dark grey,
-  yellow, red, green, light green, dark green and blue,
+  yellow, red, green, light green, dark green and blue, plus `Custom colour` with red, green and blue
+  sliders and a live preview,
 - `Text outline` draws a white, black, light green or dark green line around the glyphs, thin or
-  thick, or turns it off.
+  thick, or turns it off; `Custom colour` picks any outline colour and keeps the current width.
 
 The outline is drawn below the fill, so half of the line width sits outside the glyphs. It covers the
 home screen text that lies on the wallpaper - app labels, group tiles, clock, date, screen time and
@@ -122,6 +123,19 @@ width, so no app name or row action ends up underneath it:
 
 Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up when the
 drawer opens; tap the search field to type.
+
+## Backing up settings
+
+`Export settings and home screen` and `Import settings and home screen` sit near the top of the
+settings. Both use the system file picker (Storage Access Framework), so the app needs no storage or
+media permission at all: the user picks where the file goes and which file is read.
+
+The export is a single JSON file with every preference: home groups and the tiles inside them, the
+1-8 slots, hidden apps, wallpaper source, category, keyword, interval, frame colour, text colour and
+outline, theme, alignment, text size and so on. The JSON is versioned and typed per entry (string,
+int, long, float, boolean, string set), and an import replaces everything after a confirmation, then
+restarts the activity so the theme and text scale apply. The wallpaper bitmap itself is not part of
+the backup because it lives in the system wallpaper service - the backup references the image URL.
 
 ## About and legal links
 

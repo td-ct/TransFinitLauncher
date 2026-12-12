@@ -3,6 +3,7 @@ package app.olauncher.ui
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -14,7 +15,10 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.SeekBar
+import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModelProvider
@@ -45,16 +49,21 @@ import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
+import app.olauncher.helper.SettingsBackup
 import app.olauncher.helper.TextOutlineChoice
-import app.olauncher.helper.textColorChoice
+import app.olauncher.helper.textColorLabelRes
 import app.olauncher.helper.textColorChoices
-import app.olauncher.helper.textOutlineChoice
+import app.olauncher.helper.textOutlineLabelRes
 import app.olauncher.helper.textOutlineChoices
 import app.olauncher.helper.wallpaperFrame
 import app.olauncher.helper.wallpaperFrames
 import app.olauncher.listener.DeviceAdmin
 
 class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
+
+    companion object {
+        private const val CUSTOM_COLOR_ID = 1000
+    }
 
     private lateinit var prefs: Prefs
     private lateinit var viewModel: MainViewModel
@@ -64,6 +73,17 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private var dialog: OlDialog? = null
+    private var pickedColor = 0
+    private var colorPreview: View? = null
+    private var colorHex: TextView? = null
+
+    private val exportBackup = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> uri?.let { writeBackup(it) } }
+
+    private val importBackup = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { confirmImport(it) } }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -114,6 +134,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
+            R.id.exportSettings -> exportBackup.launch(getString(R.string.backup_file_name))
+            R.id.importSettings -> importBackup.launch(arrayOf("application/json", "text/plain", "*/*"))
             R.id.toggleLock -> toggleLockMode()
             // Home button for recents feature disabled
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
@@ -182,6 +204,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.olauncherHiddenApps.setOnClickListener(this)
         binding.appInfo.setOnClickListener(this)
         binding.setLauncher.setOnClickListener(this)
+        binding.exportSettings.setOnClickListener(this)
+        binding.importSettings.setOnClickListener(this)
         binding.aboutOlauncher.setOnClickListener(this)
         binding.legalSpinoffSite.setOnClickListener(this)
         binding.legalSpinoffPrivacy.setOnClickListener(this)
@@ -644,9 +668,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateTextStyle() {
-        binding.textColor.text = getString(textColorChoice(prefs.textColor).label)
+        binding.textColor.text = getString(textColorLabelRes(prefs.textColor))
         binding.textOutline.text = getString(
-            textOutlineChoice(prefs.textOutlineColor, prefs.textOutlineWidthDp).label
+            textOutlineLabelRes(prefs.textOutlineColor, prefs.textOutlineWidthDp)
         )
     }
 
@@ -656,8 +680,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 textColorChoices.forEachIndexed { index, choice ->
                     menu.add(Menu.NONE, index, index, getString(choice.label))
                 }
+                menu.add(Menu.NONE, CUSTOM_COLOR_ID, textColorChoices.size, getString(R.string.custom_color))
             }
-        ) { item -> updateTextColor(textColorChoices[item.itemId].color) }
+        ) { item ->
+            if (item.itemId == CUSTOM_COLOR_ID)
+                showCustomColorDialog(prefs.textColor.takeIf { it != Constants.TEXT_COLOR_AUTO }) {
+                    updateTextColor(it)
+                }
+            else updateTextColor(textColorChoices[item.itemId].color)
+        }
     }
 
     private fun showTextOutlineMenu(anchor: View) {
@@ -666,8 +697,53 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 textOutlineChoices.forEachIndexed { index, choice ->
                     menu.add(Menu.NONE, index, index, getString(choice.label))
                 }
+                menu.add(Menu.NONE, CUSTOM_COLOR_ID, textOutlineChoices.size, getString(R.string.custom_color))
             }
-        ) { item -> updateTextOutline(textOutlineChoices[item.itemId]) }
+        ) { item ->
+            if (item.itemId == CUSTOM_COLOR_ID) {
+                val width = prefs.textOutlineWidthDp.takeIf { it > 0f } ?: 1.2f
+                showCustomColorDialog(prefs.textOutlineColor.takeIf { it != Constants.TEXT_OUTLINE_OFF }) {
+                    updateTextOutline(TextOutlineChoice(it, width, R.string.text_outline_custom))
+                }
+            } else updateTextOutline(textOutlineChoices[item.itemId])
+        }
+    }
+
+    private fun showCustomColorDialog(initial: Int?, onPicked: (Int) -> Unit) {
+        val start = initial ?: android.graphics.Color.WHITE
+        pickedColor = start
+        val dialog = requireContext().createDialog(
+            title = R.string.custom_color,
+            action = R.string.okay,
+            content = { container ->
+                val view = layoutInflater.inflate(R.layout.dialog_color_picker, container, false)
+                colorPreview = view.findViewById(R.id.colorPreview)
+                colorHex = view.findViewById(R.id.colorHex)
+                val red = view.findViewById<SeekBar>(R.id.redSeek)
+                val green = view.findViewById<SeekBar>(R.id.greenSeek)
+                val blue = view.findViewById<SeekBar>(R.id.blueSeek)
+                red.progress = android.graphics.Color.red(start)
+                green.progress = android.graphics.Color.green(start)
+                blue.progress = android.graphics.Color.blue(start)
+                val update = {
+                    pickedColor = android.graphics.Color.rgb(red.progress, green.progress, blue.progress)
+                    colorPreview?.setBackgroundColor(pickedColor)
+                    colorHex?.text = String.format("#%06X", 0xFFFFFF and pickedColor)
+                }
+                val listener = object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) = update()
+                    override fun onStartTrackingTouch(bar: SeekBar?) {}
+                    override fun onStopTrackingTouch(bar: SeekBar?) {}
+                }
+                red.setOnSeekBarChangeListener(listener)
+                green.setOnSeekBarChangeListener(listener)
+                blue.setOnSeekBarChangeListener(listener)
+                update()
+                view
+            },
+            onAction = { onPicked(pickedColor) },
+        )
+        showDialog(dialog)
     }
 
     private fun updateTextColor(color: Int) {
@@ -841,6 +917,48 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.action_settingsFragment_to_appListFragment,
             bundleOf(Constants.Key.FLAG to flag)
         )
+    }
+
+    private fun writeBackup(uri: Uri) {
+        try {
+            val json = SettingsBackup.encode(prefs.exportEntries())
+            requireContext().contentResolver.openOutputStream(uri)?.use { stream ->
+                stream.write(json.toByteArray())
+            } ?: throw IllegalStateException("no stream")
+            requireContext().showToast(R.string.backup_exported)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            requireContext().showToast(R.string.backup_failed)
+        }
+    }
+
+    private fun confirmImport(uri: Uri) {
+        showDialog(
+            requireContext().createDialog(
+                title = R.string.backup_import,
+                action = R.string.backup_import_action,
+                message = R.string.backup_import_message,
+                onAction = { applyImport(uri) },
+            )
+        )
+    }
+
+    private fun applyImport(uri: Uri) {
+        val entries = try {
+            requireContext().contentResolver.openInputStream(uri)?.use { stream ->
+                SettingsBackup.decode(stream.readBytes().toString(Charsets.UTF_8))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+        if (entries == null) {
+            requireContext().showToast(R.string.backup_failed)
+            return
+        }
+        prefs.importEntries(entries)
+        requireContext().showToast(R.string.backup_imported)
+        activity?.recreate()
     }
 
     private fun showDataSafety() {

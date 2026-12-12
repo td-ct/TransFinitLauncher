@@ -1,0 +1,56 @@
+package app.olauncher.helper
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsBackupTest {
+
+    @Test
+    fun allTypesSurviveTheRoundTrip() {
+        val entries = mapOf(
+            "HOME_GROUPS" to """{"1":{"type":"group","label":"Mail","children":[]}}""",
+            "HOME_APPS_NUM" to 6,
+            "FIRST_OPEN_TIME" to 1_700_000_000_000L,
+            "TEXT_SIZE_SCALE" to 1.2f,
+            "DAILY_WALLPAPER" to true,
+            "HIDDEN_APPS" to setOf("com.a", "com.b"),
+        )
+
+        val decoded = SettingsBackup.decode(SettingsBackup.encode(entries))!!
+
+        assertEquals(entries, decoded)
+    }
+
+    @Test
+    fun theEncodingIsJsonWithAVersion() {
+        val json = SettingsBackup.encode(mapOf("KEY" to "value"))
+
+        assertTrue(json.contains("\"version\":${SettingsBackup.VERSION}"))
+        assertTrue(json.contains("\"entries\""))
+        assertTrue(json.contains("\"KEY\""))
+    }
+
+    @Test
+    fun unsupportedValuesAreDropped() {
+        val decoded = SettingsBackup.decode(
+            SettingsBackup.encode(mapOf("GOOD" to 3, "BAD" to listOf("x")))
+        )!!
+
+        assertEquals(mapOf("GOOD" to 3), decoded)
+    }
+
+    @Test
+    fun brokenInputIsRejected() {
+        assertNull(SettingsBackup.decode(""))
+        assertNull(SettingsBackup.decode("not json"))
+        assertNull(SettingsBackup.decode("{}"))
+        assertNull(SettingsBackup.decode("""{"version":1}"""))
+    }
+
+    @Test
+    fun anEmptyBackupIsValid() {
+        assertEquals(emptyMap<String, Any?>(), SettingsBackup.decode(SettingsBackup.encode(emptyMap())))
+    }
+}

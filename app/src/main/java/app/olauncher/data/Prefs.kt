@@ -205,6 +205,24 @@ class Prefs(context: Context) {
         get() = prefs.getInt(WALLPAPER_FRAME, Constants.WALLPAPER_FRAME_AUTO)
         set(value) = prefs.edit { putInt(WALLPAPER_FRAME, value).apply() }
 
+    fun exportEntries(): Map<String, Any?> = prefs.all
+
+    fun importEntries(entries: Map<String, Any?>) {
+        prefs.edit {
+            clear()
+            entries.forEach { (key, value) ->
+                when (value) {
+                    is String -> putString(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+                }
+            }
+        }
+    }
+
     fun getWallpaperInfo(): WallpaperInfo? = WallpaperInfoCodec.decode(wallpaperInfo)
 
     fun setWallpaperInfo(info: WallpaperInfo?) {

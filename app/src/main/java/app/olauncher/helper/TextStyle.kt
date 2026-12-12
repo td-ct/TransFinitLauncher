@@ -43,12 +43,14 @@ val textOutlineChoices = listOf(
     TextOutlineChoice(DARK_GREEN, 2.5f, R.string.text_outline_dark_green_thick),
 )
 
-fun textColorChoice(color: Int): TextColorChoice =
-    textColorChoices.firstOrNull { it.color == color } ?: textColorChoices.first()
+fun textColorLabelRes(color: Int): Int =
+    textColorChoices.firstOrNull { it.color == color }?.label ?: R.string.text_color_custom
 
-fun textOutlineChoice(color: Int, widthDp: Float): TextOutlineChoice =
-    textOutlineChoices.firstOrNull { it.color == color && it.widthDp == widthDp }
-        ?: textOutlineChoices.first()
+fun textOutlineLabelRes(color: Int, widthDp: Float): Int = when {
+    color == Constants.TEXT_OUTLINE_OFF -> R.string.text_outline_off
+    else -> textOutlineChoices.firstOrNull { it.color == color && it.widthDp == widthDp }?.label
+        ?: R.string.text_outline_custom
+}
 
 fun textStyleSpec(textColor: Int, outlineColor: Int, outlineWidthDp: Float, density: Float): TextStyleSpec {
     val color = textColor.takeIf { it != Constants.TEXT_COLOR_AUTO }

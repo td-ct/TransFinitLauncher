@@ -49,18 +49,18 @@ class TextStyleTest {
 
     @Test
     fun colorsAndOutlinesKeepTheirLabels() {
-        assertEquals(R.string.text_color_auto, textColorChoice(Constants.TEXT_COLOR_AUTO).label)
-        assertEquals(R.string.text_color_white, textColorChoice(Color.WHITE).label)
-        assertEquals(R.string.text_color_auto, textColorChoice(Color.MAGENTA).label)
+        assertEquals(R.string.text_color_auto, textColorLabelRes(Constants.TEXT_COLOR_AUTO))
+        assertEquals(R.string.text_color_white, textColorLabelRes(Color.WHITE))
+        assertEquals(R.string.text_color_light_green, textColorLabelRes(0xFF8BC34A.toInt()))
 
-        assertEquals(
-            R.string.text_outline_black_thick,
-            textOutlineChoice(Color.BLACK, 2.5f).label,
-        )
-        assertEquals(
-            R.string.text_outline_off,
-            textOutlineChoice(Constants.TEXT_OUTLINE_OFF, 0f).label,
-        )
-        assertEquals(R.string.text_outline_off, textOutlineChoice(Color.CYAN, 9f).label)
+        assertEquals(R.string.text_outline_black_thick, textOutlineLabelRes(Color.BLACK, 2.5f))
+        assertEquals(R.string.text_outline_off, textOutlineLabelRes(Constants.TEXT_OUTLINE_OFF, 0f))
+    }
+
+    @Test
+    fun colorsOutsideThePaletteAreMarkedAsCustom() {
+        assertEquals(R.string.text_color_custom, textColorLabelRes(Color.MAGENTA))
+        assertEquals(R.string.text_outline_custom, textOutlineLabelRes(Color.CYAN, 1.2f))
+        assertEquals(R.string.text_outline_custom, textOutlineLabelRes(Color.WHITE, 4f))
     }
 }
