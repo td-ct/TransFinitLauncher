@@ -91,8 +91,11 @@
     <string name="legal_readme">Original README on GitHub</string>
     <string name="legal_spinoff_title">TransFinitLauncher by Pixcaelium</string>
     <string name="legal_origin">Builds on Olauncher by tanujnotes</string>
-    <string name="legal_origin_facebook">tanujnotes on Facebook</string>
     <string name="legal_origin_github">Olauncher on GitHub</string>
+    <string name="legal_origin_twitter">@tanujnotes</string>
+    <string name="legal_origin_site">tanujnotes.github.io</string>
+    <string name="legal_origin_coffee">Buy me a coffee</string>
+    <string name="legal_origin_play">Olauncher on Google Play</string>
     <string name="legal_site">pixcaelium.de</string>
     <string name="legal_privacy">Privacy policy</string>
     <string name="legal_imprint">Legal notice (Impressum)</string>

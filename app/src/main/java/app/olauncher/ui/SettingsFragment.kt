@@ -189,7 +189,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.licenseGpl -> requireContext().openUrl(Constants.URL_GPL3)
             R.id.licenseReadme -> requireContext().openUrl(Constants.URL_OLAUNCHER_README)
             R.id.legalOriginGithub -> requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB)
-            R.id.legalOriginFacebook -> requireContext().openUrl(Constants.URL_TANUJ_FACEBOOK)
+            R.id.legalOriginTwitter -> requireContext().openUrl(Constants.URL_TWITTER_TANUJ)
+            R.id.legalOriginSite -> requireContext().openUrl(Constants.URL_TANUJ_SITE)
+            R.id.legalOriginCoffee -> requireContext().openUrl(Constants.URL_TANUJ_COFFEE)
+            R.id.legalOriginPlay -> requireContext().openUrl(Constants.URL_PLAY_STORE_DEV)
             R.id.legalSpinoffDataSafety -> showDataSafety()
         }
     }
@@ -232,7 +235,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.licenseGpl.setOnClickListener(this)
         binding.licenseReadme.setOnClickListener(this)
         binding.legalOriginGithub.setOnClickListener(this)
-        binding.legalOriginFacebook.setOnClickListener(this)
+        binding.legalOriginTwitter.setOnClickListener(this)
+        binding.legalOriginSite.setOnClickListener(this)
+        binding.legalOriginCoffee.setOnClickListener(this)
+        binding.legalOriginPlay.setOnClickListener(this)
         binding.legalSpinoffDataSafety.setOnClickListener(this)
         withdrawLegalLinks()
         binding.autoShowKeyboard.setOnClickListener(this)

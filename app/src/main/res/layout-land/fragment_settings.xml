@@ -862,13 +862,45 @@
                         android:text="@string/legal_origin_github" />
 
                     <app.olauncher.ui.widget.OutlinedTextView
-                        android:id="@+id/legalOriginFacebook"
+                        android:id="@+id/legalOriginTwitter"
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:padding="8dp"
-                        android:text="@string/legal_origin_facebook" />
+                        android:text="@string/legal_origin_twitter" />
                 </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="horizontal">
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        android:id="@+id/legalOriginSite"
+                        style="@style/TextSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="8dp"
+                        android:text="@string/legal_origin_site" />
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        android:id="@+id/legalOriginCoffee"
+                        style="@style/TextSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="8dp"
+                        android:text="@string/legal_origin_coffee" />
+                </LinearLayout>
+
+                <app.olauncher.ui.widget.OutlinedTextView
+                    android:id="@+id/legalOriginPlay"
+                    style="@style/TextSmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:padding="8dp"
+                    android:text="@string/legal_origin_play" />
 
                 <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/legalSpinoffSite"

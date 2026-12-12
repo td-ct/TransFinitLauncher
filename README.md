@@ -3,7 +3,7 @@
 **TransFinitLauncher by Pixcaelium** - a minimal, ad-free Android launcher.
 
 It builds on [Olauncher](https://github.com/tanujnotes/Olauncher) by
-[tanujnotes](https://x.com/tanujnotes) (Facebook: [tanujnotes](https://www.facebook.com/tanujnotes)) and is
+[tanujnotes](https://x.com/tanujnotes) ([website](https://tanujnotes.github.io)) and is
 released under the same license, the GNU General Public License v3. Everything that was added on top of
 the original is listed in the changelog sections below; the ancestry, the license text and the complete
 source stay part of this repository.
@@ -174,8 +174,9 @@ The settings footer no longer rotates through apps of the original author. It re
 `TransFinitLauncher by Pixcaelium` and opens pixcaelium.de. The link block has three boxes:
 `Original Olauncher by tanujnotes` keeps the original links (privacy, share, rate, GitHub, X),
 `TransFinitLauncher by Pixcaelium` starts with where the app comes from - `Builds on Olauncher by
-tanujnotes` plus the GitHub repository and the Facebook profile of the original developer - followed by
-pixcaelium.de and the Google Play data safety statement. The two former legal entries of this app, the
+tanujnotes` plus the links of the original developer (the GitHub repository, `@tanujnotes`,
+tanujnotes.github.io, Buy me a coffee and the Play developer page) - followed by pixcaelium.de and the
+Google Play data safety statement. The two former legal entries of this app, the
 privacy policy and the legal notice (Impressum), are struck through and lead nowhere anymore. Between
 the two attribution boxes a third one names the license - `License: GNU GPLv3` opens the GPL text,
 `Original README on GitHub` opens the readme of the upstream repository. The data safety text states
@@ -209,7 +210,10 @@ version 3. The full license text is in [LICENSE](LICENSE) and is not altered in 
   changed and redistributed under the same terms.
 
 `Olauncher` is the name of the original project and is used here only in that descriptive sense; the
-name of this fork is `TransFinitLauncher`.
+name of this fork is `TransFinitLauncher`. The app icon is this fork's own artwork - a white monogram on
+black, built from simple rectangles rather than a font - and replaces the icon of the original app, as do
+the Play Store icon and the feature graphic. The screenshots of the original app have been removed from
+`fastlane/`; add your own from your device before uploading to Google Play.
 
 ## Installing without a Play Protect block
 
