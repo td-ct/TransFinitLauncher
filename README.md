@@ -223,6 +223,32 @@ this build as a new app: it installs next to the old one instead of replacing it
 empty settings. Use `Export settings and home screen` in the old build and `Import settings and home
 screen` in the new one to carry everything over as a JSON file, then uninstall the old build.
 
+## Versionierung
+
+Dieses Projekt folgt einem verbindlichen Versionsschema auf SemVar-Basis (kurz: **SemVar-Variante**):
+
+| Ebene | Wer vergibt? | Regel |
+|---|---|---|
+| MAJOR | Nur der Projektinhaber (Mensch) | Sprünge nur auf Kommando, auch bei Breaking Changes |
+| MINOR | Nur der Projektinhaber (Mensch) | Sprünge nur auf Kommando (z. B. v0.3.132 auf v0.4.0) |
+| PATCH | AI-Agent / Automatisierung | Darf frei hochgezählt werden, beliebig groß (v0.2.91894123 ist gültig) |
+
+**Kernregeln:**
+
+1. Format: `vMAJOR.MINOR.PATCH`, z. B. `v0.1.0`.
+2. Neue Projekte starten bei **v0.1.0**.
+3. **Alles mit MAJOR = 0 (`v0.x.x`) gilt als Pre-Release** (Alpha/Beta-Phase), nicht als stabil.
+4. Alpha-/Beta-Phasen werden **nur textuell** dokumentiert (Changelog, Kommentar, Release-Notiz), nie als Versionssuffix (`-alpha.1` etc. entfällt).
+5. Der Phasenwechsel (alpha → beta → stabil) entscheidet der Projektinhaber.
+6. Ab **v1.0.0** gilt klassisches SemVer: Breaking Change = Major, Erweiterung = Minor, Fix = Patch (Major/Minor weiterhin nur per Kommando).
+7. Bei Unsicherheit über die nächste Version: **nachfragen, niemals raten.**
+
+**Branch-Workflow:**
+
+- Entwicklung läuft auf dem Entwicklungszweig; dort werden Versionsnummern hochgezählt.
+- Der Branch `production` erhält Releases **ausschließlich auf Kommando des Projektinhabers** (Merge/Tag mit gesetzter Versionsnummer).
+- AI-Agenten fragen nach, ob released wird, statt stillschweigend auf `production` zu mergen.
+
 ## License and attribution
 
 TransFinitLauncher is a modified version of Olauncher and stays under the GNU General Public License
