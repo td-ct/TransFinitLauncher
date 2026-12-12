@@ -59,15 +59,33 @@ object DepartureAlarmClient {
         }
     }
 
+    private fun dbStops(context: Context): List<StopInfo> {
+        if (dbStopsCache == null) {
+            dbStopsCache = try {
+                val raw = context.assets.open("db_stops.json").bufferedReader().readText()
+                val array = JSONArray(raw)
+                (0 until array.length()).map { index ->
+                    val s = array.getJSONObject(index)
+                    StopInfo(s.optString("sn"), s.optString("name"), s.optDouble("lat"), s.optDouble("lon"))
+                }
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+        return dbStopsCache!!
+    }
+
+    private var dbStopsCache: List<StopInfo>? = null
+
     /**
      * Online stop search: one request per query against the KVG geoservice stop AND
-     * stopPoint lists (so train stations show up next to bus stops), filtered
-     * client-side; nothing is cached.
+     * stopPoint lists, merged with the bundled DB station list (the geoservice lists
+     * do not contain the DB stations), filtered client-side; nothing is cached.
      */
-    fun searchStopsOnline(query: String): List<StopInfo> {
+    fun searchStopsOnline(context: Context, query: String): List<StopInfo> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
-        val all = mutableListOf<StopInfo>()
+        val all = dbStops(context).filter { it.name.lowercase().contains(needle) }.toMutableList()
         for (url in listOf(Constants.ALARM_STOPS_URL, Constants.ALARM_STOPPOINTS_URL)) {
             val json = getJson(url) ?: continue
             for (key in listOf("stops", "stopPoints")) {
@@ -87,7 +105,7 @@ object DepartureAlarmClient {
                 }
             }
         }
-        return all.distinctBy { it.id + it.name }.sortedBy { it.name.lowercase() }.take(30)
+        return all.distinctBy { it.id + it.name }.sortedBy { it.name.lowercase() }.take(50)
     }
 
     data class Passage(val line: String, val direction: String, val time: String)

@@ -1,0 +1,38 @@
+[
+ {
+  "sn": "DB:9049079",
+  "name": "Kiel Hbf (DB)",
+  "lat": 54.314209,
+  "lon": 10.131427
+ },
+ {
+  "sn": "DB:9049332",
+  "name": "Kiel Suchsdorf Bahnhof (DB)",
+  "lat": 54.350058,
+  "lon": 10.091758
+ },
+ {
+  "sn": "DB:9049320",
+  "name": "Kiel-Hassee (DB)",
+  "lat": 54.310856,
+  "lon": 10.098437
+ },
+ {
+  "sn": "DB:9049327",
+  "name": "Kiel-Russee (DB)",
+  "lat": 54.310038,
+  "lon": 10.070211
+ },
+ {
+  "sn": "DB:9049232",
+  "name": "Kiel Schulen am Langsee (DB)",
+  "lat": 54.307206,
+  "lon": 10.156966
+ },
+ {
+  "sn": "DB:9049316",
+  "name": "Kiel-Elmschenhagen (DB)",
+  "lat": 54.287142,
+  "lon": 10.18041
+ }
+]

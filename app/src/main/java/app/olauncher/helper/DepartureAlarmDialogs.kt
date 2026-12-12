@@ -8,6 +8,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import app.olauncher.R
@@ -171,6 +172,21 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                 }
                 addView(sourceRow)
+                val stopListContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+                val stopListScroll = ScrollView(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 180.dpToPx()
+                    )
+                    addView(stopListContainer)
+                    visibility = View.GONE
+                }
+                val stopListHeader = OutlinedTextView(context).apply {
+                    setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                    setOnClickListener {
+                        stopListScroll.visibility =
+                            if (stopListScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                    }
+                }
                 stopSearch = EditText(context).apply {
                     hint = getString(R.string.alarm_stop)
                     setSingleLine()
@@ -179,20 +195,37 @@ private fun Fragment.showAddDepartureDialog() {
                         private var lastQuery = ""
                         override fun afterTextChanged(s: Editable?) {
                             val query = s?.toString()?.trim().orEmpty()
-                            if (query == lastQuery || query.isEmpty()) return
+                            if (query == lastQuery) return
                             lastQuery = query
+                            if (query.isEmpty()) {
+                                stopListContainer.removeAllViews()
+                                stopListScroll.visibility = View.GONE
+                                stopListHeader.text = ""
+                                return
+                            }
                             GlobalScope.launch(Dispatchers.IO) {
-                                val matches = DepartureAlarmClient.searchStopsOnline(query)
+                                val matches = DepartureAlarmClient.searchStopsOnline(requireContext(), query)
                                 launch(Dispatchers.Main) {
-                                    if (matches.isEmpty()) return@launch
-                                    showPicker(this@apply, matches.map { it.name }) { index ->
-                                        stop = matches.getOrNull(index) ?: return@showPicker
-                                        setText(stop!!.name)
-                                        line = ""
-                                        direction = ""
-                                        time = ""
-                                        loadPassages()
+                                    stopListContainer.removeAllViews()
+                                    matches.forEach { match ->
+                                        stopListContainer.addView(OutlinedTextView(context).apply {
+                                            text = match.name
+                                            setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
+                                            setOnClickListener {
+                                                stop = match
+                                                setText(match.name)
+                                                stopListContainer.removeAllViews()
+                                                stopListScroll.visibility = View.GONE
+                                                stopListHeader.text = ""
+                                                line = ""
+                                                direction = ""
+                                                time = ""
+                                                loadPassages()
+                                            }
+                                        })
                                     }
+                                    stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
+                                    stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
                                 }
                             }
                         }
@@ -201,6 +234,8 @@ private fun Fragment.showAddDepartureDialog() {
                     })
                 }
                 addView(stopSearch)
+                addView(stopListHeader)
+                addView(stopListScroll)
                 lineRow = pickerRow(R.string.alarm_line).apply {
                     setOnClickListener { anchor ->
                         val lines = passages.map { it.line }.distinct().sorted()
