@@ -269,6 +269,17 @@ private fun Fragment.showAddDepartureDialog() {
                 val dayRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                 addView(dayRow)
                 val dayViews = mutableMapOf<Int, OutlinedTextView>()
+                lateinit var timeLabel: OutlinedTextView
+                fun refreshTimeRow() {
+                    if (!::timeLabel.isInitialized) return
+                    val times = timesForSelectedDay()
+                    if (dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
+                        val now = Calendar.getInstance()
+                        val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                        dayTimes[currentDay] = times.firstOrNull { (parseHhMmSafe(it) ?: 0) >= nowMin } ?: times.last()
+                    }
+                    timeLabel.text = dayTimes[currentDay].orEmpty()
+                }
                 DAY_ORDER.forEach { day ->
                     dayRow.addView(OutlinedTextView(context).apply {
                         dayViews[day] = this
@@ -293,7 +304,7 @@ private fun Fragment.showAddDepartureDialog() {
                                         ?: times.lastOrNull().orEmpty()
                                 }
                             }
-                            dayViews.values.forEach { it.refresh() }
+                            dayViews.forEach { (_, v) -> v.refresh() }
                             refreshTimeRow()
                         }
                     })
@@ -301,17 +312,6 @@ private fun Fragment.showAddDepartureDialog() {
                 val timeRowLayout = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
-                }
-                lateinit var timeLabel: OutlinedTextView
-                fun refreshTimeRow() {
-                    if (!::timeLabel.isInitialized) return
-                    val times = timesForSelectedDay()
-                    if (dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
-                        val now = Calendar.getInstance()
-                        val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-                        dayTimes[currentDay] = times.firstOrNull { (parseHhMmSafe(it) ?: 0) >= nowMin } ?: times.last()
-                    }
-                    timeLabel.text = dayTimes[currentDay].orEmpty()
                 }
                 timeRowLayout.addView(OutlinedTextView(context).apply {
                     text = "◀"
