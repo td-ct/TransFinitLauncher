@@ -16,8 +16,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.util.TypedValue
 import androidx.annotation.RequiresApi
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatDelegate
@@ -47,7 +49,9 @@ import app.olauncher.data.removeAt
 import app.olauncher.data.replaceAt
 import app.olauncher.data.updateGroupAt
 import app.olauncher.databinding.FragmentHomeBinding
+import app.olauncher.ui.widget.OutlinedTextView
 import app.olauncher.helper.appUsagePermissionGranted
+import app.olauncher.helper.OlDialog
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
@@ -898,12 +902,32 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun startMove(anchor: View, source: MoveSource, tile: HomeTile) {
-        requireContext().createDialog(
+        val levels = moveLevels(source)
+        var dialog: OlDialog? = null
+        dialog = requireContext().createDialog(
             title = R.string.move_title,
             action = R.string.move_choose_level,
             message = R.string.move_explanation,
+            content = { container ->
+                LinearLayout(container.context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    levels.forEach { (label, level) ->
+                        addView(OutlinedTextView(context).apply {
+                            text = label
+                            gravity = prefs.appLabelAlignment
+                            setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
+                            setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_large))
+                            setOnClickListener {
+                                dialog?.dismiss()
+                                showMovePositions(anchor, source, tile, level)
+                            }
+                        })
+                    }
+                }
+            },
             onAction = { showMoveLevels(anchor, source, tile) },
-        ).showRespectingStatusBar()
+        )
+        dialog.showRespectingStatusBar()
     }
 
     private fun moveSourceSlot(source: MoveSource): Int = when (source) {

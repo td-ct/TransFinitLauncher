@@ -39,18 +39,25 @@ fun View.showPopupMenu(
         onItemClick(item)
         true
     }
+    popup.listPopupWindow()?.let { listPopup ->
+        val location = IntArray(2)
+        getLocationOnScreen(location)
+        val screenHeight = resources.displayMetrics.heightPixels
+        val spaceBelow = screenHeight - location[1] - height
+        val spaceAbove = location[1]
+        listPopup.setHeight(maxOf(spaceBelow, spaceAbove))
+        listPopup.setBackgroundDrawable(context.menuPanel(spec))
+    }
     popup.show()
-    popup.applyPanelBackground(context.menuPanel(spec))
     return popup
 }
 
-private fun PopupMenu.applyPanelBackground(background: android.graphics.drawable.Drawable) {
-    try {
-        val field = PopupMenu::class.java.getDeclaredField("mPopup")
-        field.isAccessible = true
-        (field.get(this) as? ListPopupWindow)?.setBackgroundDrawable(background)
-    } catch (ignored: Exception) {
-    }
+private fun PopupMenu.listPopupWindow(): ListPopupWindow? = try {
+    val field = PopupMenu::class.java.getDeclaredField("mPopup")
+    field.isAccessible = true
+    field.get(this) as? ListPopupWindow
+} catch (ignored: Exception) {
+    null
 }
 
 /**
