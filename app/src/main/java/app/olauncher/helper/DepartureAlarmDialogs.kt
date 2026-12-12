@@ -206,26 +206,29 @@ private fun Fragment.showAddDepartureDialog() {
                             GlobalScope.launch(Dispatchers.IO) {
                                 val matches = DepartureAlarmClient.searchStopsOnline(requireContext(), query)
                                 launch(Dispatchers.Main) {
-                                    stopListContainer.removeAllViews()
-                                    matches.forEach { match ->
-                                        stopListContainer.addView(OutlinedTextView(context).apply {
-                                            text = match.name
-                                            setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
-                                            setOnClickListener {
-                                                stop = match
-                                                setText(match.name)
-                                                stopListContainer.removeAllViews()
-                                                stopListScroll.visibility = View.GONE
-                                                stopListHeader.text = ""
-                                                line = ""
-                                                direction = ""
-                                                time = ""
-                                                loadPassages()
-                                            }
-                                        })
+                                    fun renderStopList() {
+                                        stopListContainer.removeAllViews()
+                                        matches.forEach { match ->
+                                            val selected = stop?.id == match.id && stop?.name == match.name
+                                            stopListContainer.addView(OutlinedTextView(context).apply {
+                                                text = (if (selected) "\u2713 " else "") + match.name
+                                                alpha = if (selected) 1f else 0.7f
+                                                setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
+                                                setOnClickListener {
+                                                    stop = match
+                                                    setText(match.name)
+                                                    renderStopList()
+                                                    line = ""
+                                                    direction = ""
+                                                    time = ""
+                                                    loadPassages()
+                                                }
+                                            })
+                                        }
+                                        stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
+                                        stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
                                     }
-                                    stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
-                                    stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
+                                    renderStopList()
                                 }
                             }
                         }

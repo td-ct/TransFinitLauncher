@@ -86,26 +86,32 @@ object DepartureAlarmClient {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
         val all = dbStops(context).filter { it.name.lowercase().contains(needle) }.toMutableList()
+        val byName = all.associateBy { it.name.lowercase() }.toMutableMap()
         for (url in listOf(Constants.ALARM_STOPS_URL, Constants.ALARM_STOPPOINTS_URL)) {
             val json = getJson(url) ?: continue
             for (key in listOf("stops", "stopPoints")) {
                 val array = json.optJSONArray(key) ?: continue
+                val isStopList = key == "stops"
                 for (index in 0 until array.length()) {
                     val stop = array.optJSONObject(index) ?: continue
-                    val name = stop.optString("name")
-                    if (name.isBlank() || !name.lowercase().contains(needle)) continue
-                    all.add(
-                        StopInfo(
-                            id = stop.optString("shortName").ifBlank { stop.optString("id") },
-                            name = name,
-                            lat = stop.optDouble("latitude") / 3600000.0,
-                            lon = stop.optDouble("longitude") / 3600000.0,
-                        )
+                    var name = stop.optString("name")
+                    if (name.isBlank()) continue
+                    if (!isStopList) name = name.replace(Regex("""\\s*\\(\\d+\\)\\s*$"""), "")
+                    if (!name.lowercase().contains(needle)) continue
+                    val entry = StopInfo(
+                        id = stop.optString("shortName").ifBlank { stop.optString("id") },
+                        name = name,
+                        lat = stop.optDouble("latitude") / 3600000.0,
+                        lon = stop.optDouble("longitude") / 3600000.0,
                     )
+                    val key = name.lowercase()
+                    val existing = byName[key]
+                    if (existing == null || (isStopList && !existing.id.startsWith("DB:") && entry.id.isNotBlank()))
+                        byName[key] = entry
                 }
             }
         }
-        return all.distinctBy { it.id + it.name }.sortedBy { it.name.lowercase() }.take(50)
+        return byName.values.sortedBy { it.name.lowercase() }.take(50)
     }
 
     data class Passage(val line: String, val direction: String, val time: String)
@@ -117,7 +123,8 @@ object DepartureAlarmClient {
     fun fetchPassages(stop: String, date: String?): List<Passage> {
         if (stop.isBlank()) return emptyList()
         var body = "stop=" + java.net.URLEncoder.encode(stop, "UTF-8") +
-            "&time=" + java.net.URLEncoder.encode("00:00", "UTF-8")
+            "&time=" + java.net.URLEncoder.encode("00:00", "UTF-8") +
+            "&duration=1440"
         if (date != null) body += "&date=" + java.net.URLEncoder.encode(date, "UTF-8")
         val json = postForm(Constants.ALARM_PASSAGES_URL, body) ?: return emptyList()
         val actual = json.optJSONArray("actual") ?: return emptyList()
