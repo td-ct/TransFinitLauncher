@@ -165,7 +165,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun updateAlarmLamp() {
-        val lamp = binding.alarmLamp
+        val lamp = binding.alarmLamp ?: return
         lamp.isVisible = true
         lamp.setOnClickListener { showDepartureAlarmDialog() }
         val constraints = Constraints.Builder()

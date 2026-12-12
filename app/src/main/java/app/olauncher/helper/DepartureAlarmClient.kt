@@ -66,13 +66,9 @@ object DepartureAlarmClient {
             }
         }
         val worst = worstStatus(statuses)
-        prefs.alarmStatusCache = DepartureAlarmCodec.encodeStatuses(watched.map { it.id to worst })
+        val cache = JSONObject()
+        watched.forEach { cache.put(it.id, worst.name) }
+        prefs.alarmStatusCache = cache.toString()
         return worst
     }
-}
-
-private fun DepartureAlarmCodec.Companion.encodeStatuses(pairs: List<Pair<String, AlarmStatus>>): String {
-    val json = JSONObject()
-    pairs.forEach { (id, status) -> json.put(id, status.name) }
-    return json.toString()
 }

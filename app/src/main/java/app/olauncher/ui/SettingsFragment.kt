@@ -50,6 +50,7 @@ import app.olauncher.helper.rateApp
 import app.olauncher.helper.setPlainWallpaper
 import app.olauncher.helper.shareApp
 import app.olauncher.helper.OlDialog
+import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
@@ -254,7 +255,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperCategoryLayout.setOnClickListener(this)
         binding.wallpaperKeywordLayout.setOnClickListener(this)
         binding.wallpaperIntervalLayout.setOnClickListener(this)
-        binding.alarmHorizonLayout.setOnClickListener(this)
+        binding.alarmHorizonLayout?.setOnClickListener(this)
         binding.wallpaperFrameLayout.setOnClickListener(this)
         binding.textColorLayout.setOnClickListener(this)
         binding.textOutlineLayout.setOnClickListener(this)
@@ -816,8 +817,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeyword.text =
             prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
         binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
-        binding.alarmHorizon.text = prefs.alarmHorizonMinutes.toString()
-        binding.alarmHorizonLayout.visibility = View.VISIBLE
+        binding.alarmHorizon?.text = prefs.alarmHorizonMinutes.toString()
+        binding.alarmHorizonLayout?.visibility = View.VISIBLE
         binding.wallpaperFrame.text = getString(wallpaperFrame(prefs.wallpaperFrame).label)
 
         binding.wallpaperCategoryLayout.visibility = View.VISIBLE
@@ -844,7 +845,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 val minutes = input?.text?.toString()?.toIntOrNull()
                 if (minutes != null) {
                     prefs.alarmHorizonMinutes = minutes
-                    binding.alarmHorizon.text = prefs.alarmHorizonMinutes.toString()
+                    binding.alarmHorizon?.text = prefs.alarmHorizonMinutes.toString()
                 }
             },
         )
