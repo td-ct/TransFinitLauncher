@@ -315,4 +315,5 @@
     <string name="alarm_status_severe">cancelled / heavy delay</string>
     <string name="alarm_days_short">MTWTFSS</string>
     <string name="alarm_load_failed">Loading failed: %1$s</string>
+    <string name="alarm_loading">loading…</string>
 </resources>

@@ -116,11 +116,20 @@ private fun Fragment.showAddDepartureDialog() {
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
 
+    fun refreshLineRows() {
+        if (passages.isEmpty()) return
+        lineRow.setText(R.string.alarm_line)
+        directionRow.setText(R.string.alarm_direction)
+    }
+
     fun loadPassages(day: String? = null) {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
             val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
-            if (day == null) passages = result
+            if (day == null) {
+                passages = result
+                launch(Dispatchers.Main) { refreshLineRows() }
+            }
         }
     }
 
@@ -241,8 +250,10 @@ private fun Fragment.showAddDepartureDialog() {
                                                     direction = ""
                                                     dayTimes.clear()
                                                     dayPassageCache.clear()
+                                                    lineRow.setText(R.string.alarm_loading)
+                                                    directionRow.setText(R.string.alarm_loading)
                                                     loadPassages()
-                                                    loadDayPassages(currentDay)
+                                                    loadDayPassages(currentDay) { refreshLineRows() }
                                                 }
                                             })
                                         }

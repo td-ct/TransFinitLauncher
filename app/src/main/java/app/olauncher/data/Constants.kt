@@ -122,7 +122,7 @@ object Constants {
 
     const val ALARM_SOURCE_NAHSH = "nahsh"
     const val ALARM_SOURCE_GTFSDE = "gtfsde"
-    const val ALARM_PROXY_BASE = "https://pixcaelium.timo-damm.de"
+    const val ALARM_PROXY_BASE = "https://pixcaelium.timo-damm.de/apps/citysurfers"
     const val ALARM_URL_NAHSH = "$ALARM_PROXY_BASE/delfiproxy.php"
     const val ALARM_URL_GTFSDE = "$ALARM_PROXY_BASE/gtfsproxy.php"
     const val ALARM_BOARD_URL = "$ALARM_PROXY_BASE/delfirouting.php"

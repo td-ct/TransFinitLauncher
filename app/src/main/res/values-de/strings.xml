@@ -188,4 +188,5 @@
     <string name="alarm_days_short">MTWTFSS</string>
     <string name="legal_data_safety_message">TransFinitLauncher speichert alles auf dem Ger\u00e4t: Einstellungen, Gruppen, versteckte Apps und Wallpaper-Infos. Es wird nichts hochgeladen, es gibt kein Konto.\n\nDie App-Suche l\u00e4uft vollst\u00e4ndig auf dem Ger\u00e4t. Der einzige Netzwerkverkehr der App selbst ist das Laden von Wallpaper-Bildern von Openverse und dem Metropolitan Museum of Art - ohne Kennung, Konto oder Tracking. Wenn du den Abfahrts-Alarm nutzt, wird die beobachtete Verbindung (Haltestelle, Linie, Richtung und Abfahrtszeit) online bei externen Verkehrsdiensten abgefragt (KVG-Geoservice, nah.sh DELFI-Pool oder gtfs.de \u00fcber den Proxy), solange der Alarm aktiv ist: Die Haltestellensuche sendet den eingegebenen Text, jede Pr\u00fcfung sendet Haltestelle und Abfahrt zur P\u00fcnktlichkeitsbewertung.</string>
     <string name="alarm_load_failed">Laden fehlgeschlagen: %1$s</string>
+    <string name="alarm_loading">lädt…</string>
 </resources>
