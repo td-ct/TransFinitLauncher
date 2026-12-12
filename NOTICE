@@ -1,0 +1,50 @@
+TransFinitLauncher by Pixcaelium
+================================
+
+This program is a modified version of Olauncher and is distributed under the
+GNU General Public License, version 3. The unchanged license text is in LICENSE.
+
+Original work
+-------------
+Olauncher
+Copyright (C) Tanuj M (tanujnotes), first published 2020
+https://github.com/tanujnotes/Olauncher
+License: GNU GPLv3
+Contact of the original author: https://x.com/tanujnotes
+
+This fork
+---------
+TransFinitLauncher by Pixcaelium
+Copyright (C) 2026 Pixcaelium
+https://pixcaelium.de
+License: GNU GPLv3
+
+Modifications
+-------------
+This source is based on Olauncher and has been changed continuously since the
+import. Every change is listed with its version number in README.md and in
+dist/README.md, and the commit messages describe each step. The main additions
+are:
+
+  * recursive home groups with no limit on the nesting depth, including moving
+    and swapping tiles between all levels and back to the first one
+  * a continuous precision scroll bar for the app list
+  * wallpaper sources beyond the original list (Openverse, The Metropolitan
+    Museum of Art), with an info dialog and a link to the original image page
+  * a selectable text colour and outline so text stays legible on any wallpaper
+  * a settings and home screen backup through the system file picker
+  * a ranked, completely local app search
+  * settings, dialogs and popup menus that follow the chosen text style
+
+Removed compared to the original: the accessibility service, the promoted apps
+and every advertising hook.
+
+The name Olauncher is used in this repository only to describe where the work
+comes from. The name of this fork is TransFinitLauncher.
+
+Redistribution
+--------------
+This repository contains the complete corresponding source of every published
+build; the files in dist/ are built from it. No additional terms or
+restrictions are added to the GPLv3, so the program may be used, studied,
+changed and redistributed under the same terms.
