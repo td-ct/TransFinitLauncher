@@ -82,8 +82,8 @@ object DepartureAlarmClient {
                     val entry = StopInfo(
                         id = stop.optString("shortName").ifBlank { stop.optString("id") },
                         name = name,
-                        lat = stop.optDouble("latitude") / 3600000.0,
-                        lon = stop.optDouble("longitude") / 3600000.0,
+                        lat = normalizeCoord(stop.optDouble("latitude"), stop.optDouble("lat")),
+                        lon = normalizeCoord(stop.optDouble("longitude"), stop.optDouble("lon")),
                     )
                     val key = name.lowercase().replace(Regex("[^a-zà-öø-ÿ]"), "")
                     val existing = byName[key]
@@ -115,6 +115,11 @@ object DepartureAlarmClient {
             if (line.isBlank() || time.isBlank()) null
             else Passage(line, d.optString("dir"), time)
         }.distinct().sortedBy { it.time }
+    }
+
+    private fun normalizeCoord(scaled: Double, plain: Double): Double {
+        val value = if (scaled != 0.0) scaled / 3600000.0 else plain
+        return if (kotlin.math.abs(value) < 1.0 && scaled != 0.0) scaled else value
     }
 
     private fun normalizeHhMm(value: String): String {
