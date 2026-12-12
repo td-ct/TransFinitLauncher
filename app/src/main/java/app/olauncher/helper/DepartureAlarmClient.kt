@@ -106,7 +106,13 @@ object DepartureAlarmClient {
         if (lat == 0.0 && lon == 0.0) return emptyList()
         var url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=00:00&dur=1440&limit=200"
         if (day != null) url += "&day=$day"
-        val json = getJson(url) ?: return emptyList()
+        var result = parseBoard(getJson(url))
+        if (result.isEmpty()) result = parseBoard(getJson(url.replace("dep=$lat,$lon", "dep=$lon,$lat")))
+        return result
+    }
+
+    private fun parseBoard(json: JSONObject?): List<Passage> {
+        if (json == null) return emptyList()
         val deps = json.optJSONArray("deps") ?: return emptyList()
         return (0 until deps.length()).mapNotNull { index ->
             val d = deps.optJSONObject(index) ?: return@mapNotNull null
@@ -115,6 +121,39 @@ object DepartureAlarmClient {
             if (line.isBlank() || time.isBlank()) null
             else Passage(line, d.optString("dir"), time)
         }.distinct().sortedBy { it.time }
+    }
+
+    /** KVG stopPassages fallback (POST stop=<shortName>): live-ish board of the stop. */
+    fun fetchKvgPassages(stop: String): List<Passage> {
+        if (stop.isBlank()) return emptyList()
+        val body = "stop=" + java.net.URLEncoder.encode(stop, "UTF-8") + "&limit=500"
+        val connection = (URL(Constants.ALARM_PASSAGES_URL).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 15000
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        }
+        return try {
+            connection.outputStream.bufferedWriter().use { it.write(body) }
+            if (connection.responseCode != 200) return emptyList()
+            val json = JSONObject(connection.inputStream.bufferedReader().readText())
+            val combined = JSONArray()
+            for (key in listOf("actual", "oldActual")) {
+                val array = json.optJSONArray(key) ?: continue
+                for (i in 0 until array.length()) combined.put(array.opt(i))
+            }
+            (0 until combined.length()).mapNotNull { index ->
+                val d = combined.optJSONObject(index) ?: return@mapNotNull null
+                val line = d.optString("patternText")
+                val time = normalizeHhMm(d.optString("plannedTime"))
+                if (line.isBlank() || time.isBlank()) null else Passage(line, d.optString("direction"), time)
+            }.distinct().sortedBy { it.time }
+        } catch (e: Exception) {
+            emptyList()
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun normalizeCoord(scaled: Double, plain: Double): Double {

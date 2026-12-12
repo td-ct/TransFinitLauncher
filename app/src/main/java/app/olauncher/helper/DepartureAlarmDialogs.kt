@@ -119,7 +119,9 @@ private fun Fragment.showAddDepartureDialog() {
     fun loadPassages(day: String? = null) {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
-            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
+            var result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
+            if (result.isEmpty() && day == null)
+                result = DepartureAlarmClient.fetchKvgPassages(selected.id)
             if (day == null) passages = result
         }
     }
