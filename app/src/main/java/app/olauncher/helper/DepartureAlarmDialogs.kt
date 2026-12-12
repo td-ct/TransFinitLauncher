@@ -264,8 +264,11 @@ private fun Fragment.showAddDepartureDialog() {
                 addView(directionRow)
                 timeRow = pickerRow(R.string.alarm_time).apply {
                     setOnClickListener { anchor ->
-                        val times = passages.filter { it.line == line && it.direction == direction }
-                            .map { it.time }.distinct().sorted()
+                        val matching = passages.filter {
+                            it.line.trim() == line.trim() && it.direction.trim() == direction.trim()
+                        }
+                        val times = (if (matching.isEmpty()) passages.filter { it.line.trim() == line.trim() } else matching)
+                            .map { it.time }.filter { it.isNotBlank() }.distinct().sorted()
                         showPicker(anchor, times) { index ->
                             time = times.getOrNull(index).orEmpty()
                             setText(time)

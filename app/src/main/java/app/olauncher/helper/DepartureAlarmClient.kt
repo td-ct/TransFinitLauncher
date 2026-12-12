@@ -96,7 +96,7 @@ object DepartureAlarmClient {
                     val stop = array.optJSONObject(index) ?: continue
                     var name = stop.optString("name")
                     if (name.isBlank()) continue
-                    name = name.replace(Regex("""\\s*\\(\\d+\\)\\s*$"""), "")
+                    name = name.replace(Regex("""[\\s\\u00A0]*\\(\\d+\\)[\\s\\u00A0]*$"""), "")
                     if (!name.lowercase().contains(needle)) continue
                     val entry = StopInfo(
                         id = stop.optString("shortName").ifBlank { stop.optString("id") },
@@ -124,7 +124,7 @@ object DepartureAlarmClient {
         if (stop.isBlank()) return emptyList()
         var body = "stop=" + java.net.URLEncoder.encode(stop, "UTF-8") +
             "&time=" + java.net.URLEncoder.encode("00:00", "UTF-8") +
-            "&duration=1440"
+            "&duration=1440&limit=500"
         if (date != null) body += "&date=" + java.net.URLEncoder.encode(date, "UTF-8")
         val json = postForm(Constants.ALARM_PASSAGES_URL, body) ?: return emptyList()
         val combined = JSONArray().apply {
