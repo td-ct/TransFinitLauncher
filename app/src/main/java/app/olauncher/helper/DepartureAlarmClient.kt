@@ -16,7 +16,7 @@ import java.net.URL
 
 object DepartureAlarmClient {
 
-    data class StopInfo(val name: String, val lat: Double, val lon: Double)
+    data class StopInfo(val id: String, val name: String, val lat: Double, val lon: Double)
 
     fun urlFor(source: String): String = when (source) {
         Constants.ALARM_SOURCE_GTFSDE -> Constants.ALARM_URL_GTFSDE
@@ -39,55 +39,61 @@ object DepartureAlarmClient {
         }
     }
 
-    /**
-     * Stop catalog of the KVG geoservice (the stop list CitySurfers uses), cached in
-     * prefs for [Constants.ALARM_STOP_CACHE_HOURS]. Parsed defensively: GeoJSON-style
-     * features with properties.name and geometry.coordinates [lon, lat].
-     */
-    fun fetchStopCatalog(context: Context): List<StopInfo> {
-        val prefs = Prefs(context)
-        val now = System.currentTimeMillis()
-        if (prefs.alarmStopCache.isNotBlank() &&
-            now - prefs.alarmStopCacheTime < Constants.ALARM_STOP_CACHE_HOURS * Constants.ONE_HOUR_IN_MILLIS
-        ) {
-            return parseStopCatalog(prefs.alarmStopCache)
-        }
-        val json = getJson(Constants.ALARM_STOP_CATALOG_URL) ?: return parseStopCatalog(prefs.alarmStopCache)
-        val raw = json.toString()
-        val parsed = parseStopCatalog(raw)
-        if (parsed.isNotEmpty()) {
-            prefs.alarmStopCache = raw
-            prefs.alarmStopCacheTime = now
-        }
-        return parsed
-    }
-
-    private fun parseStopCatalog(raw: String): List<StopInfo> {
-        if (raw.isBlank()) return emptyList()
-        return try {
-            val features = JSONObject(raw).optJSONArray("features") ?: return emptyList()
-            (0 until features.length()).mapNotNull { index ->
-                val feature = features.optJSONObject(index) ?: return@mapNotNull null
-                val props = feature.optJSONObject("properties") ?: return@mapNotNull null
-                val coords = feature.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return@mapNotNull null
-                if (coords.length() < 2) return@mapNotNull null
-                StopInfo(
-                    name = props.optString("name"),
-                    lat = coords.optDouble(1),
-                    lon = coords.optDouble(0),
-                )
-            }.filter { it.name.isNotBlank() }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    fun searchStops(catalog: List<StopInfo>, query: String): List<StopInfo> {
-        val needle = query.trim().lowercase()
+    /** Online stop search (EFA stopfinder, one request per query, nothing cached). */
+    fun searchStopsOnline(query: String): List<StopInfo> {
+        val needle = query.trim()
         if (needle.isEmpty()) return emptyList()
-        return catalog.filter { it.name.lowercase().contains(needle) }
-            .sortedBy { it.name.lowercase() }
-            .take(30)
+        val json = getJson(Constants.ALARM_STOPFINDER_URL + java.net.URLEncoder.encode(needle, "UTF-8"))
+            ?: return emptyList()
+        val locations = json.optJSONArray("locations") ?: return emptyList()
+        return (0 until locations.length()).mapNotNull { index ->
+            val loc = locations.optJSONObject(index) ?: return@mapNotNull null
+            val id = loc.optString("id")
+            if (loc.optString("type").equals("stop", ignoreCase = true).not() && id.isBlank()) return@mapNotNull null
+            StopInfo(
+                id = loc.optString("id"),
+                name = loc.optString("name"),
+                lat = loc.optDouble("lat", Double.NaN),
+                lon = loc.optDouble("lon", Double.NaN),
+            )
+        }.filter { it.name.isNotBlank() }.take(30)
+    }
+
+    data class Passage(val line: String, val direction: String, val time: String)
+
+    /**
+     * Online departures of a stop for a date (today when null), parsed tolerantly from
+     * the EFA rapidJSON stopPassages response.
+     */
+    fun fetchPassages(stopId: String, date: String?): List<Passage> {
+        if (stopId.isBlank()) return emptyList()
+        var url = "${Constants.ALARM_PASSAGES_URL}?id=$stopId&max=500&mode=passage&outputFormat=rapidJSON"
+        if (date != null) url += "&date=$date"
+        val json = getJson(url) ?: return emptyList()
+        val passages = findPassages(json) ?: return emptyList()
+        return (0 until passages.length()).mapNotNull { index ->
+            val p = passages.optJSONObject(index) ?: return@mapNotNull null
+            val line = p.optJSONObject("line")?.optString("name")
+                ?: p.optString("line").ifBlank { p.optString("route") }
+            val direction = p.optString("direction").ifBlank { p.optJSONObject("destination")?.optString("name").orEmpty() }
+            val time = p.optString("plannedTime").ifBlank {
+                p.optString("time").ifBlank { p.optJSONObject("planned")?.optString("time").orEmpty() }
+            }
+            if (line.isBlank() || time.isBlank()) null else Passage(line, direction, time)
+        }.distinct()
+    }
+
+    private fun findPassages(json: JSONObject): JSONArray? {
+        val direct = json.optJSONObject("stopPassages")?.optJSONArray("passages")
+            ?: json.optJSONObject("stopPassages")?.optJSONArray("departures")
+            ?: json.optJSONArray("passages")
+            ?: json.optJSONArray("departures")
+        if (direct != null) return direct
+        for (key in json.keys()) {
+            val nested = json.optJSONObject(key)?.let { findPassages(it) }
+            if (nested != null) return nested
+        }
+        return null
     }
 
     /** Live departure board of a stop; the timetable behind every picker list. */

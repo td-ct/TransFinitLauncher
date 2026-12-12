@@ -97,33 +97,30 @@ fun Fragment.showDepartureAlarmDialog() {
 
 private fun Fragment.showAddDepartureDialog() {
     var source = Constants.ALARM_SOURCE_NAHSH
-    var catalog: List<DepartureAlarmClient.StopInfo> = emptyList()
     var stop: DepartureAlarmClient.StopInfo? = null
-    var board: List<BoardEntry> = emptyList()
+    var passages: List<DepartureAlarmClient.Passage> = emptyList()
     var line: String = ""
+    var direction: String = ""
     var time: String = ""
-    val selectedDays = DAY_ORDER.toMutableSet()
+    val selectedDays = mutableSetOf<Int>()
     lateinit var sourceRow: OutlinedTextView
     lateinit var stopSearch: EditText
     lateinit var lineRow: OutlinedTextView
+    lateinit var directionRow: OutlinedTextView
     lateinit var timeRow: OutlinedTextView
 
-    fun pickerRow(label: Int, initial: Int): OutlinedTextView =
+    fun pickerRow(label: Int): OutlinedTextView =
         OutlinedTextView(requireContext()).apply {
             setText(label)
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
 
-    fun loadCatalog() {
-        GlobalScope.launch(Dispatchers.IO) {
-            catalog = DepartureAlarmClient.fetchStopCatalog(requireContext())
-        }
-    }
-
-    fun loadBoard() {
+    fun loadPassages(date: String? = null, onDone: (() -> Unit)? = null) {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
-            board = DepartureAlarmClient.fetchBoard(source, selected.lat, selected.lon)
+            val result = DepartureAlarmClient.fetchPassages(selected.id, date)
+            if (date == null) passages = result
+            onDone?.invoke()
         }
     }
 
@@ -137,6 +134,26 @@ private fun Fragment.showAddDepartureDialog() {
         ) { item -> onPick(item.itemId); true }
     }
 
+    fun refreshDays() {
+        val selected = stop ?: return
+        GlobalScope.launch(Dispatchers.IO) {
+            val calendar = Calendar.getInstance()
+            val found = mutableSetOf<Int>()
+            for (offset in 0..6) {
+                val day = calendar.get(Calendar.DAY_OF_WEEK)
+                val date = "%02d.%02d.%04d".format(
+                    calendar.get(Calendar.DAY_OF_MONTH), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.YEAR)
+                )
+                val dayPassages = DepartureAlarmClient.fetchPassages(selected.id, date)
+                if (dayPassages.any { it.line == line && it.direction == direction && it.time == time })
+                    found.add(day)
+                calendar.add(Calendar.DAY_OF_YEAR, 1)
+            }
+            selectedDays.clear()
+            selectedDays.addAll(found)
+        }
+    }
+
     var dialog: OlDialog? = null
     dialog = requireContext().createDialog(
         title = R.string.alarm_add,
@@ -144,15 +161,12 @@ private fun Fragment.showAddDepartureDialog() {
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL
-                sourceRow = pickerRow(R.string.alarm_source, R.string.alarm_source_nahsh).apply {
+                sourceRow = pickerRow(R.string.alarm_source).apply {
                     setText(R.string.alarm_source_nahsh)
                     setOnClickListener { anchor ->
                         showPicker(anchor, listOf(getString(R.string.alarm_source_nahsh), getString(R.string.alarm_source_gtfsde))) { index ->
                             source = if (index == 1) Constants.ALARM_SOURCE_GTFSDE else Constants.ALARM_SOURCE_NAHSH
                             setText(if (index == 1) R.string.alarm_source_gtfsde else R.string.alarm_source_nahsh)
-                            stop = null
-                            catalog = emptyList()
-                            loadCatalog()
                         }
                     }
                 }
@@ -162,51 +176,62 @@ private fun Fragment.showAddDepartureDialog() {
                     setSingleLine()
                     imeOptions = EditorInfo.IME_ACTION_SEARCH
                     addTextChangedListener(object : TextWatcher {
+                        private var lastQuery = ""
                         override fun afterTextChanged(s: Editable?) {
-                            val matches = DepartureAlarmClient.searchStops(catalog, s?.toString().orEmpty())
-                            if (matches.isNotEmpty() && s.toString().trim().length >= 1)
-                                showPicker(this@apply, matches.map { it.name }) { index ->
-                                    stop = matches.getOrNull(index) ?: return@showPicker
-                                    setText(stop!!.name)
-                                    line = ""
-                                    time = ""
-                                    loadBoard()
+                            val query = s?.toString()?.trim().orEmpty()
+                            if (query == lastQuery || query.isEmpty()) return
+                            lastQuery = query
+                            GlobalScope.launch(Dispatchers.IO) {
+                                val matches = DepartureAlarmClient.searchStopsOnline(query)
+                                launch(Dispatchers.Main) {
+                                    if (matches.isEmpty()) return@launch
+                                    showPicker(this@apply, matches.map { it.name }) { index ->
+                                        stop = matches.getOrNull(index) ?: return@showPicker
+                                        setText(stop!!.name)
+                                        line = ""
+                                        direction = ""
+                                        time = ""
+                                        loadPassages()
+                                    }
                                 }
+                            }
                         }
                         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                     })
-                    setOnEditorActionListener { _, actionId, _ ->
-                        if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                            val matches = DepartureAlarmClient.searchStops(catalog, text.toString())
-                            showPicker(this, matches.map { it.name }) { index ->
-                                stop = matches.getOrNull(index) ?: return@showPicker
-                                setText(stop!!.name)
-                                line = ""
-                                time = ""
-                                loadBoard()
-                            }
-                            true
-                        } else false
-                    }
                 }
                 addView(stopSearch)
-                lineRow = pickerRow(R.string.alarm_line, 0).apply {
+                lineRow = pickerRow(R.string.alarm_line).apply {
                     setOnClickListener { anchor ->
-                        showPicker(anchor, board.map { it.line }.distinct().sorted()) { index ->
-                            line = board.map { it.line }.distinct().sorted().getOrNull(index).orEmpty()
+                        val lines = passages.map { it.line }.distinct().sorted()
+                        showPicker(anchor, lines) { index ->
+                            line = lines.getOrNull(index).orEmpty()
                             setText(line)
+                            direction = ""
                             time = ""
                         }
                     }
                 }
                 addView(lineRow)
-                timeRow = pickerRow(R.string.alarm_time, 0).apply {
+                directionRow = pickerRow(R.string.alarm_direction).apply {
                     setOnClickListener { anchor ->
-                        val times = board.filter { it.line == line }.map { it.plannedTime }.distinct().sorted()
+                        val dirs = passages.filter { it.line == line }.map { it.direction }.distinct().sorted()
+                        showPicker(anchor, dirs) { index ->
+                            direction = dirs.getOrNull(index).orEmpty()
+                            setText(direction)
+                            time = ""
+                        }
+                    }
+                }
+                addView(directionRow)
+                timeRow = pickerRow(R.string.alarm_time).apply {
+                    setOnClickListener { anchor ->
+                        val times = passages.filter { it.line == line && it.direction == direction }
+                            .map { it.time }.distinct().sorted()
                         showPicker(anchor, times) { index ->
                             time = times.getOrNull(index).orEmpty()
                             setText(time)
+                            refreshDays()
                         }
                     }
                 }
@@ -220,7 +245,7 @@ private fun Fragment.showAddDepartureDialog() {
                     DAY_ORDER.forEach { day ->
                         addView(OutlinedTextView(context).apply {
                             text = dayLabel(day)
-                            alpha = 1f
+                            alpha = if (selectedDays.contains(day)) 1f else 0.4f
                             setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 4.dpToPx())
                             setOnClickListener {
                                 if (selectedDays.contains(day)) selectedDays.remove(day) else selectedDays.add(day)
@@ -233,7 +258,7 @@ private fun Fragment.showAddDepartureDialog() {
         },
         onAction = {
             val selected = stop
-            if (selected == null || line.isEmpty() || time.isEmpty() || selectedDays.isEmpty()) {
+            if (selected == null || line.isEmpty() || direction.isEmpty() || time.isEmpty() || selectedDays.isEmpty()) {
                 requireContext().showToast(R.string.alarm_empty)
                 return@createDialog
             }
@@ -241,17 +266,16 @@ private fun Fragment.showAddDepartureDialog() {
                 id = UUID.randomUUID().toString(),
                 source = source,
                 stopName = selected.name,
-                lat = selected.lat,
-                lon = selected.lon,
+                lat = if (selected.lat.isNaN()) 0.0 else selected.lat,
+                lon = if (selected.lon.isNaN()) 0.0 else selected.lon,
                 line = line,
-                direction = "",
+                direction = direction,
                 plannedTime = time,
                 days = selectedDays.toSet(),
             )
             showConfirmDepartureDialog(watched)
         },
     )
-    loadCatalog()
     dialog.showRespectingStatusBar()
 }
 

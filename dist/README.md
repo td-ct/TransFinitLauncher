@@ -39,7 +39,7 @@ at 85% so long content scrolls, and turns the connection picker into cascading l
 timetable (schedule-source picker, stop list, then line and departure time from the live board).
 `v0.5.8` makes the stop field a real search input: the KVG stop catalog (the stop list CitySurfers
 uses) is fetched once and cached for 24 h, filtered live while typing (from 1 character), and the
-pick fills lat/lon so the line and departure-time lists load from the timetable board.
+pick fills lat/lon so the line and departure-time lists load from the timetable board. `v0.5.9` reworks the picker to fully online lookups (no cached stop catalog): stop search via the EFA stopfinder per keystroke, then line, direction and departure time cascading from the stop's online departures, and the weekdays on which this line/direction/time actually runs are pre-activated by querying the next 7 days.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
