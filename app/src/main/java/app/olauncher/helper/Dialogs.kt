@@ -130,6 +130,7 @@ fun Fragment.showGroupNameDialog(
     initialName: String = "",
     @StringRes title: Int = R.string.group_create_title,
     @StringRes action: Int = R.string.group_create_action,
+    @StringRes hint: Int = R.string.group_name_hint,
     onConfirm: (String) -> Unit,
 ) {
     var input: EditText? = null
@@ -139,6 +140,7 @@ fun Fragment.showGroupNameDialog(
         content = { container ->
             val view = layoutInflater.inflate(R.layout.dialog_group_name, container, false)
             input = view.findViewById<EditText>(R.id.groupNameInput).apply {
+                setHint(hint)
                 setText(initialName)
                 setSelection(initialName.length)
             }

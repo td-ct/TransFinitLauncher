@@ -103,10 +103,13 @@ class AppDrawerFragment : BaseFragment() {
         val pickingTile = groupSlot != 0
         val canCreateGroup = pickingTile || homeAppSlot in 1..8
         binding.createGroup.isVisible = canCreateGroup && binding.search.query.isBlank()
-        val renaming = pickingTile && tileAtGroupPath() is HomeTile.Group
+        val tile = tileAtGroupPath()
+        val renaming = tile is HomeTile.Group
+        val renamingApp = tile is HomeTile.App
         binding.createGroup.text = getString(
             if (renaming) R.string.group_rename_short else R.string.group_create_short
         )
+        binding.appRename.isVisible = renamingApp || (canRename && binding.search.query.isNotBlank())
         val hint = when {
             flag == Constants.FLAG_HIDDEN_APPS -> R.string.hidden_apps
             renaming -> R.string.picker_hint_group_or_rename
@@ -140,8 +143,6 @@ class AppDrawerFragment : BaseFragment() {
                 try {
                     adapter.allowAutoLaunch = !isSearchComposing()
                     adapter.filter.filter(newText)
-                    binding.appRename.visibility =
-                        if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
                     updateHeaderActions()
                     updatePrecisionScrollBar()
                     return true
@@ -355,6 +356,22 @@ class AppDrawerFragment : BaseFragment() {
             binding.search.query.isBlank() && adapter.itemCount > 0
     }
 
+    private fun renameTileApp() {
+        val root = prefs.getHomeGroup(groupSlot) ?: return
+        val path = groupPath.toList()
+        val tile = root.tileAt(path) as? HomeTile.App ?: return
+        showGroupNameDialog(
+            initialName = tile.label,
+            title = R.string.tile_rename_title,
+            action = R.string.group_rename_action,
+            hint = R.string.tile_name_hint,
+        ) { label ->
+            prefs.setHomeGroup(groupSlot, root.updateTileAt(path) { tile.copy(label = label) })
+            viewModel.refreshHome(false)
+            closeDrawer()
+        }
+    }
+
     private fun createOrRenameGroupTile() {
         val root = prefs.getHomeGroup(groupSlot) ?: return
         val path = groupPath.toList()
@@ -418,6 +435,10 @@ class AppDrawerFragment : BaseFragment() {
         }
 
         binding.appRename.setOnClickListener {
+            if (groupSlot != 0) {
+                renameTileApp()
+                return@setOnClickListener
+            }
             val name = binding.search.query.toString().trim()
             if (name.isEmpty()) {
                 requireContext().showToast(getString(R.string.type_a_new_app_name_first))

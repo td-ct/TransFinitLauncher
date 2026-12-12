@@ -4,15 +4,15 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 
 | File | Package | Signing | Use |
 | --- | --- | --- | --- |
-| `Olauncher-Spinoff-6.11.20-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
-| `Olauncher-Spinoff-6.11.20-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
+| `Olauncher-Spinoff-6.11.21-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
+| `Olauncher-Spinoff-6.11.21-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-5a7cb8323b4d6dddccaa496037ca201af85d0fbaa234aa480532fa65c785954e  Olauncher-Spinoff-6.11.20-debug.apk
-3c3c8216201861337fa278bb1176284985ea2463718ee1d0187506891254d93b  Olauncher-Spinoff-6.11.20-release.aab
+b11c0c060518285e47827433d32ded6c973afe74a794fd43bc43e911daca16ab  Olauncher-Spinoff-6.11.21-debug.apk
+bfdc61c0a96539f76e7ef2043dc520d5390c6f4b765562cc0751b74d76dbcdcc  Olauncher-Spinoff-6.11.21-release.aab
 ```
 
-Both have versionName `v6.11.20` and versionCode `132`.
+Both have versionName `v6.11.21` and versionCode `133`.
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
 apps that declare `ACCESSIBILITY`. `v6.11.7` added the recursive home groups and the app drawer
@@ -34,7 +34,8 @@ picks wallpaper images from a random Openverse page instead of always the first 
 promoted apps and adds the Pixcaelium boxes with privacy policy, imprint and data safety;
 `v6.11.19` adds a JSON backup of all settings and home groups through the system file picker
 (no new permission) and a free colour picker for text and outline; `v6.11.20` adds the license
-box between the two legal boxes, linking the GPL text and the readme of the upstream repository.
+box between the two legal boxes, linking the GPL text and the readme of the upstream repository;
+`v6.11.21` lets the picker rename the displayed name of an app tile, not only of a group.
 
 ## Signing your own APK
 
@@ -56,7 +57,7 @@ Without that file the release build stays unsigned, and the AAB has to be signed
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
-  dist/Olauncher-Spinoff-6.11.20-release.aab upload
+  dist/Olauncher-Spinoff-6.11.21-release.aab upload
 ```
 
 Rebuild locally:

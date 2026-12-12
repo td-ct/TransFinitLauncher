@@ -45,7 +45,8 @@ Inside a group the other tiles disappear, and every tile can be
 
 Choosing an app opens the same picker as on the first level, including the header action that turns
 the tile into a group - or renames it when the tile already is one, and wraps the existing app into
-the new group. `Move` offers the parent level and every group of the tree, nested ones included, so a
+the new group. For a tile that holds an app the header shows `Rename` next to `Group`, which changes
+the name shown on the home screen while package, activity and shortcut stay untouched. `Move` offers the parent level and every group of the tree, nested ones included, so a
 tile can go into another group or back up a level. The level keeps the size limit from the settings,
 and a destination that is full is left out.
 
