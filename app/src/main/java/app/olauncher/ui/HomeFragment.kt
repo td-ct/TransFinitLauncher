@@ -915,7 +915,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                         addView(OutlinedTextView(context).apply {
                             text = label
                             gravity = prefs.appLabelAlignment
-                            setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
+                            setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                             setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_large))
                             setOnClickListener {
                                 dialog?.dismiss()
