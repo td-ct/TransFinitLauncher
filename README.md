@@ -183,6 +183,13 @@ that everything stays on the device, that the app search runs entirely on the de
 anywhere - also not when a search finds no app - that only wallpapers are downloaded, and that no app is
 ever started automatically.
 
+## Upgrading from the old build
+
+The application id changed from `app.olauncher` to `de.pixcaelium.transfinitlauncher`, so Android treats
+this build as a new app: it installs next to the old one instead of replacing it, and it starts with
+empty settings. Use `Export settings and home screen` in the old build and `Import settings and home
+screen` in the new one to carry everything over as a JSON file, then uninstall the old build.
+
 ## License and attribution
 
 TransFinitLauncher is a modified version of Olauncher and stays under the GNU General Public License
