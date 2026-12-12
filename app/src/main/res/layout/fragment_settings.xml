@@ -40,13 +40,28 @@
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="4dp">
 
-                    <app.olauncher.ui.widget.OutlinedTextView
-                        android:id="@+id/olauncherHiddenApps"
-                        style="@style/TextLarge"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/app_name" />
+                        android:layout_gravity="start|center_vertical"
+                        android:orientation="vertical">
+
+                        <app.olauncher.ui.widget.OutlinedTextView
+                            android:id="@+id/olauncherHiddenApps"
+                            style="@style/TextLarge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/app_name" />
+
+                        <app.olauncher.ui.widget.OutlinedTextView
+                            android:id="@+id/appVersion"
+                            style="@style/TextSmall"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:alpha="0.7" />
+                    </LinearLayout>
 
                     <ImageView
                         android:id="@+id/appInfo"

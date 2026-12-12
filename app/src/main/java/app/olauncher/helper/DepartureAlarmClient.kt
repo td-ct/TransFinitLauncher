@@ -96,7 +96,7 @@ object DepartureAlarmClient {
                     val stop = array.optJSONObject(index) ?: continue
                     var name = stop.optString("name")
                     if (name.isBlank()) continue
-                    name = name.replace(Regex("""[\\s\\u00A0]*\\(\\d+\\)[\\s\\u00A0]*$"""), "")
+                    name = name.replace(Regex("""[\\s\\u00A0]*\\([^)]*\\)[\\s\\u00A0]*$"""), "")
                     if (!name.lowercase().contains(needle)) continue
                     val entry = StopInfo(
                         id = stop.optString("shortName").ifBlank { stop.optString("id") },
@@ -104,7 +104,7 @@ object DepartureAlarmClient {
                         lat = stop.optDouble("latitude") / 3600000.0,
                         lon = stop.optDouble("longitude") / 3600000.0,
                     )
-                    val key = name.lowercase()
+                    val key = name.lowercase().replace(Regex("[^a-zà-öø-ÿ]"), "")
                     val existing = byName[key]
                     if (existing == null || (isStopList && !existing.id.startsWith("DB:") && entry.id.isNotBlank()))
                         byName[key] = entry
@@ -127,12 +127,8 @@ object DepartureAlarmClient {
             "&duration=1440&limit=500"
         if (date != null) body += "&date=" + java.net.URLEncoder.encode(date, "UTF-8")
         val json = postForm(Constants.ALARM_PASSAGES_URL, body) ?: return emptyList()
-        val combined = JSONArray().apply {
-            for (key in listOf("actual", "oldActual")) {
-                val array = json.optJSONArray(key) ?: continue
-                for (i in 0 until array.length()) put(array.opt(i))
-            }
-        }
+        val combined = JSONArray()
+        collectDepartures(json, combined)
         if (combined.length() == 0) return emptyList()
         return (0 until combined.length()).mapNotNull { index ->
             val d = combined.optJSONObject(index) ?: return@mapNotNull null
@@ -141,6 +137,18 @@ object DepartureAlarmClient {
             val time = normalizeHhMm(d.optString("plannedTime"))
             if (line.isBlank() || time.isBlank()) null else Passage(line, direction, time)
         }.distinct()
+    }
+
+    /** Recursively collects every object that looks like a departure (patternText + time). */
+    private fun collectDepartures(node: Any?, out: JSONArray, depth: Int = 0) {
+        if (depth > 6) return
+        when (node) {
+            is JSONObject -> {
+                if (node.optString("patternText").isNotBlank()) out.put(node)
+                for (key in node.keys()) collectDepartures(node.opt(key), out, depth + 1)
+            }
+            is JSONArray -> for (i in 0 until node.length()) collectDepartures(node.opt(i), out, depth + 1)
+        }
     }
 
     private fun normalizeHhMm(value: String): String {

@@ -98,6 +98,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.appVersion?.text = "v" + BuildConfig.VERSION_NAME.removePrefix("v") +
+            " (" + BuildConfig.VERSION_CODE + ")"
         prefs = Prefs(requireContext())
         viewModel = activity?.run {
             ViewModelProvider(this)[MainViewModel::class.java]
