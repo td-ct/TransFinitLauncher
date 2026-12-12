@@ -25,6 +25,9 @@ while the search query changes and draws a thin divider between the exact matche
 ranked matches, both sections sorted alphabetically. `v0.5.3` replaces the search field's
 placeholder line and hint text with a single magnifier icon in every app-search context (portrait
 and landscape use the same SearchView prototype; only the group create/rename action differs).
+`v0.5.4` removes all in-app prompts: the review/rate/share dialogs and the New Year "Hey" messages
+are gone, and the donate link (buy-me-a-coffee) is removed from the settings' origin box, so the
+app stays free and ad-free with no support asks.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded

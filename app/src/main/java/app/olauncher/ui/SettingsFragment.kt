@@ -191,7 +191,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.legalOriginGithub -> requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB)
             R.id.legalOriginTwitter -> requireContext().openUrl(Constants.URL_TWITTER_TANUJ)
             R.id.legalOriginSite -> requireContext().openUrl(Constants.URL_TANUJ_SITE)
-            R.id.legalOriginCoffee -> requireContext().openUrl(Constants.URL_TANUJ_COFFEE)
             R.id.legalOriginPlay -> requireContext().openUrl(Constants.URL_PLAY_STORE_DEV)
             R.id.legalSpinoffDataSafety -> showDataSafety()
         }
@@ -237,7 +236,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.legalOriginGithub.setOnClickListener(this)
         binding.legalOriginTwitter.setOnClickListener(this)
         binding.legalOriginSite.setOnClickListener(this)
-        binding.legalOriginCoffee.setOnClickListener(this)
         binding.legalOriginPlay.setOnClickListener(this)
         binding.legalSpinoffDataSafety.setOnClickListener(this)
         withdrawLegalLinks()
@@ -990,9 +988,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun populateActionHints() {
         if (prefs.aboutClicked.not())
             binding.aboutOlauncher.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_info, 0)
-        if (viewModel.isOlauncherDefault.value != true) return
-        if (prefs.rateClicked.not() && prefs.toShowHintCounter > Constants.HINT_RATE_US && prefs.toShowHintCounter < Constants.HINT_RATE_US + 100)
-            binding.rate.setCompoundDrawablesWithIntrinsicBounds(0, android.R.drawable.arrow_down_float, 0, 0)
     }
 
     override fun onDestroyView() {

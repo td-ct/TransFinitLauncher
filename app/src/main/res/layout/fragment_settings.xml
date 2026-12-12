@@ -918,14 +918,6 @@
                         android:layout_height="wrap_content"
                         android:padding="8dp"
                         android:text="@string/legal_origin_site" />
-
-                    <app.olauncher.ui.widget.OutlinedTextView
-                        android:id="@+id/legalOriginCoffee"
-                        style="@style/TextSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:padding="8dp"
-                        android:text="@string/legal_origin_coffee" />
                 </LinearLayout>
 
                 <app.olauncher.ui.widget.OutlinedTextView
