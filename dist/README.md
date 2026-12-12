@@ -37,6 +37,9 @@ swaps the alarm lamp and info icon order, tints the search icon with the chosen 
 (including outline), opens popup menus on the screen side with more room and caps dialog height
 at 85% so long content scrolls, and turns the connection picker into cascading lists fed by the
 timetable (schedule-source picker, stop list, then line and departure time from the live board).
+`v0.5.8` makes the stop field a real search input: the KVG stop catalog (the stop list CitySurfers
+uses) is fetched once and cached for 24 h, filtered live while typing (from 1 character), and the
+pick fills lat/lon so the line and departure-time lists load from the timetable board.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
