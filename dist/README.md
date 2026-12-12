@@ -4,16 +4,20 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 
 | File | Package | Signing | Use |
 | --- | --- | --- | --- |
-| `TransFinitLauncher-6.12.2-debug.apk` | `de.pixcaelium.transfinitlauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
-| `TransFinitLauncher-6.12.2-release.aab` | `de.pixcaelium.transfinitlauncher` | unsigned | Play upload, needs your own upload key |
+| `TransFinitLauncher-0.5.0-debug.apk` | `de.pixcaelium.transfinitlauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
+| `TransFinitLauncher-0.5.0-release.aab` | `de.pixcaelium.transfinitlauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-340f341bd3f485db5fe6a2a73aed3a58e167ae5f34a520c32c013d079f9b0e58  TransFinitLauncher-6.12.2-debug.apk
-97f1529858c816285c7adbe2234cf643a22204f6516b7f8e9f718e42696f1ebc  TransFinitLauncher-6.12.2-release.aab
+87954cfef988d997cc4e35fe60fb6d474eed6296ebe92b538a7acf2da208a57d  TransFinitLauncher-0.5.0-debug.apk
+5c037020721a6a1bc3feca6baf55500c138b9a17f067f5b2439838a78b4c520c  TransFinitLauncher-0.5.0-release.aab
 ```
 
-Both have versionName `v6.12.2` and versionCode `137`; the application id is
+Both have versionName `v0.5.0` and versionCode `5`; the application id is
 `de.pixcaelium.transfinitlauncher` (debug builds add `.debug`).
+`v0.5.0` is the **first public release** of TransFinitLauncher, so the version numbering restarts here;
+the history below describes the development that led to it, still numbered with the versions it was
+built and tested under.
+
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
 apps that declare `ACCESSIBILITY`. `v6.11.7` added the recursive home groups and the app drawer
@@ -76,7 +80,7 @@ Without that file the release build stays unsigned, and the AAB has to be signed
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
-  dist/TransFinitLauncher-6.12.2-release.aab upload
+  dist/TransFinitLauncher-0.5.0-release.aab upload
 ```
 
 Rebuild locally:
