@@ -10,6 +10,7 @@ import app.olauncher.data.WatchedDeparture
 import app.olauncher.data.evaluateDeparture
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.data.worstStatus
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
