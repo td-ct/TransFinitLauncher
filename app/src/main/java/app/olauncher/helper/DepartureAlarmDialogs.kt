@@ -15,6 +15,9 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.ui.widget.OutlinedTextView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.UUID
 
@@ -109,14 +112,14 @@ private fun Fragment.showAddDepartureDialog() {
         }
 
     fun loadStops() {
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        GlobalScope.launch(Dispatchers.IO) {
             stops = DepartureAlarmClient.fetchStops(source)
         }
     }
 
     fun loadBoard() {
         val selected = stop ?: return
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        GlobalScope.launch(Dispatchers.IO) {
             board = DepartureAlarmClient.fetchBoard(source, selected.lat, selected.lon)
         }
     }
