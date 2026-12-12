@@ -96,7 +96,7 @@ object DepartureAlarmClient {
                     val stop = array.optJSONObject(index) ?: continue
                     var name = stop.optString("name")
                     if (name.isBlank()) continue
-                    if (!isStopList) name = name.replace(Regex("""\\s*\\(\\d+\\)\\s*$"""), "")
+                    name = name.replace(Regex("""\\s*\\(\\d+\\)\\s*$"""), "")
                     if (!name.lowercase().contains(needle)) continue
                     val entry = StopInfo(
                         id = stop.optString("shortName").ifBlank { stop.optString("id") },
@@ -127,9 +127,15 @@ object DepartureAlarmClient {
             "&duration=1440"
         if (date != null) body += "&date=" + java.net.URLEncoder.encode(date, "UTF-8")
         val json = postForm(Constants.ALARM_PASSAGES_URL, body) ?: return emptyList()
-        val actual = json.optJSONArray("actual") ?: return emptyList()
-        return (0 until actual.length()).mapNotNull { index ->
-            val d = actual.optJSONObject(index) ?: return@mapNotNull null
+        val combined = JSONArray().apply {
+            for (key in listOf("actual", "oldActual")) {
+                val array = json.optJSONArray(key) ?: continue
+                for (i in 0 until array.length()) put(array.opt(i))
+            }
+        }
+        if (combined.length() == 0) return emptyList()
+        return (0 until combined.length()).mapNotNull { index ->
+            val d = combined.optJSONObject(index) ?: return@mapNotNull null
             val line = d.optString("patternText")
             val direction = d.optString("direction")
             val time = normalizeHhMm(d.optString("plannedTime"))
