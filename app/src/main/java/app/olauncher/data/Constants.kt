@@ -125,6 +125,7 @@ object Constants {
     const val ALARM_PROXY_BASE = "https://pixcaelium.timo-damm.de"
     const val ALARM_URL_NAHSH = "$ALARM_PROXY_BASE/delfiproxy.php"
     const val ALARM_URL_GTFSDE = "$ALARM_PROXY_BASE/gtfsproxy.php"
+    const val ALARM_BOARD_URL = "$ALARM_PROXY_BASE/delfirouting.php"
     const val ALARM_KVG_BASE = "https://kvg-internetservice-proxy.p.networkteam.com/internetservice"
     const val ALARM_STOPS_BBOX = "top=324000000&bottom=-324000000&left=-648000000&right=648000000"
     const val ALARM_STOPS_URL = "$ALARM_KVG_BASE/geoserviceDispatcher/services/stopinfo/stops?$ALARM_STOPS_BBOX"

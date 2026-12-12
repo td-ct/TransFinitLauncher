@@ -40,43 +40,6 @@ object DepartureAlarmClient {
         }
     }
 
-    private fun postForm(url: String, body: String): JSONObject? {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000
-            readTimeout = 15000
-            requestMethod = "POST"
-            doOutput = true
-            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-        }
-        return try {
-            connection.outputStream.bufferedWriter().use { it.write(body) }
-            if (connection.responseCode != 200) return null
-            JSONObject(connection.inputStream.bufferedReader().readText())
-        } catch (e: Exception) {
-            null
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun dbStops(context: Context): List<StopInfo> {
-        if (dbStopsCache == null) {
-            dbStopsCache = try {
-                val raw = context.assets.open("db_stops.json").bufferedReader().readText()
-                val array = JSONArray(raw)
-                (0 until array.length()).map { index ->
-                    val s = array.getJSONObject(index)
-                    StopInfo(s.optString("sn"), s.optString("name"), s.optDouble("lat"), s.optDouble("lon"))
-                }
-            } catch (e: Exception) {
-                emptyList()
-            }
-        }
-        return dbStopsCache!!
-    }
-
-    private var dbStopsCache: List<StopInfo>? = null
-
     /**
      * Online stop search: one request per query against the KVG geoservice stop AND
      * stopPoint lists, merged with the bundled DB station list (the geoservice lists
@@ -117,38 +80,23 @@ object DepartureAlarmClient {
     data class Passage(val line: String, val direction: String, val time: String)
 
     /**
-     * Online departures of a stop (POST stop=<shortName>, optionally with date=DD.MM.YYYY),
-     * parsed from the `actual` array: patternText = line, direction, plannedTime.
+     * Planned (timetable) departures of the stop nearest to [lat]/[lon] for one day
+     * (`day` as YYYYMMDD, today when null): the whole day via t=00:00&dur=1440.
+     * Board endpoint of delfirouting.php, response deps[]: line, dir, dep (HH:MM).
      */
-    fun fetchPassages(stop: String, date: String?): List<Passage> {
-        if (stop.isBlank()) return emptyList()
-        var body = "stop=" + java.net.URLEncoder.encode(stop, "UTF-8") +
-            "&time=" + java.net.URLEncoder.encode("00:00", "UTF-8") +
-            "&duration=1440&limit=500"
-        if (date != null) body += "&date=" + java.net.URLEncoder.encode(date, "UTF-8")
-        val json = postForm(Constants.ALARM_PASSAGES_URL, body) ?: return emptyList()
-        val combined = JSONArray()
-        collectDepartures(json, combined)
-        if (combined.length() == 0) return emptyList()
-        return (0 until combined.length()).mapNotNull { index ->
-            val d = combined.optJSONObject(index) ?: return@mapNotNull null
-            val line = d.optString("patternText")
-            val direction = d.optString("direction")
-            val time = normalizeHhMm(d.optString("plannedTime"))
-            if (line.isBlank() || time.isBlank()) null else Passage(line, direction, time)
-        }.distinct()
-    }
-
-    /** Recursively collects every object that looks like a departure (patternText + time). */
-    private fun collectDepartures(node: Any?, out: JSONArray, depth: Int = 0) {
-        if (depth > 6) return
-        when (node) {
-            is JSONObject -> {
-                if (node.optString("patternText").isNotBlank()) out.put(node)
-                for (key in node.keys()) collectDepartures(node.opt(key), out, depth + 1)
-            }
-            is JSONArray -> for (i in 0 until node.length()) collectDepartures(node.opt(i), out, depth + 1)
-        }
+    fun fetchPlannedDepartures(lat: Double, lon: Double, day: String? = null): List<Passage> {
+        if (lat == 0.0 && lon == 0.0) return emptyList()
+        var url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=00:00&dur=1440&limit=200"
+        if (day != null) url += "&day=$day"
+        val json = getJson(url) ?: return emptyList()
+        val deps = json.optJSONArray("deps") ?: return emptyList()
+        return (0 until deps.length()).mapNotNull { index ->
+            val d = deps.optJSONObject(index) ?: return@mapNotNull null
+            val line = d.optString("line")
+            val time = normalizeHhMm(d.optString("dep"))
+            if (line.isBlank() || time.isBlank()) null
+            else Passage(line, d.optString("dir"), time)
+        }.distinct().sortedBy { it.time }
     }
 
     private fun normalizeHhMm(value: String): String {

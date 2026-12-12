@@ -116,12 +116,11 @@ private fun Fragment.showAddDepartureDialog() {
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
 
-    fun loadPassages(date: String? = null, onDone: (() -> Unit)? = null) {
+    fun loadPassages(day: String? = null) {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
-            val result = DepartureAlarmClient.fetchPassages(selected.id, date)
-            if (date == null) passages = result
-            onDone?.invoke()
+            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
+            if (day == null) passages = result
         }
     }
 
@@ -141,13 +140,14 @@ private fun Fragment.showAddDepartureDialog() {
             val calendar = Calendar.getInstance()
             val found = mutableSetOf<Int>()
             for (offset in 0..6) {
-                val day = calendar.get(Calendar.DAY_OF_WEEK)
-                val date = "%02d.%02d.%04d".format(
-                    calendar.get(Calendar.DAY_OF_MONTH), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.YEAR)
+                val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
+                val day = "%04d%02d%02d".format(
+                    calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DAY_OF_MONTH)
                 )
-                val dayPassages = DepartureAlarmClient.fetchPassages(selected.id, date)
-                if (dayPassages.any { it.line == line && it.direction == direction && it.time == time })
-                    found.add(day)
+                val dayPassages = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
+                if (dayPassages.any {
+                    it.line.trim() == line.trim() && it.direction.trim() == direction.trim() && it.time == time
+                }) found.add(dayOfWeek)
                 calendar.add(Calendar.DAY_OF_YEAR, 1)
             }
             selectedDays.clear()
