@@ -132,14 +132,39 @@ private fun Fragment.showAddDepartureDialog() {
         )
     }
 
-    fun timesForSelectedDay(): List<String> {
-        val selected = stop ?: return emptyList()
-        val dayPassages = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, dayParam(currentDay))
-        return dayPassages.filter {
+    val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
+
+    fun timesForDay(day: Int): List<String> {
+        val key = dayParam(day)
+        val cached = dayPassageCache[key] ?: return emptyList()
+        return cached.filter {
             it.line.trim() == line.trim() && it.direction.trim() == direction.trim()
         }.map { it.time }.ifEmpty {
-            dayPassages.filter { it.line.trim() == line.trim() }.map { it.time }
+            cached.filter { it.line.trim() == line.trim() }.map { it.time }
         }.distinct().sorted()
+    }
+
+    fun loadDayPassages(day: Int, onLoaded: (() -> Unit)? = null) {
+        val selected = stop ?: return
+        val key = dayParam(day)
+        if (dayPassageCache.containsKey(key)) {
+            onLoaded?.invoke()
+            return
+        }
+        GlobalScope.launch(Dispatchers.Main) {
+            timeLabel?.text = "\u2026"
+        }
+        GlobalScope.launch(Dispatchers.IO) {
+            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key)
+            dayPassageCache[key] = result
+            val error = DepartureAlarmClient.lastBoardError
+            launch(Dispatchers.Main) {
+                if (result.isEmpty() && error != null)
+                    requireContext().showToast(getString(R.string.alarm_load_failed, error))
+                onLoaded?.invoke()
+                refreshTimeRow()
+            }
+        }
     }
 
     fun showPicker(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
@@ -219,7 +244,9 @@ private fun Fragment.showAddDepartureDialog() {
                                                     line = ""
                                                     direction = ""
                                                     dayTimes.clear()
+                                                    dayPassageCache.clear()
                                                     loadPassages()
+                                                    loadDayPassages(currentDay)
                                                 }
                                             })
                                         }
@@ -269,7 +296,8 @@ private fun Fragment.showAddDepartureDialog() {
                 val dayViews = mutableMapOf<Int, OutlinedTextView>()
                 var timeLabel: OutlinedTextView? = null
                 fun refreshTimeRow() {
-                    val times = timesForSelectedDay()
+                    loadDayPassages(currentDay)
+                    val times = timesForDay(currentDay)
                     if (dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
                         val now = Calendar.getInstance()
                         val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
@@ -289,12 +317,13 @@ private fun Fragment.showAddDepartureDialog() {
                         setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 4.dpToPx())
                         setOnClickListener {
                             currentDay = day
+                            loadDayPassages(day)
                             if (selectedDays.contains(day)) {
                                 selectedDays.remove(day)
                             } else {
                                 selectedDays.add(day)
                                 if (!dayTimes.containsKey(day)) {
-                                    val times = timesForSelectedDay()
+                                    val times = timesForDay(currentDay)
                                     val now = Calendar.getInstance()
                                     val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
                                     dayTimes[day] = times.firstOrNull { (parseHhMmSafe(it) ?: 0) >= nowMin }
@@ -314,7 +343,7 @@ private fun Fragment.showAddDepartureDialog() {
                     text = "◀"
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                     setOnClickListener {
-                        val times = timesForSelectedDay()
+                        val times = timesForDay(currentDay)
                         val idx = times.indexOf(dayTimes[currentDay].orEmpty())
                         if (idx > 0) dayTimes[currentDay] = times[idx - 1]
                         refreshTimeRow()
@@ -328,7 +357,7 @@ private fun Fragment.showAddDepartureDialog() {
                     text = "▶"
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                     setOnClickListener {
-                        val times = timesForSelectedDay()
+                        val times = timesForDay(currentDay)
                         val idx = times.indexOf(dayTimes[currentDay].orEmpty())
                         if (idx >= 0 && idx < times.size - 1) dayTimes[currentDay] = times[idx + 1]
                         refreshTimeRow()

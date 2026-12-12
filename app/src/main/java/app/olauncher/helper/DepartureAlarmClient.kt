@@ -102,12 +102,24 @@ object DepartureAlarmClient {
      * (`day` as YYYYMMDD, today when null): the whole day via t=00:00&dur=1440.
      * Board endpoint of delfirouting.php, response deps[]: line, dir, dep (HH:MM).
      */
+    var lastBoardError: String? = null
+
     fun fetchPlannedDepartures(lat: Double, lon: Double, day: String? = null): List<Passage> {
-        if (lat == 0.0 && lon == 0.0) return emptyList()
+        lastBoardError = null
+        if (lat == 0.0 && lon == 0.0) {
+            lastBoardError = "no coordinates"
+            return emptyList()
+        }
         var url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=00:00&dur=1440&limit=200"
         if (day != null) url += "&day=$day"
-        var result = parseBoard(getJson(url))
-        if (result.isEmpty()) result = parseBoard(getJson(url.replace("dep=$lat,$lon", "dep=$lon,$lat")))
+        var json = getJson(url)
+        var result = parseBoard(json)
+        if (result.isEmpty() && json?.optBoolean("ok", true) == false)
+            lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+        if (result.isEmpty()) {
+            json = getJson(url.replace("dep=$lat,$lon", "dep=$lon,$lat"))
+            result = parseBoard(json)
+        }
         return result
     }
 
