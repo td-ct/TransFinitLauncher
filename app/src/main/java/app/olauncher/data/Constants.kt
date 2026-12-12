@@ -18,7 +18,6 @@ object Constants {
         const val HIDDEN = "HIDDEN"
         const val KEYBOARD = "KEYBOARD"
         const val DIGITAL_WELLBEING = "DIGITAL_WELLBEING"
-        const val PRO_MESSAGE = "PRO_MESSAGE"
     }
 
     object UserState {
@@ -106,13 +105,15 @@ object Constants {
     const val URL_ABOUT_OLAUNCHER = "https://tanujnotes.substack.com/p/olauncher-minimal-af-launcher?utm_source=olauncher"
     const val URL_OLAUNCHER_PRIVACY = "https://tanujnotes.notion.site/Olauncher-Privacy-Policy-dd6ac5101ddd4b3da9d27057889d44ab"
     const val URL_OLAUNCHER_GITHUB = "https://www.github.com/tanujnotes/Olauncher"
+    const val URL_PIXCAELIUM = "https://pixcaelium.de"
+    const val URL_PIXCAELIUM_PRIVACY = "https://datenschutz.pixcaelium.de"
+    const val URL_PIXCAELIUM_IMPRINT = "https://impressum.pixcaelium.de"
+    const val URL_PLAY_DATA_SAFETY =
+        "https://support.google.com/googleplay/android-developer/answer/10787469"
     const val URL_OLAUNCHER_PLAY_STORE = "https://play.google.com/store/apps/details?id=app.olauncher"
-    const val URL_OLAUNCHER_PRO = "https://play.google.com/store/apps/details?id=app.prolauncher"
     const val URL_PLAY_STORE_DEV = "https://play.google.com/store/apps/dev?id=7198807840081074933"
     const val URL_TWITTER_TANUJ = "https://x.com/tanujnotes"
     const val URL_WALLPAPERS = "https://gist.githubusercontent.com/tanujnotes/85e2d0343ace71e76615ac346fbff82b/raw"
-    const val URL_NTS = "https://play.google.com/store/apps/details?id=com.makenotetoself"
-    const val URL_PENTASTIC = "https://play.google.com/store/apps/details?id=app.pentastic"
     const val URL_DEFAULT_DARK_WALLPAPER = "https://images.unsplash.com/photo-1512551980832-13df02babc9e"
     const val URL_DEFAULT_LIGHT_WALLPAPER = "https://images.unsplash.com/photo-1515549832467-8783363e19b6"
     const val URL_OPENVERSE_IMAGES = "https://api.openverse.org/v1/images/"

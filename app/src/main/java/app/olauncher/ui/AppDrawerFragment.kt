@@ -25,6 +25,7 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
+import app.olauncher.data.tileAt
 import app.olauncher.data.updateTileAt
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.deletePinnedShortcut
@@ -88,10 +89,6 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun initViews() {
-        if (flag == Constants.FLAG_HIDDEN_APPS)
-            binding.search.queryHint = getString(R.string.hidden_apps)
-        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
-            binding.search.queryHint = "Please select an app"
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
             searchTextView?.gravity = prefs.appLabelAlignment
@@ -103,8 +100,28 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateHeaderActions() {
         val homeAppSlot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
-        binding.createGroup.isVisible =
-            groupSlot == 0 && homeAppSlot in 1..8 && binding.search.query.isBlank()
+        val pickingTile = groupSlot != 0
+        val canCreateGroup = pickingTile || homeAppSlot in 1..8
+        binding.createGroup.isVisible = canCreateGroup && binding.search.query.isBlank()
+        val renaming = pickingTile && tileAtGroupPath() is HomeTile.Group
+        binding.createGroup.text = getString(
+            if (renaming) R.string.group_rename_short else R.string.group_create_short
+        )
+        val hint = when {
+            flag == Constants.FLAG_HIDDEN_APPS -> R.string.hidden_apps
+            renaming -> R.string.picker_hint_group_or_rename
+            flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP ->
+                R.string.picker_hint_app_or_group
+
+            else -> null
+        }
+        hint?.let { binding.search.queryHint = getString(it) }
+    }
+
+    private fun tileAtGroupPath(): HomeTile? {
+        if (groupSlot == 0) return null
+        val root = prefs.getHomeGroup(groupSlot) ?: return null
+        return root.tileAt(groupPath.toList())
     }
 
     private fun initSearch() {
@@ -338,6 +355,28 @@ class AppDrawerFragment : BaseFragment() {
             binding.search.query.isBlank() && adapter.itemCount > 0
     }
 
+    private fun createOrRenameGroupTile() {
+        val root = prefs.getHomeGroup(groupSlot) ?: return
+        val path = groupPath.toList()
+        val existing = root.tileAt(path) as? HomeTile.Group
+        showGroupNameDialog(
+            initialName = existing?.label.orEmpty(),
+            title = if (existing != null) R.string.group_rename_title else R.string.group_create_title,
+            action = if (existing != null) R.string.group_rename_action else R.string.group_create_action,
+        ) { label ->
+            val updated = if (existing != null)
+                root.updateTileAt(path) { existing.copy(label = label) }
+            else
+                root.updateTileAt(path) { tile ->
+                    val children = if (tile is HomeTile.App) listOf(tile) else listOf(HomeTile.Empty)
+                    HomeTile.Group(label, children)
+                }
+            prefs.setHomeGroup(groupSlot, updated)
+            viewModel.refreshHome(false)
+            closeDrawer()
+        }
+    }
+
     private fun saveTileApp(appModel: AppModel) {
         val tile = when (appModel) {
             is AppModel.App -> HomeTile.App(
@@ -364,6 +403,10 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun initClickListeners() {
         binding.createGroup.setOnClickListener {
+            if (groupSlot != 0) {
+                createOrRenameGroupTile()
+                return@setOnClickListener
+            }
             val slot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
             if (slot !in 1..8) return@setOnClickListener
             showGroupNameDialog { label ->

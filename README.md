@@ -40,8 +40,14 @@ Slots 1-8 stay plain app slots. To turn one into a group, long-press it as usual
 
 Inside a group the other tiles disappear, and every tile can be
 
-- long-pressed: choose app, create group, add tile above, add tile below, delete tile
+- long-pressed: choose app or group, move the tile, add a tile, delete the tile
 - tapped: launch the app, enter the nested group, or pick an app for an empty tile
+
+Choosing an app opens the same picker as on the first level, including the header action that turns
+the tile into a group - or renames it when the tile already is one, and wraps the existing app into
+the new group. `Move` offers the parent level and every group of the tree, nested ones included, so a
+tile can go into another group or back up a level. The level keeps the size limit from the settings,
+and a destination that is full is left out.
 
 Groups nest to any depth. System back or a tap on any free area leaves one level while a group is
 open; the swipe left and swipe right gestures keep launching the configured apps on every level.
@@ -116,6 +122,15 @@ width, so no app name or row action ends up underneath it:
 
 Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up when the
 drawer opens; tap the search field to type.
+
+## About and legal links
+
+The settings footer no longer rotates through apps of the original author. It reads
+`Olauncher Spinoff by Pixcaelium` and opens pixcaelium.de. The link block above it now has two boxes:
+`Original Olauncher by tanujnotes` keeps the original links (privacy, share, rate, GitHub, X), and
+`Olauncher Spinoff by Pixcaelium` links to pixcaelium.de, its privacy policy, the legal notice
+(Impressum) and the Google Play data safety statement. The data safety text states that nothing
+leaves the device except wallpaper requests and the search the user types.
 
 ## Installing without a Play Protect block
 

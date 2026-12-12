@@ -4,15 +4,15 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 
 | File | Package | Signing | Use |
 | --- | --- | --- | --- |
-| `Olauncher-Spinoff-6.11.17-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
-| `Olauncher-Spinoff-6.11.17-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
+| `Olauncher-Spinoff-6.11.18-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
+| `Olauncher-Spinoff-6.11.18-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-3049d89172ad3b75baf3801c4fb789c561dd7efe5e3456e07981681fd24f5fee  Olauncher-Spinoff-6.11.17-debug.apk
-4b63e6bdfbe0ca31922adaacbb6c688cc7723ddfeb6fdf2149e073a2b47c1c7d  Olauncher-Spinoff-6.11.17-release.aab
+8b2508ae3a2fe833fb4998fbb06a91fbe3c71917b2be0e399472bee0cb3b3f46  Olauncher-Spinoff-6.11.18-debug.apk
+81a2dab562e88201a9dc3658d5d5e424dca9b4651c0727ee1739f4a918187036  Olauncher-Spinoff-6.11.18-release.aab
 ```
 
-Both have versionName `v6.11.17` and versionCode `129`.
+Both have versionName `v6.11.18` and versionCode `130`.
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
 apps that declare `ACCESSIBILITY`. `v6.11.7` added the recursive home groups and the app drawer
@@ -29,7 +29,9 @@ level 1 after launching an app out of a group; `v6.11.14` doubles the width of b
 info icon next to the clock, fits wallpapers to the screen and adds the frame colour;
 `v6.11.16` adds a selectable text colour and a white or black text outline for the home screen;
 `v6.11.17` adds light and dark green for text and outline, tints placeholders and the info button and
-picks wallpaper images from a random Openverse page instead of always the first one.
+picks wallpaper images from a random Openverse page instead of always the first one;
+`v6.11.18` aligns the group picker with the first level, adds moving tiles between levels, drops the
+promoted apps and adds the Pixcaelium boxes with privacy policy, imprint and data safety.
 
 ## Signing your own APK
 
@@ -51,7 +53,7 @@ Without that file the release build stays unsigned, and the AAB has to be signed
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
-  dist/Olauncher-Spinoff-6.11.17-release.aab upload
+  dist/Olauncher-Spinoff-6.11.18-release.aab upload
 ```
 
 Rebuild locally:

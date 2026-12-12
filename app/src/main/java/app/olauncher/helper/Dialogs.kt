@@ -126,14 +126,22 @@ fun Context.showMessageDialog(
     return dialog
 }
 
-fun Fragment.showGroupNameDialog(onConfirm: (String) -> Unit) {
+fun Fragment.showGroupNameDialog(
+    initialName: String = "",
+    @StringRes title: Int = R.string.group_create_title,
+    @StringRes action: Int = R.string.group_create_action,
+    onConfirm: (String) -> Unit,
+) {
     var input: EditText? = null
     val dialog = requireContext().createDialog(
-        title = R.string.group_create_title,
-        action = R.string.group_create_action,
+        title = title,
+        action = action,
         content = { container ->
             val view = layoutInflater.inflate(R.layout.dialog_group_name, container, false)
-            input = view.findViewById(R.id.groupNameInput)
+            input = view.findViewById<EditText>(R.id.groupNameInput).apply {
+                setText(initialName)
+                setSelection(initialName.length)
+            }
             view
         },
         onAction = {

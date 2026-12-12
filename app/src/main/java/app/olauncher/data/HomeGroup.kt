@@ -44,6 +44,56 @@ fun HomeTile.Group.move(from: Int, to: Int): HomeTile.Group {
     return copy(children = moved)
 }
 
+fun HomeTile.Group.removeTileAt(path: List<Int>): HomeTile.Group {
+    if (path.isEmpty()) return this
+    return updateGroupAt(path.dropLast(1)) { group -> group.removeAt(path.last()) }
+}
+
+fun HomeTile.Group.appendToGroup(path: List<Int>, tile: HomeTile): HomeTile.Group =
+    updateGroupAt(path) { group -> group.insertAt(group.children.size, tile) }
+
+fun HomeTile.Group.moveTileTo(
+    from: List<Int>,
+    to: List<Int>,
+    maxChildren: Int = Int.MAX_VALUE,
+): HomeTile.Group? {
+    if (from.isEmpty()) return null
+    if (to.size >= from.size && to.subList(0, from.size) == from) return null
+    val tile = tileAt(from) ?: return null
+    if (tile is HomeTile.Empty) return null
+    val parent = from.dropLast(1)
+    val destination = groupAt(to) ?: return null
+    val freeAfterRemoval = if (to == parent) destination.children.size - 1 else destination.children.size
+    if (freeAfterRemoval >= maxChildren) return null
+    val removed = removeTileAt(from)
+    val adjusted = adjustPathAfterRemoval(to, parent, from.last())
+    val target = removed.groupAt(adjusted) ?: return null
+    if (target.children.size >= maxChildren) return null
+    return removed.appendToGroup(adjusted, tile)
+}
+
+private fun adjustPathAfterRemoval(to: List<Int>, parent: List<Int>, removedIndex: Int): List<Int> {
+    if (to.size <= parent.size) return to
+    if (to.subList(0, parent.size) != parent) return to
+    if (to[parent.size] <= removedIndex) return to
+    return to.toMutableList().apply { set(parent.size, this[parent.size] - 1) }
+}
+
+fun HomeTile.Group.groupDestinations(
+    prefix: List<Int> = emptyList(),
+    labelPrefix: String = "",
+): List<Pair<List<Int>, String>> {
+    val destinations = mutableListOf<Pair<List<Int>, String>>()
+    children.forEachIndexed { index, tile ->
+        if (tile !is HomeTile.Group) return@forEachIndexed
+        val path = prefix + index
+        val label = if (labelPrefix.isEmpty()) tile.label else "$labelPrefix \u203a ${tile.label}"
+        destinations.add(path to label)
+        destinations.addAll(tile.groupDestinations(path, label))
+    }
+    return destinations
+}
+
 fun HomeTile.Group.groupAt(path: List<Int>): HomeTile.Group? {
     var current: HomeTile.Group = this
     for (index in path) {

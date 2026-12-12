@@ -3,10 +3,7 @@
     <string name="github" translatable="false">Github</string>
     <!-- Home button for recents feature disabled -->
     <!-- <string name="recents_layout_description" translatable="false">recents layout description to be used a unique id to show recent apps</string> -->
-    <string name="olauncher_pro" translatable="false">Olauncher Pro</string>
     <string name="digital_minimalism" translatable="false"><u>Digital Minimalism</u></string>
-    <string name="new_app_note_safe" translatable="false"><u>Note to Self</u>\n<sub><small>(Ad-Free)</small></sub></string>
-    <string name="new_app_minimal_todo_lists" translatable="false"><u>Minimal Todo Lists</u>\n<sub><small>(Ad-Free)</small></sub></string>
     <string name="day_battery" formatted="false" translatable="false">%s, %d%%</string>
     <string name="tag_0" translatable="false">0</string>
     <string name="tag_1" translatable="false">1</string>
@@ -37,11 +34,20 @@
     <string name="group_name_hint">Group name</string>
     <string name="group_name_required">Type a group name first</string>
     <string name="group_create_action">Create</string>
+    <string name="group_rename_title">Rename group</string>
+    <string name="group_rename_action">Rename</string>
+    <string name="group_rename_short">Rename</string>
+    <string name="group_level_full">This level is full</string>
     <string name="tile_choose_app">Choose app</string>
-    <string name="tile_create_group">Create group</string>
-    <string name="tile_add_above">Add tile above</string>
-    <string name="tile_add_below">Add tile below</string>
+    <string name="tile_choose_app_or_group">Choose app or group</string>
+    <string name="tile_move">Move</string>
+    <string name="tile_add">Add tile</string>
+    <string name="tile_move_up">Up one level</string>
+    <string name="tile_move_into">Into %1$s</string>
+    <string name="tile_move_nowhere">Nowhere to move this tile</string>
     <string name="tile_delete">Delete tile</string>
+    <string name="picker_hint_app_or_group">Choose an app, or create a group</string>
+    <string name="picker_hint_group_or_rename">Choose an app, or rename the group</string>
     <string name="about">About</string>
     <string name="off">Off</string>
     <string name="on">On</string>
@@ -51,6 +57,14 @@
     <string name="keep_current">Keep current</string>
     <string name="theme_wallpaper_message">Keep your current wallpaper, or switch to a plain one that matches the new theme?</string>
     <string name="change_default_launcher">Change default launcher</string>
+    <string name="spinoff_footer">Olauncher Spinoff by Pixcaelium</string>
+    <string name="legal_original_title">Original Olauncher by tanujnotes</string>
+    <string name="legal_spinoff_title">Olauncher Spinoff by Pixcaelium</string>
+    <string name="legal_site">pixcaelium.de</string>
+    <string name="legal_privacy">Privacy policy</string>
+    <string name="legal_imprint">Legal notice (Impressum)</string>
+    <string name="legal_data_safety">Data safety (Google Play)</string>
+    <string name="legal_data_safety_message">Olauncher Spinoff stores everything on the device: settings, home groups, hidden apps and wallpaper info. Nothing is uploaded, there is no account and therefore nothing to delete.\n\nOnly two kinds of requests leave the phone: wallpaper images from Openverse, the Metropolitan Museum of Art or the Olauncher wallpaper list, and the app search you type yourself. No identifier, no account, no analytics.\n\nGoogle Play asks every app for a data safety statement; this app collects no user data at all.</string>
     <string name="privacy">Privacy</string>
     <string name="share">Share</string>
     <string name="share_now">Share now</string>
@@ -104,8 +118,6 @@
     <string name="digital_wellbeing_message">If you want to set time limits for certain apps, Digital Wellbeing feature of Android can help you do it.           Please search for Digital Wellbeing in your phone settings and enable it.</string>
     <string name="app_usage_message">To show/hide your screen time on the home screen, please allow or disallow the app usage permission.
         \n\nNote: No app usage data is collected. Everything is processed on your device.</string>
-    <string name="pro_message">Olauncher also has a pro version called Pro Launcher. It has extra features like weather, widgets, fonts, folders, AMOLED wallpapers, and so on.
-        \n\nIt\'s also the best way to support the developers of Olauncher. Check it out!</string>
     <string name="wallpaper_message">Olauncher offers beautiful new wallpapers daily. Give your homescreen a fresh new look every day, for free!
         \n\nWant to try it?</string>
     <string name="support_olauncher_for_free">Support Olauncher for free by using our Amazon affiliate link.</string>
@@ -170,7 +182,6 @@
     <string name="alignment_changed">Alignment changed ✅</string>
     <string name="home_screen">Home screen</string>
     <string name="hey">Hey</string>
-    <string name="more_features">More features…</string>
     <string name="new_year_wish">Here\'s to a year better than any before. Happy new year!</string>
     <string name="new_year_wish_1">It doesn’t matter how January went. You still have the rest of the year to do better than ever.</string>
     <string name="cheers">Cheers!</string>

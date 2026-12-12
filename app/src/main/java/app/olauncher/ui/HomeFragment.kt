@@ -36,6 +36,8 @@ import app.olauncher.data.Constants
 import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
 import app.olauncher.data.groupAt
+import app.olauncher.data.groupDestinations
+import app.olauncher.data.moveTileTo
 import app.olauncher.data.insertAt
 import app.olauncher.data.move
 import app.olauncher.data.removeAt
@@ -75,10 +77,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     companion object {
         private const val MENU_TILE_APP = 1
-        private const val MENU_TILE_GROUP = 2
-        private const val MENU_TILE_ABOVE = 3
-        private const val MENU_TILE_BELOW = 4
-        private const val MENU_TILE_DELETE = 5
+        private const val MENU_TILE_MOVE = 2
+        private const val MENU_TILE_ADD = 3
+        private const val MENU_TILE_DELETE = 4
         private const val WALLPAPER_TICK_MS = 20_000L
         private const val PLACEHOLDER_ALPHA = 128
     }
@@ -726,24 +727,64 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val tile = group.children.getOrNull(index) ?: return
         view.showPopupMenu(
             configure = { menu ->
-                menu.add(Menu.NONE, MENU_TILE_APP, 0, R.string.tile_choose_app)
-                if (tile !is HomeTile.Group)
-                    menu.add(Menu.NONE, MENU_TILE_GROUP, 1, R.string.tile_create_group)
-                menu.add(Menu.NONE, MENU_TILE_ABOVE, 2, R.string.tile_add_above)
-                menu.add(Menu.NONE, MENU_TILE_BELOW, 3, R.string.tile_add_below)
-                menu.add(Menu.NONE, MENU_TILE_DELETE, 4, R.string.tile_delete)
+                menu.add(Menu.NONE, MENU_TILE_APP, 0, R.string.tile_choose_app_or_group)
+                menu.add(Menu.NONE, MENU_TILE_MOVE, 1, R.string.tile_move)
+                menu.add(Menu.NONE, MENU_TILE_ADD, 2, R.string.tile_add)
+                menu.add(Menu.NONE, MENU_TILE_DELETE, 3, R.string.tile_delete)
             },
         ) { item ->
             when (item.itemId) {
                 MENU_TILE_APP -> requestAppForTile(index)
-                MENU_TILE_GROUP -> showGroupNameDialog { label ->
-                    mutateCurrentGroup { it.replaceAt(index, HomeTile.Group(label, listOf(HomeTile.Empty))) }
-                }
-
-                MENU_TILE_ABOVE -> mutateCurrentGroup { it.insertAt(index, HomeTile.Empty) }
-                MENU_TILE_BELOW -> mutateCurrentGroup { it.insertAt(index + 1, HomeTile.Empty) }
+                MENU_TILE_MOVE -> showMoveMenu(view, index)
+                MENU_TILE_ADD -> addEmptyTile()
                 MENU_TILE_DELETE -> mutateCurrentGroup { it.removeAt(index) }
             }
+        }
+    }
+
+    private fun addEmptyTile() {
+        val group = currentGroup() ?: return
+        if (group.children.size >= prefs.homeAppsNum) {
+            requireContext().showToast(R.string.group_level_full)
+            return
+        }
+        mutateCurrentGroup { it.insertAt(it.children.size, HomeTile.Empty) }
+    }
+
+    private fun showMoveMenu(anchor: View, index: Int) {
+        val root = prefs.getHomeGroup(openSlot) ?: return
+        val tile = currentGroup()?.children?.getOrNull(index) ?: return
+        if (tile is HomeTile.Empty) return
+        val maxEntries = prefs.homeAppsNum
+        val from = openPath + index
+        val destinations = mutableListOf<Pair<String, List<Int>>>()
+        val parentPath = openPath.dropLast(1)
+        val parentSize = root.groupAt(parentPath)?.children?.size ?: 0
+        if (openPath.isNotEmpty() && parentSize < maxEntries)
+            destinations.add(getString(R.string.tile_move_up) to parentPath)
+        root.groupDestinations()
+            .filterNot { (path, _) -> path.size >= from.size && path.take(from.size) == from }
+            .filter { (path, _) -> root.groupAt(path)?.children?.size?.let { it < maxEntries } ?: false }
+            .forEach { (path, label) -> destinations.add(getString(R.string.tile_move_into, label) to path) }
+        if (destinations.isEmpty()) {
+            requireContext().showToast(R.string.tile_move_nowhere)
+            return
+        }
+        anchor.showPopupMenu(
+            configure = { menu ->
+                destinations.forEachIndexed { position, (label, _) ->
+                    menu.add(Menu.NONE, position, position, label)
+                }
+            },
+        ) { item ->
+            val target = destinations[item.itemId].second
+            val moved = root.moveTileTo(from, target, maxEntries)
+            if (moved == null) {
+                requireContext().showToast(R.string.tile_move_nowhere)
+                return@showPopupMenu
+            }
+            prefs.setHomeGroup(openSlot, moved)
+            populateHomeScreen(false)
         }
     }
 
