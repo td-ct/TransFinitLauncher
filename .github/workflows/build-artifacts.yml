@@ -25,9 +25,12 @@ jobs:
           cache: gradle
 
       - name: Accept SDK licenses and install toolchain
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
 
       - name: Build debug APK and release AAB
         run: ./gradlew assembleDebug bundleRelease
