@@ -87,7 +87,7 @@ class AppDrawerAdapter(
         return when (viewType) {
             VIEW_TYPE_DIVIDER -> {
                 val density = parent.resources.displayMetrics.density
-                RecyclerView.ViewHolder(
+                DividerViewHolder(
                     View(parent.context).apply {
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -197,6 +197,8 @@ class AppDrawerAdapter(
         this.appFilteredList = appsList
         submitList(appsList)
     }
+
+    class DividerViewHolder(view: View) : RecyclerView.ViewHolder(view)
 
     class PrivateSpaceHeaderViewHolder(private val binding: AdapterPrivateSpaceHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
