@@ -37,9 +37,10 @@ object PublicDomainWallpaper {
     )
 
     private val knownPageCounts = ConcurrentHashMap<String, Int>()
+    private val knownTotalCounts = ConcurrentHashMap<String, Int>()
     private val recentImageUrls = ConcurrentLinkedQueue<String>()
 
-    data class OpenversePage(val pageCount: Int, val candidates: List<WallpaperCandidate>)
+    data class OpenversePage(val pageCount: Int, val candidates: List<WallpaperCandidate>, val totalCount: Int = 0)
 
     fun rememberUsed(imageUrl: String) {
         if (imageUrl.isBlank()) return
@@ -134,7 +135,11 @@ object PublicDomainWallpaper {
         keyword: String,
     ): List<WallpaperCandidate> {
         val cacheKey = openverseCacheKey(category, keyword)
-        val page = randomOpenversePage(knownPageCounts[cacheKey] ?: 1)
+        val total = knownTotalCounts[cacheKey] ?: queryOpenverseTotal(category, keyword)
+        if (total <= 0) return emptyList()
+        val index = Random.Default.nextInt(0, total)
+        val page = index / IMAGES_PER_REQUEST + 1
+        val offset = index % IMAGES_PER_REQUEST
         val response = try {
             openversePage(category, keyword, page)
         } catch (e: Exception) {
@@ -142,19 +147,35 @@ object PublicDomainWallpaper {
             null
         }
         if (response != null) {
-            rememberPageCount(cacheKey, response.pageCount)
-            if (response.candidates.isNotEmpty() || page == 1) return response.candidates
-            rememberPageCount(cacheKey, page - 1)
-        } else {
-            knownPageCounts.remove(cacheKey)
+            rememberTotalCount(cacheKey, response.totalCount)
+            val at = response.candidates.getOrNull(offset)
+            if (at != null) return listOf(at)
+            if (response.candidates.isNotEmpty()) return response.candidates
         }
         return try {
-            val firstPage = openversePage(category, keyword, 1)
-            rememberPageCount(cacheKey, firstPage.pageCount)
-            firstPage.candidates
+            openversePage(category, keyword, 1).candidates
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()
+        }
+    }
+
+    private suspend fun queryOpenverseTotal(category: WallpaperCategory, keyword: String): Int {
+        val params = mutableMapOf(
+            "license" to "cc0,pdm",
+            "page_size" to "1",
+            "page" to "1",
+            "q" to keyword.trim(),
+        )
+        if (category.apiValue.isNotEmpty()) params["category"] = category.apiValue
+        return try {
+            val json = JSONObject(getResponseText(Constants.URL_OPENVERSE_IMAGES, params))
+            val total = json.optInt("result_count", 0)
+            if (total > 0) rememberTotalCount(openverseCacheKey(category, keyword), total)
+            total
+        } catch (e: Exception) {
+            e.printStackTrace()
+            0
         }
     }
 
@@ -171,7 +192,7 @@ object PublicDomainWallpaper {
         )
         if (category.apiValue.isNotEmpty()) params["category"] = category.apiValue
         val json = JSONObject(getResponseText(Constants.URL_OPENVERSE_IMAGES, params))
-        return OpenversePage(parsePageCount(json), parseOpenverse(json))
+        return OpenversePage(parsePageCount(json), parseOpenverse(json), json.optInt("result_count", 0))
     }
 
     internal fun openverseCacheKey(category: WallpaperCategory, keyword: String): String =
@@ -179,6 +200,40 @@ object PublicDomainWallpaper {
 
     private fun rememberPageCount(cacheKey: String, pageCount: Int) {
         if (pageCount > 0) knownPageCounts[cacheKey] = pageCount
+    }
+
+    private fun rememberTotalCount(cacheKey: String, total: Int) {
+        if (total > 0) knownTotalCounts[cacheKey] = total
+    }
+
+    /** Total number of matching images for the settings display. */
+    suspend fun resultCount(source: String, categoryId: String, keyword: String): Int {
+        val category = categoryFor(source, categoryId)
+        val cacheKey = if (source == Constants.WALLPAPER_SOURCE_OPENVERSE) openverseCacheKey(category, keyword) else "met|" + category.apiValue + "|" + keyword.trim().lowercase()
+        knownTotalCounts[cacheKey]?.let { return it }
+        val total = when (source) {
+            Constants.WALLPAPER_SOURCE_OPENVERSE -> queryOpenverseTotal(category, keyword)
+            Constants.WALLPAPER_SOURCE_MET -> queryMetTotal(category, keyword)
+            else -> 0
+        }
+        if (total > 0) rememberTotalCount(cacheKey, total)
+        return total
+    }
+
+    private suspend fun queryMetTotal(category: WallpaperCategory, keyword: String): Int {
+        val params = mutableMapOf(
+            "hasImages" to "true",
+            "isPublicDomain" to "true",
+            "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
+        )
+        if (category.apiValue.isNotEmpty()) params["departmentId"] = category.apiValue
+        return try {
+            val search = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
+            search.optJSONArray("objectIDs")?.length() ?: 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            0
+        }
     }
 
     internal fun randomOpenversePage(pageCount: Int, random: Random = Random.Default): Int {
@@ -203,12 +258,13 @@ object PublicDomainWallpaper {
         val objectIds = search.optJSONArray("objectIDs") ?: return emptyList()
         val ids = (0 until objectIds.length())
             .mapNotNull { index -> objectIds.optInt(index, 0).takeIf { it > 0 } }
-            .shuffled()
-            .take(MAX_CANDIDATES)
+        if (ids.isEmpty()) return emptyList()
+        val start = Random.Default.nextInt(0, ids.size)
         val candidates = mutableListOf<WallpaperCandidate>()
-        for (id in ids) {
-            val candidate = metCandidate(id) ?: continue
+        for (offset in 0 until minOf(MAX_CANDIDATES, ids.size)) {
+            val candidate = metCandidate(ids[(start + offset) % ids.size]) ?: continue
             candidates.add(candidate)
+            if (candidates.size >= 3) break
         }
         return candidates
     }

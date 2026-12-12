@@ -407,7 +407,16 @@
                         android:lines="1"
                         android:padding="8dp"
                         android:text="@string/wallpaper_any" />
-                </LinearLayout>
+                
+                <app.olauncher.ui.widget.OutlinedTextView
+                    android:id="@+id/wallpaperResultCount"
+                    style="@style/TextSmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:alpha="0.7"
+                    android:paddingVertical="4dp" />
+</LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/wallpaperIntervalLayout"

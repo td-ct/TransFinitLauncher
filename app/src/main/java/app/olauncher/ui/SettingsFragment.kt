@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import app.olauncher.BuildConfig
 import app.olauncher.MainViewModel
@@ -815,6 +816,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         )
         binding.wallpaperKeyword.text =
             prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val count = PublicDomainWallpaper.resultCount(
+                prefs.wallpaperSource,
+                prefs.wallpaperCategory,
+                prefs.wallpaperKeyword,
+            )
+            binding.wallpaperResultCount?.text = if (count > 0)
+                getString(R.string.wallpaper_result_count, count) else ""
+        }
         binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
         binding.alarmHorizon?.text = prefs.alarmHorizonMinutes.toString()
         binding.alarmHorizonLayout?.visibility = View.VISIBLE

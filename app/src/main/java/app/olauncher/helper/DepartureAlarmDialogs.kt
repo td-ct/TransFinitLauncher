@@ -306,9 +306,8 @@ private fun Fragment.showAddDepartureDialog() {
                     loadDayPassages(currentDay)
                     val times = timesForDay(currentDay)
                     if (dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
-                        val now = Calendar.getInstance()
-                        val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-                        dayTimes[currentDay] = times.firstOrNull { (parseHhMmSafe(it) ?: 0) >= nowMin } ?: times.last()
+                        val reference = dayTimes.values.firstOrNull()
+                        dayTimes[currentDay] = closestTo(times, reference) ?: times.first()
                     }
                     timeLabel?.text = dayTimes[currentDay].orEmpty()
                 }
@@ -323,6 +322,8 @@ private fun Fragment.showAddDepartureDialog() {
                         refreshDayView(this, day)
                         setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 4.dpToPx())
                         setOnClickListener {
+                            val reference = dayTimes[currentDay]
+                                ?: dayTimes.values.firstOrNull()
                             currentDay = day
                             loadDayPassages(day)
                             if (selectedDays.contains(day)) {
@@ -330,11 +331,9 @@ private fun Fragment.showAddDepartureDialog() {
                             } else {
                                 selectedDays.add(day)
                                 if (!dayTimes.containsKey(day)) {
-                                    val times = timesForDay(currentDay)
-                                    val now = Calendar.getInstance()
-                                    val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-                                    dayTimes[day] = times.firstOrNull { (parseHhMmSafe(it) ?: 0) >= nowMin }
-                                        ?: times.lastOrNull().orEmpty()
+                                    val times = timesForDay(day)
+                                    dayTimes[day] = closestTo(times, reference)
+                                        ?: times.firstOrNull().orEmpty()
                                 }
                             }
                             dayViews.forEach { (d, v) -> refreshDayView(v, d) }
@@ -414,6 +413,12 @@ private fun Fragment.showConfirmDepartureDialog(watched: List<WatchedDeparture>)
             showDepartureAlarmDialog()
         },
     ).showRespectingStatusBar()
+}
+
+private fun closestTo(times: List<String>, reference: String?): String? {
+    if (times.isEmpty()) return null
+    val refMin = reference?.let { parseHhMmSafe(it) } ?: return null
+    return times.minByOrNull { kotlin.math.abs((parseHhMmSafe(it) ?: 0) - refMin) }
 }
 
 private fun parseHhMmSafe(value: String): Int? {
