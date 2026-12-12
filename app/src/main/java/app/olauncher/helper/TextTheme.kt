@@ -2,7 +2,10 @@ package app.olauncher.helper
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -65,6 +68,20 @@ private fun blend(base: Int, tint: Int, ratio: Float, alpha: Float): Int {
         channel(Color.green(base), Color.green(tint)),
         channel(Color.blue(base), Color.blue(tint)),
     )
+}
+
+/**
+ * Search icon in the chosen menu colour; with an outline set, a slightly enlarged
+ * copy in the outline colour sits behind the tinted icon.
+ */
+fun Context.searchIconDrawable(spec: TextStyleSpec): Drawable {
+    val base = ContextCompat.getDrawable(this, R.drawable.ic_search)!!.mutate()
+    base.setTint(menuTextColor(spec))
+    val outline = spec.outline ?: return base
+    val back = ContextCompat.getDrawable(this, R.drawable.ic_search)!!.mutate()
+    back.setTint(outline.color)
+    val grow = (-outline.width).toInt()
+    return LayerDrawable(arrayOf(InsetDrawable(back, grow, grow, grow, grow), base))
 }
 
 /** Applies the chosen text colour and outline to every [android.widget.TextView] below [this]. */

@@ -42,14 +42,27 @@ fun View.showPopupMenu(
     popup.listPopupWindow()?.let { listPopup ->
         val location = IntArray(2)
         getLocationOnScreen(location)
-        val screenHeight = resources.displayMetrics.heightPixels
-        val spaceBelow = screenHeight - location[1] - height
+        val metrics = resources.displayMetrics
+        val spaceBelow = metrics.heightPixels - location[1] - height
         val spaceAbove = location[1]
-        listPopup.setHeight(maxOf(spaceBelow, spaceAbove))
+        val itemHeight = context.listPreferredItemHeight()
+        val menuHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
+        val available = maxOf(spaceBelow, spaceAbove).coerceAtLeast(itemHeight)
+        listPopup.setHeight(minOf(menuHeight, available))
+        if (menuHeight > spaceBelow && spaceAbove > spaceBelow)
+            listPopup.setDropDownGravity(Gravity.TOP or Gravity.END)
         listPopup.setBackgroundDrawable(context.menuPanel(spec))
     }
     popup.show()
     return popup
+}
+
+private fun Context.listPreferredItemHeight(): Int {
+    val value = android.util.TypedValue()
+    return if (theme.resolveAttribute(android.R.attr.listPreferredItemHeight, value, true))
+        resources.getDimensionPixelSize(value.resourceId)
+    else
+        (48 * resources.displayMetrics.density).toInt()
 }
 
 private fun PopupMenu.listPopupWindow(): ListPopupWindow? = try {
@@ -128,6 +141,12 @@ fun Context.createDialog(
     dialog.setOnShowListener {
         val inset = (20 * resources.displayMetrics.density).toInt()
         dialog.window?.setBackgroundDrawable(InsetDrawable(menuPanel(spec), inset))
+        dialog.window?.decorView?.post {
+            val maxHeight = (resources.displayMetrics.heightPixels * 0.85f).toInt()
+            val current = dialog.window?.decorView?.height ?: 0
+            if (current > maxHeight)
+                dialog.window?.setLayout(WindowManager.LayoutParams.WRAP_CONTENT, maxHeight)
+        }
     }
     binding.ivClose.setOnClickListener { dialog.dismiss() }
     binding.tvNeutral.setOnClickListener {

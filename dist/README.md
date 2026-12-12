@@ -32,7 +32,11 @@ available screen space so long-press menus always open fully visible, and lists 
 levels directly inside the move dialog under the explanation text. `v0.5.6` adds a minimal
 departure alarm (stripped down from CitySurfers LIVE): a warning lamp next to the wallpaper info
 icon shows green/orange/red for watched connections (sources: nah.sh DELFI-Pool or gtfs.de free,
-checked weekly, configurable horizon, per-weekday selection with confirmation dialog).
+checked weekly, configurable horizon, per-weekday selection with confirmation dialog). `v0.5.7`
+swaps the alarm lamp and info icon order, tints the search icon with the chosen menu colour
+(including outline), opens popup menus on the screen side with more room and caps dialog height
+at 85% so long content scrolls, and turns the connection picker into cascading lists fed by the
+timetable (schedule-source picker, stop list, then line and departure time from the live board).
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded

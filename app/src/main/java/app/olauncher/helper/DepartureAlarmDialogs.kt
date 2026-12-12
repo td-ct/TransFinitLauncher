@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import app.olauncher.R
 import app.olauncher.data.AlarmStatus
+import app.olauncher.data.BoardEntry
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
@@ -89,48 +90,99 @@ fun Fragment.showDepartureAlarmDialog() {
 }
 
 private fun Fragment.showAddDepartureDialog() {
-    val prefs = Prefs(requireContext())
     var source = Constants.ALARM_SOURCE_NAHSH
-    val inputs = mutableMapOf<String, EditText>()
-    val dayButtons = mutableMapOf<Int, TextView>()
+    var stops: List<DepartureAlarmClient.StopInfo> = emptyList()
+    var stop: DepartureAlarmClient.StopInfo? = null
+    var board: List<BoardEntry> = emptyList()
+    var line: String = ""
+    var time: String = ""
     val selectedDays = DAY_ORDER.toMutableSet()
-    var dialog: OlDialog? = null
-    fun field(label: Int, hint: String, inputType: Int = InputType.TYPE_CLASS_TEXT): EditText =
-        EditText(requireContext()).apply {
-            this.hint = getString(label)
-            this.inputType = inputType
-            setSingleLine()
-            inputs[hint] = this
+    lateinit var sourceRow: OutlinedTextView
+    lateinit var stopRow: OutlinedTextView
+    lateinit var lineRow: OutlinedTextView
+    lateinit var timeRow: OutlinedTextView
+
+    fun pickerRow(label: Int, initial: Int): OutlinedTextView =
+        OutlinedTextView(requireContext()).apply {
+            setText(label)
+            setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
+
+    fun loadStops() {
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            stops = DepartureAlarmClient.fetchStops(source)
+        }
+    }
+
+    fun loadBoard() {
+        val selected = stop ?: return
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            board = DepartureAlarmClient.fetchBoard(source, selected.lat, selected.lon)
+        }
+    }
+
+    fun showPicker(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
+        if (items.isEmpty()) {
+            requireContext().showToast(R.string.alarm_empty)
+            return
+        }
+        anchor.showPopupMenu(
+            configure = { menu -> items.forEachIndexed { index, label -> menu.add(0, index, index, label) } },
+        ) { item -> onPick(item.itemId); true }
+    }
+
+    var dialog: OlDialog? = null
     dialog = requireContext().createDialog(
         title = R.string.alarm_add,
         action = R.string.alarm_confirm_title,
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(OutlinedTextView(context).apply {
-                    setText(R.string.alarm_source)
+                sourceRow = pickerRow(R.string.alarm_source, R.string.alarm_source_nahsh).apply {
+                    setText(R.string.alarm_source_nahsh)
                     setOnClickListener { anchor ->
-                        anchor.showPopupMenu(
-                            configure = { menu ->
-                                menu.add(0, 0, 0, R.string.alarm_source_nahsh)
-                                menu.add(0, 1, 1, R.string.alarm_source_gtfsde)
-                            },
-                        ) { item ->
-                            source = if (item.itemId == 1) Constants.ALARM_SOURCE_GTFSDE else Constants.ALARM_SOURCE_NAHSH
-                            setText(if (item.itemId == 1) R.string.alarm_source_gtfsde else R.string.alarm_source_nahsh)
-                            true
+                        showPicker(anchor, listOf(getString(R.string.alarm_source_nahsh), getString(R.string.alarm_source_gtfsde))) { index ->
+                            source = if (index == 1) Constants.ALARM_SOURCE_GTFSDE else Constants.ALARM_SOURCE_NAHSH
+                            setText(if (index == 1) R.string.alarm_source_gtfsde else R.string.alarm_source_nahsh)
+                            stop = null
+                            stops = emptyList()
+                            loadStops()
                         }
                     }
-                    setText(R.string.alarm_source_nahsh)
-                    setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
-                })
-                addView(field(R.string.alarm_stop, "stop"))
-                addView(field(R.string.alarm_lat, "lat", InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_CLASS_NUMBER))
-                addView(field(R.string.alarm_lon, "lon", InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_CLASS_NUMBER))
-                addView(field(R.string.alarm_line, "line"))
-                addView(field(R.string.alarm_direction, "direction"))
-                addView(field(R.string.alarm_time, "time", InputType.TYPE_CLASS_DATETIME))
+                }
+                addView(sourceRow)
+                stopRow = pickerRow(R.string.alarm_stop, 0).apply {
+                    setOnClickListener { anchor ->
+                        showPicker(anchor, stops.map { it.name }) { index ->
+                            stop = stops.getOrNull(index) ?: return@showPicker
+                            setText(stop!!.name)
+                            line = ""
+                            time = ""
+                            loadBoard()
+                        }
+                    }
+                }
+                addView(stopRow)
+                lineRow = pickerRow(R.string.alarm_line, 0).apply {
+                    setOnClickListener { anchor ->
+                        showPicker(anchor, board.map { it.line }.distinct().sorted()) { index ->
+                            line = board.map { it.line }.distinct().sorted().getOrNull(index).orEmpty()
+                            setText(line)
+                            time = ""
+                        }
+                    }
+                }
+                addView(lineRow)
+                timeRow = pickerRow(R.string.alarm_time, 0).apply {
+                    setOnClickListener { anchor ->
+                        val times = board.filter { it.line == line }.map { it.plannedTime }.distinct().sorted()
+                        showPicker(anchor, times) { index ->
+                            time = times.getOrNull(index).orEmpty()
+                            setText(time)
+                        }
+                    }
+                }
+                addView(timeRow)
                 addView(OutlinedTextView(context).apply {
                     setText(R.string.alarm_days)
                     setPadding(12.dpToPx(), 8.dpToPx(), 0, 0)
@@ -140,10 +192,8 @@ private fun Fragment.showAddDepartureDialog() {
                     DAY_ORDER.forEach { day ->
                         addView(OutlinedTextView(context).apply {
                             text = dayLabel(day)
-                            val active = selectedDays.contains(day)
-                            alpha = if (active) 1f else 0.4f
+                            alpha = 1f
                             setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 4.dpToPx())
-                            dayButtons[day] = this
                             setOnClickListener {
                                 if (selectedDays.contains(day)) selectedDays.remove(day) else selectedDays.add(day)
                                 alpha = if (selectedDays.contains(day)) 1f else 0.4f
@@ -154,32 +204,29 @@ private fun Fragment.showAddDepartureDialog() {
             }
         },
         onAction = {
-            val stop = inputs["stop"]?.text?.toString()?.trim().orEmpty()
-            val line = inputs["line"]?.text?.toString()?.trim().orEmpty()
-            val direction = inputs["direction"]?.text?.toString()?.trim().orEmpty()
-            val time = inputs["time"]?.text?.toString()?.trim().orEmpty()
-            val lat = inputs["lat"]?.text?.toString()?.toDoubleOrNull()
-            val lon = inputs["lon"]?.text?.toString()?.toDoubleOrNull()
-            if (stop.isEmpty() || line.isEmpty() || time.isEmpty() || lat == null || lon == null || selectedDays.isEmpty()) {
+            val selected = stop
+            if (selected == null || line.isEmpty() || time.isEmpty() || selectedDays.isEmpty()) {
                 requireContext().showToast(R.string.alarm_empty)
                 return@createDialog
             }
             val watched = WatchedDeparture(
                 id = UUID.randomUUID().toString(),
                 source = source,
-                stopName = stop,
-                lat = lat,
-                lon = lon,
+                stopName = selected.name,
+                lat = selected.lat,
+                lon = selected.lon,
                 line = line,
-                direction = direction,
+                direction = "",
                 plannedTime = time,
                 days = selectedDays.toSet(),
             )
             showConfirmDepartureDialog(watched)
         },
     )
+    loadStops()
     dialog.showRespectingStatusBar()
 }
+
 
 private fun Fragment.showConfirmDepartureDialog(watched: WatchedDeparture) {
     val prefs = Prefs(requireContext())

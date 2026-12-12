@@ -32,6 +32,7 @@ import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.menuTextColor
+import app.olauncher.helper.searchIconDrawable
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.showGroupNameDialog
@@ -103,6 +104,8 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun applyTextStyle() {
         val spec = prefs.textStyle(requireContext())
+        binding.search.findViewById<android.widget.ImageView>(R.id.search_mag_icon)
+            ?.setImageDrawable(requireContext().searchIconDrawable(spec))
         binding.search.applyTextStyleRecursively(spec)
         binding.createGroup.applyTextStyle(spec)
         binding.appRename.applyTextStyle(spec)

@@ -16,35 +16,54 @@ import java.net.URL
 
 object DepartureAlarmClient {
 
+    data class StopInfo(val name: String, val lat: Double, val lon: Double)
+
     fun urlFor(source: String): String = when (source) {
         Constants.ALARM_SOURCE_GTFSDE -> Constants.ALARM_URL_GTFSDE
         else -> Constants.ALARM_URL_NAHSH
     }
 
-    fun fetchBoard(source: String, lat: Double, lon: Double): List<BoardEntry> {
-        val url = URL(urlFor(source) + "?lat=$lat&lon=$lon")
-        val connection = (url.openConnection() as HttpURLConnection).apply {
+    private fun getJson(url: String): JSONObject? {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 15000
             requestMethod = "GET"
         }
         return try {
-            if (connection.responseCode != 200) return emptyList()
-            val body = connection.inputStream.bufferedReader().readText()
-            val json = JSONObject(body)
-            val at = json.optJSONArray("at") ?: return emptyList()
-            (0 until at.length()).mapNotNull { index ->
-                val entry = at.optJSONObject(index) ?: return@mapNotNull null
-                BoardEntry(
-                    line = entry.optString("l"),
-                    delaySeconds = entry.optInt("d"),
-                    plannedTime = entry.optString("p"),
-                )
-            }
+            if (connection.responseCode != 200) return null
+            JSONObject(connection.inputStream.bufferedReader().readText())
         } catch (e: Exception) {
-            emptyList()
+            null
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /** Stop list of a schedule source, if the proxy offers one (`?stops=1`). */
+    fun fetchStops(source: String): List<StopInfo> {
+        val json = getJson(urlFor(source) + "?stops=1") ?: return emptyList()
+        val array = json.optJSONArray("s") ?: return emptyList()
+        return (0 until array.length()).mapNotNull { index ->
+            val stop = array.optJSONObject(index) ?: return@mapNotNull null
+            StopInfo(
+                name = stop.optString("n"),
+                lat = stop.optDouble("lat"),
+                lon = stop.optDouble("lon"),
+            )
+        }
+    }
+
+    /** Live departure board of a stop; the timetable behind every picker list. */
+    fun fetchBoard(source: String, lat: Double, lon: Double): List<BoardEntry> {
+        val json = getJson(urlFor(source) + "?lat=$lat&lon=$lon") ?: return emptyList()
+        val at = json.optJSONArray("at") ?: return emptyList()
+        return (0 until at.length()).mapNotNull { index ->
+            val entry = at.optJSONObject(index) ?: return@mapNotNull null
+            BoardEntry(
+                line = entry.optString("l"),
+                delaySeconds = entry.optInt("d"),
+                plannedTime = entry.optString("p"),
+            )
         }
     }
 
