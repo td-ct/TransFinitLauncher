@@ -40,6 +40,24 @@ object DepartureAlarmClient {
         }
     }
 
+    private var dbStopsCache: List<StopInfo>? = null
+
+    private fun dbStops(context: Context): List<StopInfo> {
+        if (dbStopsCache == null) {
+            dbStopsCache = try {
+                val raw = context.assets.open("db_stops.json").bufferedReader().readText()
+                val array = JSONArray(raw)
+                (0 until array.length()).map { index ->
+                    val s = array.getJSONObject(index)
+                    StopInfo(s.optString("sn"), s.optString("name"), s.optDouble("lat"), s.optDouble("lon"))
+                }
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+        return dbStopsCache!!
+    }
+
     /**
      * Online stop search: one request per query against the KVG geoservice stop AND
      * stopPoint lists, merged with the bundled DB station list (the geoservice lists
