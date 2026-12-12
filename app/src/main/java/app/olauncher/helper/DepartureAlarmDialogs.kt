@@ -151,9 +151,6 @@ private fun Fragment.showAddDepartureDialog() {
             onLoaded?.invoke()
             return
         }
-        GlobalScope.launch(Dispatchers.Main) {
-            timeLabel?.text = "\u2026"
-        }
         GlobalScope.launch(Dispatchers.IO) {
             val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key)
             dayPassageCache[key] = result
@@ -162,7 +159,6 @@ private fun Fragment.showAddDepartureDialog() {
                 if (result.isEmpty() && error != null)
                     requireContext().showToast(getString(R.string.alarm_load_failed, error))
                 onLoaded?.invoke()
-                refreshTimeRow()
             }
         }
     }
