@@ -1,1 +1,1 @@
-Minimalistischer Launcher zur Reduzierung Ihrer Bildschirmzeit
+Minimalistischer Launcher mit verschachtelbaren Gruppen. Keine Werbung.

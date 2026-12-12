@@ -7,6 +7,7 @@ import android.net.Uri
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -187,9 +188,18 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.legalSpinoffSite -> requireContext().openUrl(Constants.URL_PIXCAELIUM)
             R.id.licenseGpl -> requireContext().openUrl(Constants.URL_GPL3)
             R.id.licenseReadme -> requireContext().openUrl(Constants.URL_OLAUNCHER_README)
-            R.id.legalSpinoffPrivacy -> requireContext().openUrl(Constants.URL_PIXCAELIUM_PRIVACY)
-            R.id.legalSpinoffImprint -> requireContext().openUrl(Constants.URL_PIXCAELIUM_IMPRINT)
+            R.id.legalOriginGithub -> requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB)
+            R.id.legalOriginFacebook -> requireContext().openUrl(Constants.URL_TANUJ_FACEBOOK)
             R.id.legalSpinoffDataSafety -> showDataSafety()
+        }
+    }
+
+    private fun withdrawLegalLinks() {
+        listOf(binding.legalSpinoffPrivacy, binding.legalSpinoffImprint).forEach { view ->
+            view.paintFlags = view.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+            view.alpha = 0.45f
+            view.isClickable = false
+            view.isFocusable = false
         }
     }
 
@@ -221,9 +231,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.legalSpinoffSite.setOnClickListener(this)
         binding.licenseGpl.setOnClickListener(this)
         binding.licenseReadme.setOnClickListener(this)
-        binding.legalSpinoffPrivacy.setOnClickListener(this)
-        binding.legalSpinoffImprint.setOnClickListener(this)
+        binding.legalOriginGithub.setOnClickListener(this)
+        binding.legalOriginFacebook.setOnClickListener(this)
         binding.legalSpinoffDataSafety.setOnClickListener(this)
+        withdrawLegalLinks()
         binding.autoShowKeyboard.setOnClickListener(this)
         binding.toggleLock.setOnClickListener(this)
         // Home button for recents feature disabled

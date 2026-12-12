@@ -1,6 +1,12 @@
-# Olauncher-Spinoff-by-Pixcaelium
+# TransFinitLauncher
 
-Minimal, ad-free launcher fork of [Olauncher](https://github.com/tanujnotes/Olauncher).
+**TransFinitLauncher by Pixcaelium** - a minimal, ad-free Android launcher.
+
+It builds on [Olauncher](https://github.com/tanujnotes/Olauncher) by
+[tanujnotes](https://x.com/tanujnotes) (Facebook: [tanujnotes](https://www.facebook.com/tanujnotes)) and is
+released under the same license, the GNU General Public License v3. Everything that was added on top of
+the original is listed in the changelog sections below; the ancestry, the license text and the complete
+source stay part of this repository.
 
 ## Permissions and what they are used for
 
@@ -165,14 +171,38 @@ the backup because it lives in the system wallpaper service - the backup referen
 ## About and legal links
 
 The settings footer no longer rotates through apps of the original author. It reads
-`Olauncher Spinoff by Pixcaelium` and opens pixcaelium.de. The link block above it now has two boxes:
-`Original Olauncher by tanujnotes` keeps the original links (privacy, share, rate, GitHub, X), and
-`Olauncher Spinoff by Pixcaelium` links to pixcaelium.de, its privacy policy, the legal notice
-(Impressum) and the Google Play data safety statement. Between the two boxes a third one names the
-license - `License: GNU GPLv3` opens the GPL text, `Original README on GitHub` opens the readme of the
-upstream repository. The data safety text states that everything stays on the device, that the app
-search runs entirely on the device and sends nothing anywhere - also not when a search finds no app -
-that only wallpapers are downloaded, and that no app is ever started automatically.
+`TransFinitLauncher by Pixcaelium` and opens pixcaelium.de. The link block has three boxes:
+`Original Olauncher by tanujnotes` keeps the original links (privacy, share, rate, GitHub, X),
+`TransFinitLauncher by Pixcaelium` starts with where the app comes from - `Builds on Olauncher by
+tanujnotes` plus the GitHub repository and the Facebook profile of the original developer - followed by
+pixcaelium.de and the Google Play data safety statement. The two former legal entries of this app, the
+privacy policy and the legal notice (Impressum), are struck through and lead nowhere anymore. Between
+the two attribution boxes a third one names the license - `License: GNU GPLv3` opens the GPL text,
+`Original README on GitHub` opens the readme of the upstream repository. The data safety text states
+that everything stays on the device, that the app search runs entirely on the device and sends nothing
+anywhere - also not when a search finds no app - that only wallpapers are downloaded, and that no app is
+ever started automatically.
+
+## License and attribution
+
+TransFinitLauncher is a modified version of Olauncher and stays under the GNU General Public License
+version 3. The full license text is in [LICENSE](LICENSE) and is not altered in any way.
+
+- **Original work:** Olauncher, Copyright (C) Tanuj M (tanujnotes),
+  <https://github.com/tanujnotes/Olauncher>, GPLv3. Details and contact links are also shown in the
+  settings of the app.
+- **This fork:** TransFinitLauncher by Pixcaelium, Copyright (C) 2026 Pixcaelium, GPLv3.
+- **What changed:** recursive home groups, the precision scroll bar, the wallpaper info with sources
+  other than the original list, the text colour and outline, the settings backup, the reworked tile
+  and move menus, the ranked local app search and the menus that follow the chosen text style. The
+  version history in `dist/README.md` and in this file names every step with its version number.
+- **Source:** this repository contains the complete corresponding source of every published build.
+  The APKs and the app bundle in `dist/` are built from it.
+- **No extra terms:** no additional conditions are added to the GPLv3; the app can be used, studied,
+  changed and redistributed under the same terms.
+
+`Olauncher` is the name of the original project and is used here only in that descriptive sense; the
+name of this fork is `TransFinitLauncher`.
 
 ## Installing without a Play Protect block
 

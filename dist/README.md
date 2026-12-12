@@ -4,15 +4,16 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 
 | File | Package | Signing | Use |
 | --- | --- | --- | --- |
-| `Olauncher-Spinoff-6.11.22-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
-| `Olauncher-Spinoff-6.11.22-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
+| `TransFinitLauncher-6.12.0-debug.apk` | `de.pixcaelium.transfinitlauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
+| `TransFinitLauncher-6.12.0-release.aab` | `de.pixcaelium.transfinitlauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-6fd99770de97d526c663c0b1e60ea1e0c37b3663d54b11b957313da020ca4b28  Olauncher-Spinoff-6.11.22-debug.apk
-d083f090ca09b251b9aee487ffa73d0aa7a58804623fc3f26fd4e1994ac435e6  Olauncher-Spinoff-6.11.22-release.aab
+b13e2941de026be1bf7db5451a7a8d4d3a4999927f4c6ab5903288432999e5ca  TransFinitLauncher-6.12.0-debug.apk
+0926b275f8a0d226b253b5f0ffc8e1836624be13eac29ecdfe3da50775c4d58b  TransFinitLauncher-6.12.0-release.aab
 ```
 
-Both have versionName `v6.11.22` and versionCode `134`.
+Both have versionName `v6.12.0` and versionCode `135`; the application id is
+`de.pixcaelium.transfinitlauncher` (debug builds add `.debug`).
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
 apps that declare `ACCESSIBILITY`. `v6.11.7` added the recursive home groups and the app drawer
@@ -36,6 +37,10 @@ promoted apps and adds the Pixcaelium boxes with privacy policy, imprint and dat
 (no new permission) and a free colour picker for text and outline; `v6.11.20` adds the license
 box between the two legal boxes, linking the GPL text and the readme of the upstream repository;
 `v6.11.21` lets the picker rename the displayed name of an app tile, not only of a group.
+`v6.12.0` renames the app to `TransFinitLauncher by Pixcaelium` with the new application id
+`de.pixcaelium.transfinitlauncher`, puts the ancestry - builds on Olauncher by tanujnotes, with the
+GitHub repository and the Facebook profile of the original developer - first in its settings box, and
+withdraws the app's own privacy policy and imprint entries, which are now struck through and dead;
 `v6.11.22` gives the first level the same long-press menu as a group tile (rename an app, reset that
 name again, rename the group, delete, move), reworks `Move` into picking a target level and then a
 place, so tiles travel between level 1 and every nested group, turns the app search into a ranked
@@ -62,7 +67,7 @@ Without that file the release build stays unsigned, and the AAB has to be signed
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
-  dist/Olauncher-Spinoff-6.11.22-release.aab upload
+  dist/TransFinitLauncher-6.12.0-release.aab upload
 ```
 
 Rebuild locally:

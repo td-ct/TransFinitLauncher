@@ -839,6 +839,38 @@
                     android:text="@string/legal_spinoff_title" />
 
                 <app.olauncher.ui.widget.OutlinedTextView
+                    style="@style/TextSmallBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_horizontal"
+                    android:padding="8dp"
+                    android:text="@string/legal_origin" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="horizontal">
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        android:id="@+id/legalOriginGithub"
+                        style="@style/TextSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="8dp"
+                        android:text="@string/legal_origin_github" />
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        android:id="@+id/legalOriginFacebook"
+                        style="@style/TextSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="8dp"
+                        android:text="@string/legal_origin_facebook" />
+                </LinearLayout>
+
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/legalSpinoffSite"
                     style="@style/TextSmall"
                     android:layout_width="match_parent"

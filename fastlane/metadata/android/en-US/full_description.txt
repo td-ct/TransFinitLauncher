@@ -1,1 +1,28 @@
-<p><b>Are you using your phone, or is your phone using you?</b></p><p><i>Olauncher</i> is a minimal AF Android launcher with just enough features. By the way, AF stands for AdFree. :D</p><p><br><b>FEATURES YOU MIGHT LIKE:</b></p><ul><li><b>Minimalist homescreen:</b> A clean homescreen experience with no icons, ads or any distraction. It helps you reduce your screen time and increase productivity.</li><li><b>Customizations:</b> Resize text, rename apps, hide unused apps, show or hide the status bar, app text alignments, etc.</li><li><b>Gestures:</b> Double tap to lock screen. Swipe left or right to open apps. Swipe down for notifications.</li><li><b>Wallpaper:</b> A beautiful new wallpaper, daily. No one said that a minimalist launcher has to be boring. :)</li><li><b>Privacy:</b> No data collection. FOSS Android launcher. Open source under GPLv3 license.</li><li><b>Launcher features:</b> Dark &amp; light themes, dual apps support, work profile support, auto app launch.</li></ul><p>To maintain the simplicity of such a minimalist launcher, a few niche features are available but hidden. Please visit the <b>About</b> page in settings for the complete list.</p><p><b>FAQs:</b></p><ul><li><b>1. Hidden apps</b> - Long press anywhere on the home screen to open settings. Tap ’Olauncher’ on the top to see your hidden apps.</li><li><b>2. Navigation gestures</b> - Some devices do not support gestures with a downloaded Android launchers. This can only be fixed by your device manufacturer via an update.</li><li><b>3. Wallpapers</b> - This Android launcher provides a new wallpaper daily. You can also set any wallpaper you want from your phone settings or Gallery/Photos app.</li></ul><p>Our About page in settings has rest of the FAQs and several other tips to help you make the best usage of Olauncher. Please check it out.</p><p><b>Accessibility Service:</b> Our Accessibility Service is used exclusively to let you turn off your phone’s screen with a double-tap gesture. It is optional, disabled by default and doesn’t collect or share any data.</p><p>P.S. Thank you for checking out the description till the end. Only a few very special people do that. Take care! ❤️</p>
+<p><b>Are you using your phone, or is your phone using you?</b></p>
+<p><i>TransFinitLauncher</i> is a minimal, ad-free Android launcher: no icons, no widgets, no feed - just
+your apps as text on the wallpaper, plus a few features that make everyday use faster.</p>
+<p><b>FEATURES</b></p>
+<ul>
+<li><b>Recursive groups:</b> turn any slot into a group, nest groups to any depth, and move or swap a tile
+into any level - including back up to the first one.</li>
+<li><b>Precision scroll bar:</b> one continuous slider on the right edge, fast on the rail and steadily
+slower towards the left, with the current section letter shown large next to your finger.</li>
+<li><b>Readable text:</b> any text colour plus a white, black or green outline, so labels stay readable on
+bright and dark wallpapers - no background box.</li>
+<li><b>Wallpapers:</b> a new image on a schedule of your choice, from Openverse and the Metropolitan
+Museum of Art, with the artist, the license and a link to the original page.</li>
+<li><b>Local app search:</b> ranked results - exact matches first, tolerant matches below, so a typo still
+finds the app. Nothing leaves the device, and no app is ever started by itself.</li>
+<li><b>Backup:</b> export and import all settings and the whole home screen structure as a JSON file.</li>
+</ul>
+<p><b>PRIVACY</b></p>
+<p>Everything stays on the phone: settings, groups, hidden apps and wallpaper info. There is no account,
+no analytics and no tracking. The only network traffic is downloading wallpaper images; the search runs
+completely on the device.</p>
+<p><b>LICENSE AND ORIGIN</b></p>
+<p>TransFinitLauncher by Pixcaelium is a fork of <i>Olauncher</i> by tanujnotes
+(https://github.com/tanujnotes/Olauncher) and is released under the GNU General Public License v3. The
+complete source code of this app is available at
+https://github.com/td-ct/Olauncher-Spinoff-by-Pixcaelium - the repository, the license text and the
+attribution to the original author stay part of the distribution. Thanks to tanujnotes for the
+original launcher.</p>
