@@ -18,6 +18,12 @@ Both have versionName `v0.5.0` and versionCode `5`; the application id is
 the history below describes the development that led to it, still numbered with the versions it was
 built and tested under.
 
+`v0.5.1` lets a level-1 app move into any group of any slot's tree (the move menu now lists the
+groups of every slot, nested ones included) and gives the popup menus the same translucent panel
+tinted with the chosen text colour as the dialogs. `v0.5.2` scrolls the app drawer back to the top
+while the search query changes and draws a thin divider between the exact matches and the remaining
+ranked matches, both sections sorted alphabetically.
+
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
 apps that declare `ACCESSIBILITY`. `v6.11.7` added the recursive home groups and the app drawer

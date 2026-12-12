@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.ListPopupWindow
 import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
@@ -32,13 +33,24 @@ fun View.showPopupMenu(
     val popup = PopupMenu(context, this, Gravity.END)
     if (menuRes != 0) popup.menuInflater.inflate(menuRes, popup.menu)
     configure(popup.menu)
-    popup.menu.applyMenuTextColor(context.menuTextColor(Prefs(context).textStyle(context)))
+    val spec = Prefs(context).textStyle(context)
+    popup.menu.applyMenuTextColor(context.menuTextColor(spec))
     popup.setOnMenuItemClickListener { item ->
         onItemClick(item)
         true
     }
     popup.show()
+    popup.applyPanelBackground(context.menuPanel(spec))
     return popup
+}
+
+private fun PopupMenu.applyPanelBackground(background: android.graphics.drawable.Drawable) {
+    try {
+        val field = PopupMenu::class.java.getDeclaredField("mPopup")
+        field.isAccessible = true
+        (field.get(this) as? ListPopupWindow)?.setBackgroundDrawable(background)
+    } catch (ignored: Exception) {
+    }
 }
 
 /**

@@ -150,6 +150,7 @@ class AppDrawerFragment : BaseFragment() {
             override fun onQueryTextChange(newText: String): Boolean {
                 try {
                     adapter.filter.filter(newText)
+                    binding.recyclerView.scrollToPosition(0)
                     updateHeaderActions()
                     updatePrecisionScrollBar()
                     return true
