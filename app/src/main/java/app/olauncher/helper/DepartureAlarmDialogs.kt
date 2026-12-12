@@ -220,7 +220,7 @@ private fun Fragment.showAddDepartureDialog() {
                                                     renderStopList()
                                                     line = ""
                                                     direction = ""
-                                                    time = ""
+                                                    dayTimes.clear()
                                                     loadPassages()
                                                 }
                                             })
@@ -389,4 +389,17 @@ private fun parseHhMmSafe(value: String): Int? {
     val h = parts[0].toIntOrNull() ?: return null
     val m = parts[1].toIntOrNull() ?: return null
     return h * 60 + m
+}
+
+fun dayLabel(calendarDay: Int): String {
+    val labels = "MTWTFSS"
+    val index = DAY_ORDER.indexOf(calendarDay)
+    return labels.getOrNull(index)?.toString().orEmpty()
+}
+
+fun colorForStatus(status: AlarmStatus): Int = when (status) {
+    AlarmStatus.NONE -> android.graphics.Color.GRAY
+    AlarmStatus.ON_TIME -> android.graphics.Color.GREEN
+    AlarmStatus.MINOR -> android.graphics.Color.parseColor("#FFA500")
+    AlarmStatus.SEVERE -> android.graphics.Color.RED
 }
