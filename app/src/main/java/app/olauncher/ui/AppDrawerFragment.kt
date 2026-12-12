@@ -122,15 +122,6 @@ class AppDrawerFragment : BaseFragment() {
             if (renaming) R.string.group_rename_short else R.string.group_create_short
         )
         binding.appRename.isVisible = renamingApp || (canRename && binding.search.query.isNotBlank())
-        val hint = when {
-            flag == Constants.FLAG_HIDDEN_APPS -> R.string.hidden_apps
-            renaming -> R.string.picker_hint_group_or_rename
-            flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP ->
-                R.string.picker_hint_app_or_group
-
-            else -> null
-        }
-        hint?.let { binding.search.queryHint = getString(it) }
     }
 
     private fun tileAtGroupPath(): HomeTile? {

@@ -22,7 +22,9 @@ built and tested under.
 groups of every slot, nested ones included) and gives the popup menus the same translucent panel
 tinted with the chosen text colour as the dialogs. `v0.5.2` scrolls the app drawer back to the top
 while the search query changes and draws a thin divider between the exact matches and the remaining
-ranked matches, both sections sorted alphabetically.
+ranked matches, both sections sorted alphabetically. `v0.5.3` replaces the search field's
+placeholder line and hint text with a single magnifier icon in every app-search context (portrait
+and landscape use the same SearchView prototype; only the group create/rename action differs).
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
