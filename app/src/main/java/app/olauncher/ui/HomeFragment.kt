@@ -878,7 +878,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private sealed interface MoveLevel {
         data object Level1 : MoveLevel
-        data class Tree(val path: List<Int>) : MoveLevel
+        data class Tree(val slot: Int, val path: List<Int>) : MoveLevel
     }
 
     private fun showMoveMenu(anchor: View, index: Int) {
@@ -914,12 +914,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun moveLevels(source: MoveSource): List<Pair<String, MoveLevel>> {
         val levels = mutableListOf<Pair<String, MoveLevel>>()
         levels.add(getString(R.string.move_level_one, prefs.homeAppsNum) to MoveLevel.Level1)
-        val root = prefs.getHomeGroup(moveSourceSlot(source))
-        if (root != null) {
-            val current = when (source) {
-                is MoveSource.Tree -> source.path.dropLast(1)
-                is MoveSource.Slot -> null
-            }
+        val current = when (source) {
+            is MoveSource.Tree -> source.path.dropLast(1)
+            is MoveSource.Slot -> null
+        }
+        val slots = when (source) {
+            is MoveSource.Slot -> (1..prefs.homeAppsNum).toList()
+            is MoveSource.Tree -> listOf(moveSourceSlot(source))
+        }
+        for (slot in slots) {
+            if (source is MoveSource.Slot && source.slot == slot &&
+                prefs.getSlotTile(slot) is HomeTile.Group
+            ) continue
+            val root = prefs.getHomeGroup(slot) ?: continue
             val all = mutableListOf(emptyList<Int>() to root.label)
             all.addAll(root.groupDestinations())
             all.forEach { (path, label) ->
@@ -927,7 +934,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     path.take(source.path.size) == source.path
                 ) return@forEach
                 val suffix = if (path == current) getString(R.string.move_level_current_suffix) else ""
-                levels.add(getString(R.string.move_level_group, label, suffix) to MoveLevel.Tree(path))
+                levels.add(getString(R.string.move_level_group, label, suffix) to MoveLevel.Tree(slot, path))
             }
         }
         return levels
@@ -966,9 +973,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
 
             is MoveLevel.Tree -> {
-                val root = prefs.getHomeGroup(moveSourceSlot(source)) ?: return
+                val root = prefs.getHomeGroup(level.slot) ?: return
                 val group = root.groupAt(level.path) ?: return
                 val sourceHere = source is MoveSource.Tree &&
+                        moveSourceSlot(source) == level.slot &&
                         source.path.dropLast(1) == level.path
                 group.children.forEachIndexed { index, child ->
                     if (sourceHere && source is MoveSource.Tree && source.path.last() == index) return@forEachIndexed
@@ -994,7 +1002,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun applyMove(source: MoveSource, level: MoveLevel, position: Int?, tile: HomeTile) {
         val maxEntries = prefs.homeAppsNum
-        val slot = moveSourceSlot(source)
         when (level) {
             MoveLevel.Level1 -> {
                 val targetSlot = position ?: return
@@ -1004,14 +1011,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
 
             is MoveLevel.Tree -> {
-                val root = prefs.getHomeGroup(slot) ?: return
+                val root = prefs.getHomeGroup(level.slot) ?: return
                 val targetPath = level.path + (position ?: root.groupAt(level.path)?.children?.size ?: 0)
                 val updated = if (position == null) {
                     appendMove(source, root, level.path, tile, maxEntries)
                 } else {
                     swapMove(source, root, level.path + position, tile)
                 } ?: return
-                prefs.setHomeGroup(slot, updated)
+                prefs.setHomeGroup(level.slot, updated)
             }
         }
         populateHomeScreen(false)

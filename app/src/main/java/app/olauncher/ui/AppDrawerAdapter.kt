@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Filter
 import android.widget.Filterable
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -21,9 +22,12 @@ import app.olauncher.data.Constants
 import app.olauncher.databinding.AdapterAppDrawerBinding
 import app.olauncher.databinding.AdapterPrivateSpaceHeaderBinding
 import app.olauncher.helper.TextStyleSpec
+import app.olauncher.helper.appLabelMatchRank
+import app.olauncher.helper.SEARCH_RANK_EXACT
 import app.olauncher.helper.applyTextStyleRecursively
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isSystemApp
+import app.olauncher.helper.menuTextColor
 import app.olauncher.helper.rankedSearchResults
 import app.olauncher.helper.showKeyboard
 
@@ -43,6 +47,7 @@ class AppDrawerAdapter(
     companion object {
         const val VIEW_TYPE_APP = 0
         const val VIEW_TYPE_PRIVATE_HEADER = 1
+        const val VIEW_TYPE_DIVIDER = 2
 
         val DIFF_CALLBACK = object : DiffUtil.ItemCallback<AppModel>() {
             override fun areItemsTheSame(oldItem: AppModel, newItem: AppModel): Boolean = when {
@@ -67,8 +72,11 @@ class AppDrawerAdapter(
 
     var appsList: MutableList<AppModel> = mutableListOf()
     var appFilteredList: MutableList<AppModel> = mutableListOf()
+    private var exactMatchCount = 0
 
     override fun getItemViewType(position: Int): Int {
+        if (position == exactMatchCount && exactMatchCount in 1 until appFilteredList.size)
+            return VIEW_TYPE_DIVIDER
         return when (appFilteredList.getOrNull(position)) {
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
             else -> VIEW_TYPE_APP
@@ -77,6 +85,21 @@ class AppDrawerAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         return when (viewType) {
+            VIEW_TYPE_DIVIDER -> {
+                val density = parent.resources.displayMetrics.density
+                RecyclerView.ViewHolder(
+                    View(parent.context).apply {
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            density.toInt().coerceAtLeast(1),
+                        )
+                        setBackgroundColor(
+                            ColorUtils.setAlphaComponent(parent.context.menuTextColor(textStyle), 96)
+                        )
+                    }
+                )
+            }
+
             VIEW_TYPE_PRIVATE_HEADER -> PrivateSpaceHeaderViewHolder(
                 AdapterPrivateSpaceHeaderBinding.inflate(
                     LayoutInflater.from(parent.context),
@@ -143,6 +166,8 @@ class AppDrawerAdapter(
             override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
                 results?.values?.let {
                     appFilteredList = it as MutableList<AppModel>
+                    exactMatchCount = if (constraint.isNullOrBlank()) 0 else
+                        appFilteredList.count { item -> appLabelMatchRank(item.appLabel, constraint) == SEARCH_RANK_EXACT }
                     submitList(appFilteredList)
                 }
             }
