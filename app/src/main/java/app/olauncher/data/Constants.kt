@@ -134,6 +134,7 @@ object Constants {
     const val ALARM_DEFAULT_HORIZON_MINUTES = 60
     const val ALARM_ON_TIME_SECONDS = 60
     const val ALARM_MINOR_DELAY_SECONDS = 300
+    const val ALARM_LIST_GRACE_MINUTES = 30
     const val URL_DIGITAL_WELLBEING_LEARN_MORE = "https://tanujnotes.substack.com/p/digital-wellbeing-app-on-android?utm_source=olauncher"
 
     const val DIGITAL_WELLBEING_PACKAGE_NAME = "com.google.android.apps.wellbeing"

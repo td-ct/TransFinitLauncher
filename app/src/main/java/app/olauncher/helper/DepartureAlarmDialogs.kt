@@ -39,6 +39,27 @@ fun Fragment.showDepartureAlarmDialog() {
     }
     val watched = prefs.getWatchedDepartures()
     val statusCache = prefs.alarmStatusCache
+    val nowCal = Calendar.getInstance()
+    val nowDay = nowCal.get(Calendar.DAY_OF_WEEK)
+    val nowMin = nowCal.get(Calendar.HOUR_OF_DAY) * 60 + nowCal.get(Calendar.MINUTE)
+    fun occurrenceMin(day: Int, time: String): Int? {
+        val m = parseHhMmSafe(time) ?: return null
+        val delta = (day - nowDay + 7) % 7
+        return delta * 1440 + m
+    }
+    fun listSortKey(item: WatchedDeparture): Long {
+        val keys = DAY_ORDER.filter { item.days.contains(it) }
+            .mapNotNull { occurrenceMin(it, item.plannedTime) }
+        if (keys.isEmpty()) return Long.MAX_VALUE
+        return keys.minOf { a ->
+            val elapsed = nowMin - a
+            when {
+                elapsed in 0..Constants.ALARM_LIST_GRACE_MINUTES -> a.toLong()
+                a >= nowMin -> a.toLong()
+                else -> a + 7L * 1440
+            }
+        }
+    }
     dialog = requireContext().createDialog(
         title = R.string.alarm_dialog_title,
         action = R.string.alarm_add,
@@ -48,7 +69,7 @@ fun Fragment.showDepartureAlarmDialog() {
                 if (watched.isEmpty()) {
                     addView(OutlinedTextView(context).apply { setText(R.string.alarm_empty) })
                 }
-                watched.forEach { item ->
+                watched.sortedWith(compareBy { listSortKey(it) }).forEach { item ->
                     val status = runCatching {
                         AlarmStatus.valueOf(
                             org.json.JSONObject(statusCache).optString(item.id, AlarmStatus.NONE.name)
@@ -64,11 +85,11 @@ fun Fragment.showDepartureAlarmDialog() {
                         val days = DAY_ORDER.filter { item.days.contains(it) }
                             .joinToString("") { dayLabel(it) }
                         text = buildString {
-                            append(item.line)
-                            if (item.direction.isNotBlank()) append(" › ").append(item.direction)
-                            append(" · ").append(item.plannedTime)
+                            append(days)
+                            append(" ").append(item.plannedTime)
                             append(" · ").append(item.stopName)
-                            append(" · ").append(days)
+                            if (item.direction.isNotBlank()) append(" → ").append(item.direction)
+                            append(" · ").append(item.line)
                             if (statusLabel != 0) {
                                 append(" · ")
                                 append(context.getString(statusLabel))
@@ -135,7 +156,8 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
-        calendar.set(Calendar.DAY_OF_WEEK, calendarDay)
+        val today = calendar.get(Calendar.DAY_OF_WEEK)
+        calendar.add(Calendar.DAY_OF_YEAR, (calendarDay - today + 7) % 7)
         return "%04d%02d%02d".format(
             calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DAY_OF_MONTH)
         )
@@ -147,9 +169,9 @@ private fun Fragment.showAddDepartureDialog() {
         val key = dayParam(day)
         val cached = dayPassageCache[key] ?: return emptyList()
         return cached.filter {
-            it.line.trim() == line.trim() && it.direction.trim() == direction.trim()
+            normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
         }.map { it.time }.ifEmpty {
-            cached.filter { it.line.trim() == line.trim() }.map { it.time }
+            cached.filter { normLine(it.line) == normLine(line) }.map { it.time }
         }.distinct().sorted()
     }
 
@@ -285,7 +307,7 @@ private fun Fragment.showAddDepartureDialog() {
                 addView(lineRow)
                 directionRow = pickerRow(R.string.alarm_direction).apply {
                     setOnClickListener { anchor ->
-                        val dirs = passages.filter { it.line == line }.map { it.direction }.distinct().sorted()
+                        val dirs = passages.filter { normLine(it.line) == normLine(line) }.map { it.direction }.distinct().sorted()
                         showPicker(anchor, dirs) { index ->
                             direction = dirs.getOrNull(index).orEmpty()
                             setText(direction)
@@ -305,7 +327,7 @@ private fun Fragment.showAddDepartureDialog() {
                 fun refreshTimeRow() {
                     loadDayPassages(currentDay)
                     val times = timesForDay(currentDay)
-                    if (dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
+                    if (selectedDays.contains(currentDay) && dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
                         val reference = dayTimes.values.firstOrNull()
                         dayTimes[currentDay] = closestTo(times, reference) ?: times.first()
                     }
@@ -327,6 +349,7 @@ private fun Fragment.showAddDepartureDialog() {
                             currentDay = day
                             if (selectedDays.contains(day)) {
                                 selectedDays.remove(day)
+                                dayTimes.remove(day)
                             } else {
                                 selectedDays.add(day)
                             }
@@ -404,7 +427,7 @@ private fun Fragment.showAddDepartureDialog() {
 private fun Fragment.showConfirmDepartureDialog(watched: List<WatchedDeparture>) {
     val prefs = Prefs(requireContext())
     val summary = watched.joinToString("\n") { w ->
-        dayLabel(w.days.first()) + " " + w.plannedTime + " \u00b7 " + w.line + " \u203a " + w.direction
+        dayLabel(w.days.first()) + " " + w.plannedTime + " \u00b7 " + w.stopName + " \u2192 " + w.direction + " \u00b7 " + w.line
     }
     requireContext().createDialog(
         title = R.string.alarm_confirm_title,
@@ -415,6 +438,16 @@ private fun Fragment.showConfirmDepartureDialog(watched: List<WatchedDeparture>)
             showDepartureAlarmDialog()
         },
     ).showRespectingStatusBar()
+}
+
+private fun normLine(l: String): String =
+    l.lowercase().replace(Regex("^bus\\s+", RegexOption.IGNORE_CASE), "").replace(Regex("\\s+"), "")
+
+private fun dirMatch(want: String, have: String): Boolean {
+    val a = want.lowercase().trim()
+    val b = have.lowercase().trim()
+    if (a.isEmpty() || b.isEmpty()) return false
+    return a.contains(b) || b.contains(a)
 }
 
 private fun closestTo(times: List<String>, reference: String?): String? {
