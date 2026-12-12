@@ -110,7 +110,11 @@ object DepartureAlarmClient {
             lastBoardError = "no coordinates"
             return emptyList()
         }
-        val dayParam = day?.let { "&day=$it" }.orEmpty()
+        val effectiveDay = day ?: run {
+            val c = java.util.Calendar.getInstance()
+            "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+        }
+        val dayParam = "&day=$effectiveDay"
         val result = mutableListOf<Passage>()
         for (window in listOf("00:00" to 720, "12:00" to 720)) {
             val url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=${window.first}&dur=${window.second}&limit=200$dayParam"
