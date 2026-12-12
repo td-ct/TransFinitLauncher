@@ -30,6 +30,8 @@ class Prefs(context: Context) {
     private val DEPARTURE_ALARMS = "DEPARTURE_ALARMS"
     private val ALARM_HORIZON_MINUTES = "ALARM_HORIZON_MINUTES"
     private val ALARM_STATUS_CACHE = "ALARM_STATUS_CACHE"
+    private val ALARM_STOP_CACHE = "ALARM_STOP_CACHE"
+    private val ALARM_STOP_CACHE_TIME = "ALARM_STOP_CACHE_TIME"
     private val WALLPAPER_FRAME = "WALLPAPER_FRAME"
     private val LAST_WALLPAPER_CHANGE = "LAST_WALLPAPER_CHANGE"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
@@ -256,6 +258,14 @@ class Prefs(context: Context) {
     var alarmStatusCache: String
         get() = prefs.getString(ALARM_STATUS_CACHE, "").toString()
         set(value) = prefs.edit { putString(ALARM_STATUS_CACHE, value).apply() }
+
+    var alarmStopCache: String
+        get() = prefs.getString(ALARM_STOP_CACHE, "").toString()
+        set(value) = prefs.edit { putString(ALARM_STOP_CACHE, value).apply() }
+
+    var alarmStopCacheTime: Long
+        get() = prefs.getLong(ALARM_STOP_CACHE_TIME, 0L)
+        set(value) = prefs.edit { putLong(ALARM_STOP_CACHE_TIME, value).apply() }
 
     var homeGroups: String
         get() = prefs.getString(HOME_GROUPS, "").toString()

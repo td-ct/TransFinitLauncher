@@ -1,8 +1,11 @@
 package app.olauncher.helper
 
 import android.graphics.Color
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -94,14 +97,14 @@ fun Fragment.showDepartureAlarmDialog() {
 
 private fun Fragment.showAddDepartureDialog() {
     var source = Constants.ALARM_SOURCE_NAHSH
-    var stops: List<DepartureAlarmClient.StopInfo> = emptyList()
+    var catalog: List<DepartureAlarmClient.StopInfo> = emptyList()
     var stop: DepartureAlarmClient.StopInfo? = null
     var board: List<BoardEntry> = emptyList()
     var line: String = ""
     var time: String = ""
     val selectedDays = DAY_ORDER.toMutableSet()
     lateinit var sourceRow: OutlinedTextView
-    lateinit var stopRow: OutlinedTextView
+    lateinit var stopSearch: EditText
     lateinit var lineRow: OutlinedTextView
     lateinit var timeRow: OutlinedTextView
 
@@ -111,9 +114,9 @@ private fun Fragment.showAddDepartureDialog() {
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
 
-    fun loadStops() {
+    fun loadCatalog() {
         GlobalScope.launch(Dispatchers.IO) {
-            stops = DepartureAlarmClient.fetchStops(source)
+            catalog = DepartureAlarmClient.fetchStopCatalog(requireContext())
         }
     }
 
@@ -148,24 +151,46 @@ private fun Fragment.showAddDepartureDialog() {
                             source = if (index == 1) Constants.ALARM_SOURCE_GTFSDE else Constants.ALARM_SOURCE_NAHSH
                             setText(if (index == 1) R.string.alarm_source_gtfsde else R.string.alarm_source_nahsh)
                             stop = null
-                            stops = emptyList()
-                            loadStops()
+                            catalog = emptyList()
+                            loadCatalog()
                         }
                     }
                 }
                 addView(sourceRow)
-                stopRow = pickerRow(R.string.alarm_stop, 0).apply {
-                    setOnClickListener { anchor ->
-                        showPicker(anchor, stops.map { it.name }) { index ->
-                            stop = stops.getOrNull(index) ?: return@showPicker
-                            setText(stop!!.name)
-                            line = ""
-                            time = ""
-                            loadBoard()
+                stopSearch = EditText(context).apply {
+                    hint = getString(R.string.alarm_stop)
+                    setSingleLine()
+                    imeOptions = EditorInfo.IME_ACTION_SEARCH
+                    addTextChangedListener(object : TextWatcher {
+                        override fun afterTextChanged(s: Editable?) {
+                            val matches = DepartureAlarmClient.searchStops(catalog, s?.toString().orEmpty())
+                            if (matches.isNotEmpty() && s.toString().trim().length >= 1)
+                                showPicker(this@apply, matches.map { it.name }) { index ->
+                                    stop = matches.getOrNull(index) ?: return@showPicker
+                                    setText(stop!!.name)
+                                    line = ""
+                                    time = ""
+                                    loadBoard()
+                                }
                         }
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                    })
+                    setOnEditorActionListener { _, actionId, _ ->
+                        if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                            val matches = DepartureAlarmClient.searchStops(catalog, text.toString())
+                            showPicker(this, matches.map { it.name }) { index ->
+                                stop = matches.getOrNull(index) ?: return@showPicker
+                                setText(stop!!.name)
+                                line = ""
+                                time = ""
+                                loadBoard()
+                            }
+                            true
+                        } else false
                     }
                 }
-                addView(stopRow)
+                addView(stopSearch)
                 lineRow = pickerRow(R.string.alarm_line, 0).apply {
                     setOnClickListener { anchor ->
                         showPicker(anchor, board.map { it.line }.distinct().sorted()) { index ->
@@ -226,7 +251,7 @@ private fun Fragment.showAddDepartureDialog() {
             showConfirmDepartureDialog(watched)
         },
     )
-    loadStops()
+    loadCatalog()
     dialog.showRespectingStatusBar()
 }
 

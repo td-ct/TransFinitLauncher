@@ -39,18 +39,55 @@ object DepartureAlarmClient {
         }
     }
 
-    /** Stop list of a schedule source, if the proxy offers one (`?stops=1`). */
-    fun fetchStops(source: String): List<StopInfo> {
-        val json = getJson(urlFor(source) + "?stops=1") ?: return emptyList()
-        val array = json.optJSONArray("s") ?: return emptyList()
-        return (0 until array.length()).mapNotNull { index ->
-            val stop = array.optJSONObject(index) ?: return@mapNotNull null
-            StopInfo(
-                name = stop.optString("n"),
-                lat = stop.optDouble("lat"),
-                lon = stop.optDouble("lon"),
-            )
+    /**
+     * Stop catalog of the KVG geoservice (the stop list CitySurfers uses), cached in
+     * prefs for [Constants.ALARM_STOP_CACHE_HOURS]. Parsed defensively: GeoJSON-style
+     * features with properties.name and geometry.coordinates [lon, lat].
+     */
+    fun fetchStopCatalog(context: Context): List<StopInfo> {
+        val prefs = Prefs(context)
+        val now = System.currentTimeMillis()
+        if (prefs.alarmStopCache.isNotBlank() &&
+            now - prefs.alarmStopCacheTime < Constants.ALARM_STOP_CACHE_HOURS * Constants.ONE_HOUR_IN_MILLIS
+        ) {
+            return parseStopCatalog(prefs.alarmStopCache)
         }
+        val json = getJson(Constants.ALARM_STOP_CATALOG_URL) ?: return parseStopCatalog(prefs.alarmStopCache)
+        val raw = json.toString()
+        val parsed = parseStopCatalog(raw)
+        if (parsed.isNotEmpty()) {
+            prefs.alarmStopCache = raw
+            prefs.alarmStopCacheTime = now
+        }
+        return parsed
+    }
+
+    private fun parseStopCatalog(raw: String): List<StopInfo> {
+        if (raw.isBlank()) return emptyList()
+        return try {
+            val features = JSONObject(raw).optJSONArray("features") ?: return emptyList()
+            (0 until features.length()).mapNotNull { index ->
+                val feature = features.optJSONObject(index) ?: return@mapNotNull null
+                val props = feature.optJSONObject("properties") ?: return@mapNotNull null
+                val coords = feature.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return@mapNotNull null
+                if (coords.length() < 2) return@mapNotNull null
+                StopInfo(
+                    name = props.optString("name"),
+                    lat = coords.optDouble(1),
+                    lon = coords.optDouble(0),
+                )
+            }.filter { it.name.isNotBlank() }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun searchStops(catalog: List<StopInfo>, query: String): List<StopInfo> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return emptyList()
+        return catalog.filter { it.name.lowercase().contains(needle) }
+            .sortedBy { it.name.lowercase() }
+            .take(30)
     }
 
     /** Live departure board of a stop; the timetable behind every picker list. */
