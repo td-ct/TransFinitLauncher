@@ -33,6 +33,7 @@ import app.olauncher.databinding.DialogWallpaperKeywordBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.PublicDomainWallpaper
 import app.olauncher.helper.appUsagePermissionGranted
+import app.olauncher.helper.applyTextStyleRecursively
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideStatusBar
@@ -55,6 +56,7 @@ import app.olauncher.helper.textColorLabelRes
 import app.olauncher.helper.textColorChoices
 import app.olauncher.helper.textOutlineLabelRes
 import app.olauncher.helper.textOutlineChoices
+import app.olauncher.helper.textStyle
 import app.olauncher.helper.wallpaperFrame
 import app.olauncher.helper.wallpaperFrames
 import app.olauncher.listener.DeviceAdmin
@@ -120,12 +122,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateActionHints()
         initClickListeners()
         initObservers()
+        applyTextStyle()
     }
 
     override fun onResume() {
         super.onResume()
         checkAdminPermission()
         populateLockSettings()
+        applyTextStyle()
+    }
+
+    private fun applyTextStyle() {
+        val spec = prefs.textStyle(requireContext())
+        binding.scrollLayout.applyTextStyleRecursively(spec)
     }
 
     override fun onClick(view: View) {
@@ -676,6 +685,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.textOutline.text = getString(
             textOutlineLabelRes(prefs.textOutlineColor, prefs.textOutlineWidthDp)
         )
+        applyTextStyle()
     }
 
     private fun showTextColorMenu(anchor: View) {

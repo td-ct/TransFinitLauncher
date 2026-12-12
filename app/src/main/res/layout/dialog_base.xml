@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/tvTitle"
             style="@style/TextLarge"
             android:layout_width="wrap_content"
@@ -49,7 +49,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
+            <app.olauncher.ui.widget.OutlinedTextView
                 android:id="@+id/tvMessage"
                 style="@style/TextSmall"
                 android:layout_width="match_parent"
@@ -81,7 +81,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/tvNeutral"
             style="@style/TextSmall"
             android:layout_width="wrap_content"
@@ -100,7 +100,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/tvAction"
             style="@style/TextSmallBold"
             android:layout_width="wrap_content"

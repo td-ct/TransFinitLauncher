@@ -40,7 +40,7 @@
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="4dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/olauncherHiddenApps"
                         style="@style/TextLarge"
                         android:layout_width="wrap_content"
@@ -58,7 +58,7 @@
                         app:tint="?attr/primaryColor" />
                 </FrameLayout>
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/setLauncher"
                     style="@style/TextSmall"
                     android:layout_width="wrap_content"
@@ -68,7 +68,7 @@
                     android:layout_marginBottom="8dp"
                     android:text="@string/set_as_default_launcher" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/exportSettings"
                     style="@style/TextSmall"
                     android:layout_width="wrap_content"
@@ -77,7 +77,7 @@
                     android:layout_marginTop="16dp"
                     android:text="@string/backup_export" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/importSettings"
                     style="@style/TextSmall"
                     android:layout_width="wrap_content"
@@ -87,7 +87,7 @@
                     android:layout_marginBottom="8dp"
                     android:text="@string/backup_import" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/aboutOlauncher"
                     style="@style/TextSmall"
                     android:layout_width="wrap_content"
@@ -113,7 +113,7 @@
                 android:paddingVertical="16dp"
                 tools:visibility="visible">
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     style="@style/TextLarge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -128,7 +128,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -137,7 +137,7 @@
                         android:text="@string/apps_on_home_screen"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/homeAppsNum"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -155,7 +155,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -164,7 +164,7 @@
                         android:text="@string/show_date_time"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/dateTime"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -180,7 +180,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -189,7 +189,7 @@
                         android:text="@string/home_layout_alignment"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/alignment"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -207,7 +207,7 @@
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="4dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -216,7 +216,7 @@
                         android:text="@string/screen_time"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/screenTimeOnOff"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -240,7 +240,7 @@
                 android:paddingVertical="16dp"
                 tools:visibility="visible">
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     style="@style/TextLarge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -255,7 +255,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -265,7 +265,7 @@
                         android:text="@string/auto_show_keyboard"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/autoShowKeyboard"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -281,7 +281,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/dailyWallpaperUrl"
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
@@ -290,7 +290,7 @@
                         android:paddingVertical="8dp"
                         android:text="@string/daily_wallpaper_update" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/dailyWallpaper"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -308,7 +308,7 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -320,7 +320,7 @@
                         android:text="@string/wallpaper_source"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/wallpaperSource"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -339,7 +339,7 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -351,7 +351,7 @@
                         android:text="@string/wallpaper_category"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/wallpaperCategory"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -370,7 +370,7 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -382,7 +382,7 @@
                         android:text="@string/wallpaper_keyword"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/wallpaperKeyword"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -401,7 +401,7 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -413,7 +413,7 @@
                         android:text="@string/wallpaper_interval"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/wallpaperInterval"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -431,7 +431,7 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -443,7 +443,7 @@
                         android:text="@string/wallpaper_frame"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/wallpaperFrame"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -460,7 +460,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -469,7 +469,7 @@
                         android:text="@string/notification_bar"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/statusBar"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -485,7 +485,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -494,7 +494,7 @@
                         android:text="@string/theme_mode"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/appThemeText"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -510,7 +510,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -519,7 +519,7 @@
                         android:text="@string/bold_font"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/boldFont"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -536,7 +536,7 @@
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="4dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -545,7 +545,7 @@
                         android:text="@string/text_size"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/textSizeValue"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -563,7 +563,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -572,7 +572,7 @@
                         android:text="@string/text_color"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/textColor"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -589,7 +589,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -598,7 +598,7 @@
                         android:text="@string/text_outline"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/textOutline"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -621,7 +621,7 @@
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="16dp">
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     style="@style/TextLarge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -637,7 +637,7 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -649,7 +649,7 @@
                         android:text="@string/swipe_left_app"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/swipeLeftApp"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -666,7 +666,7 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -678,7 +678,7 @@
                         android:text="@string/swipe_right_app"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/swipeRightApp"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -696,7 +696,7 @@
                     android:layout_marginTop="12dp"
                     android:visibility="visible">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -704,7 +704,7 @@
                         android:text="@string/double_tap_to_lock_screen"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/toggleLock"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -722,7 +722,7 @@
                     android:layout_marginTop="12dp"
                     android:visibility="visible">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -731,7 +731,7 @@
                         android:text="@string/home_button_show_recents"
                         android:textColor="?attr/primaryColor" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/homeButtonRecents"
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
@@ -752,7 +752,7 @@
                 android:orientation="vertical"
                 android:padding="8dp">
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     style="@style/TextSmallBold"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -768,7 +768,7 @@
                     android:gravity="center_horizontal"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/privacy"
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
@@ -778,7 +778,7 @@
                         android:padding="10dp"
                         android:text="@string/privacy" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/share"
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
@@ -788,7 +788,7 @@
                         android:padding="10dp"
                         android:text="@string/share" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/rate"
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
@@ -798,7 +798,7 @@
                         android:padding="10dp"
                         android:text="@string/rate" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/github"
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
@@ -808,7 +808,7 @@
                         android:padding="10dp"
                         android:text="@string/github" />
 
-                    <TextView
+                    <app.olauncher.ui.widget.OutlinedTextView
                         android:id="@+id/twitter"
                         style="@style/TextSmall"
                         android:layout_width="wrap_content"
@@ -829,7 +829,7 @@
                 android:orientation="vertical"
                 android:padding="8dp">
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/licenseGpl"
                     style="@style/TextSmall"
                     android:layout_width="match_parent"
@@ -837,7 +837,7 @@
                     android:padding="8dp"
                     android:text="@string/legal_license" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/licenseReadme"
                     style="@style/TextSmall"
                     android:layout_width="match_parent"
@@ -855,7 +855,7 @@
                 android:orientation="vertical"
                 android:padding="8dp">
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     style="@style/TextSmallBold"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -864,7 +864,7 @@
                     android:padding="8dp"
                     android:text="@string/legal_spinoff_title" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/legalSpinoffSite"
                     style="@style/TextSmall"
                     android:layout_width="match_parent"
@@ -872,7 +872,7 @@
                     android:padding="8dp"
                     android:text="@string/legal_site" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/legalSpinoffPrivacy"
                     style="@style/TextSmall"
                     android:layout_width="match_parent"
@@ -880,7 +880,7 @@
                     android:padding="8dp"
                     android:text="@string/legal_privacy" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/legalSpinoffImprint"
                     style="@style/TextSmall"
                     android:layout_width="match_parent"
@@ -888,7 +888,7 @@
                     android:padding="8dp"
                     android:text="@string/legal_imprint" />
 
-                <TextView
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/legalSpinoffDataSafety"
                     style="@style/TextSmall"
                     android:layout_width="match_parent"
@@ -898,7 +898,7 @@
             </LinearLayout>
 
 
-            <TextView
+            <app.olauncher.ui.widget.OutlinedTextView
                 android:id="@+id/footer"
                 style="@style/TextSmall"
                 android:layout_width="match_parent"

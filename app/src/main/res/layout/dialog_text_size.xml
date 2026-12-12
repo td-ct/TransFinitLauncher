@@ -8,7 +8,7 @@
     android:gravity="center"
     android:orientation="horizontal">
 
-    <TextView
+    <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/textSizeMinus"
         style="@style/TextSmallBold"
         android:layout_width="0dp"
@@ -23,7 +23,7 @@
         android:textSize="20sp"
         tools:ignore="HardcodedText" />
 
-    <TextView
+    <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/textSizeCurrent"
         style="@style/TextSmallBold"
         android:layout_width="0dp"
@@ -35,7 +35,7 @@
         android:textSize="20sp"
         tools:text="1.0" />
 
-    <TextView
+    <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/textSizePlus"
         style="@style/TextSmallBold"
         android:layout_width="0dp"

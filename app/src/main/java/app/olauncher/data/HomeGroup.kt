@@ -72,6 +72,17 @@ fun HomeTile.Group.moveTileTo(
     return removed.appendToGroup(adjusted, tile)
 }
 
+fun HomeTile.Group.swapTiles(first: List<Int>, second: List<Int>): HomeTile.Group? {
+    if (first.isEmpty() || second.isEmpty() || first == second) return null
+    if (isPathPrefix(first, second) || isPathPrefix(second, first)) return null
+    val firstTile = tileAt(first) ?: return null
+    val secondTile = tileAt(second) ?: return null
+    return updateTileAt(first) { secondTile }.updateTileAt(second) { firstTile }
+}
+
+private fun isPathPrefix(prefix: List<Int>, path: List<Int>): Boolean =
+    prefix.size < path.size && path.subList(0, prefix.size) == prefix
+
 private fun adjustPathAfterRemoval(to: List<Int>, parent: List<Int>, removedIndex: Int): List<Int> {
     if (to.size <= parent.size) return to
     if (to.subList(0, parent.size) != parent) return to

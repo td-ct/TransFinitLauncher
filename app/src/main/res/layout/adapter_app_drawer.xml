@@ -6,7 +6,7 @@
     android:layout_height="wrap_content"
     android:animateLayoutChanges="true">
 
-    <TextView
+    <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/appTitle"
         style="@style/TextLarge"
         android:layout_width="match_parent"
@@ -40,7 +40,7 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/appDelete"
             style="@style/TextSmall"
             android:layout_width="0dp"
@@ -55,7 +55,7 @@
             android:textSize="12sp"
             app:drawableTopCompat="@drawable/ic_delete" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/appRename"
             style="@style/TextSmall"
             android:layout_width="0dp"
@@ -70,7 +70,7 @@
             android:textSize="12sp"
             app:drawableTopCompat="@drawable/ic_rename" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/appHide"
             style="@style/TextSmall"
             android:layout_width="0dp"
@@ -85,7 +85,7 @@
             android:textSize="12sp"
             app:drawableTopCompat="@drawable/ic_hide" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/appInfo"
             style="@style/TextSmall"
             android:layout_width="0dp"
@@ -100,7 +100,7 @@
             android:textSize="12sp"
             app:drawableTopCompat="@drawable/ic_info" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/appMenuClose"
             style="@style/TextSmall"
             android:layout_width="0dp"
@@ -145,7 +145,7 @@
             android:paddingVertical="@dimen/app_padding_vertical"
             android:textColorHint="?attr/primaryColorTrans50" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/tvSaveRename"
             style="@style/TextSmall"
             android:layout_width="wrap_content"
@@ -160,7 +160,7 @@
             android:textSize="12sp"
             app:drawableTopCompat="@drawable/ic_check" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/appRenameClose"
             style="@style/TextSmall"
             android:layout_width="wrap_content"

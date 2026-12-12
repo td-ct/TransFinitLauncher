@@ -21,7 +21,6 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.graphics.ColorUtils
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
@@ -37,7 +36,11 @@ import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
 import app.olauncher.data.groupAt
 import app.olauncher.data.groupDestinations
+import app.olauncher.data.appendToGroup
 import app.olauncher.data.moveTileTo
+import app.olauncher.data.swapTiles
+import app.olauncher.data.tileAt
+import app.olauncher.data.updateTileAt
 import app.olauncher.data.insertAt
 import app.olauncher.data.move
 import app.olauncher.data.removeAt
@@ -60,9 +63,8 @@ import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
-import app.olauncher.helper.TextStyleSpec
-import app.olauncher.helper.textStyleSpec
-import app.olauncher.ui.widget.OutlinedText
+import app.olauncher.helper.applyTextStyle
+import app.olauncher.helper.textStyle
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import kotlinx.coroutines.Job
@@ -80,8 +82,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         private const val MENU_TILE_MOVE = 2
         private const val MENU_TILE_ADD = 3
         private const val MENU_TILE_DELETE = 4
+        private const val MENU_TILE_RENAME = 5
+        private const val MENU_TILE_RESET = 6
+        private const val MENU_TILE_GROUP = 7
         private const val WALLPAPER_TICK_MS = 20_000L
-        private const val PLACEHOLDER_ALPHA = 128
     }
 
     private lateinit var prefs: Prefs
@@ -195,14 +199,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.homeApp1 -> showAppList(Constants.FLAG_SET_HOME_APP_1, prefs.appName1.isNotEmpty(), true)
-            R.id.homeApp2 -> showAppList(Constants.FLAG_SET_HOME_APP_2, prefs.appName2.isNotEmpty(), true)
-            R.id.homeApp3 -> showAppList(Constants.FLAG_SET_HOME_APP_3, prefs.appName3.isNotEmpty(), true)
-            R.id.homeApp4 -> showAppList(Constants.FLAG_SET_HOME_APP_4, prefs.appName4.isNotEmpty(), true)
-            R.id.homeApp5 -> showAppList(Constants.FLAG_SET_HOME_APP_5, prefs.appName5.isNotEmpty(), true)
-            R.id.homeApp6 -> showAppList(Constants.FLAG_SET_HOME_APP_6, prefs.appName6.isNotEmpty(), true)
-            R.id.homeApp7 -> showAppList(Constants.FLAG_SET_HOME_APP_7, prefs.appName7.isNotEmpty(), true)
-            R.id.homeApp8 -> showAppList(Constants.FLAG_SET_HOME_APP_8, prefs.appName8.isNotEmpty(), true)
+            R.id.homeApp1 -> showSlotMenu(1)
+            R.id.homeApp2 -> showSlotMenu(2)
+            R.id.homeApp3 -> showSlotMenu(3)
+            R.id.homeApp4 -> showSlotMenu(4)
+            R.id.homeApp5 -> showSlotMenu(5)
+            R.id.homeApp6 -> showSlotMenu(6)
+            R.id.homeApp7 -> showSlotMenu(7)
+            R.id.homeApp8 -> showSlotMenu(8)
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -426,12 +430,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun applyHomeTextStyle() {
-        val spec = textStyleSpec(
-            textColor = prefs.textColor,
-            outlineColor = prefs.textOutlineColor,
-            outlineWidthDp = prefs.textOutlineWidthDp,
-            density = resources.displayMetrics.density,
-        )
+        val spec = prefs.textStyle(requireContext())
         homeSlotViews().forEach { it.applyTextStyle(spec) }
         binding.clock.applyTextStyle(spec)
         binding.date.applyTextStyle(spec)
@@ -442,19 +441,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.wallpaperInfo.imageTintList = spec.textColor?.let { ColorStateList.valueOf(it) }
     }
 
-    private fun TextView.applyTextStyle(spec: TextStyleSpec) {
-        val original = getTag(R.id.original_text_color) as? Int ?: currentTextColor
-        setTag(R.id.original_text_color, original)
-        val originalHint = getTag(R.id.original_hint_color) as? Int ?: currentHintTextColor
-        setTag(R.id.original_hint_color, originalHint)
-        val textColor = spec.textColor ?: original
-        setTextColor(textColor)
-        setHintTextColor(
-            if (spec.textColor == null) originalHint
-            else ColorUtils.setAlphaComponent(textColor, PLACEHOLDER_ALPHA)
-        )
-        (this as? OutlinedText)?.textOutline = spec.outline
-    }
 
     private fun setHomeAppText(
         textView: TextView,
@@ -725,21 +711,167 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val index = view.tag as? Int ?: return
         val group = currentGroup() ?: return
         val tile = group.children.getOrNull(index) ?: return
+        val appTile = tile as? HomeTile.App
+        val groupTile = tile as? HomeTile.Group
+        val customName = appTile != null && hasCustomName(appTile)
         view.showPopupMenu(
             configure = { menu ->
                 menu.add(Menu.NONE, MENU_TILE_APP, 0, R.string.tile_choose_app_or_group)
-                menu.add(Menu.NONE, MENU_TILE_MOVE, 1, R.string.tile_move)
-                menu.add(Menu.NONE, MENU_TILE_ADD, 2, R.string.tile_add)
-                menu.add(Menu.NONE, MENU_TILE_DELETE, 3, R.string.tile_delete)
+                if (appTile != null)
+                    menu.add(Menu.NONE, MENU_TILE_RENAME, 1, R.string.tile_rename_title)
+                if (customName)
+                    menu.add(Menu.NONE, MENU_TILE_RESET, 2, R.string.tile_rename_reset)
+                if (groupTile != null)
+                    menu.add(Menu.NONE, MENU_TILE_GROUP, 3, R.string.group_rename_title)
+                menu.add(Menu.NONE, MENU_TILE_MOVE, 4, R.string.tile_move)
+                menu.add(Menu.NONE, MENU_TILE_ADD, 5, R.string.tile_add)
+                menu.add(Menu.NONE, MENU_TILE_DELETE, 6, R.string.tile_delete)
             },
         ) { item ->
             when (item.itemId) {
                 MENU_TILE_APP -> requestAppForTile(index)
+                MENU_TILE_RENAME -> renameGroupAppTile(index)
+                MENU_TILE_RESET -> resetGroupAppName(index)
+                MENU_TILE_GROUP -> renameGroupTile(index)
                 MENU_TILE_MOVE -> showMoveMenu(view, index)
                 MENU_TILE_ADD -> addEmptyTile()
                 MENU_TILE_DELETE -> mutateCurrentGroup { it.removeAt(index) }
             }
         }
+    }
+
+    private fun showSlotMenu(slot: Int) {
+        val tile = prefs.getSlotTile(slot)
+        if (tile !is HomeTile.App && tile !is HomeTile.Group) {
+            showAppList(Constants.FLAG_SET_HOME_APP_1 + slot - 1, false, true)
+            return
+        }
+        val anchor = homeSlotViews().getOrNull(slot - 1) ?: return
+        val appTile = tile as? HomeTile.App
+        val groupTile = tile as? HomeTile.Group
+        val customName = appTile != null && hasCustomName(appTile)
+        anchor.showPopupMenu(
+            configure = { menu ->
+                menu.add(Menu.NONE, MENU_TILE_APP, 0, R.string.tile_choose_app_or_group)
+                if (appTile != null)
+                    menu.add(Menu.NONE, MENU_TILE_RENAME, 1, R.string.tile_rename_title)
+                if (customName)
+                    menu.add(Menu.NONE, MENU_TILE_RESET, 2, R.string.tile_rename_reset)
+                if (groupTile != null)
+                    menu.add(Menu.NONE, MENU_TILE_GROUP, 3, R.string.group_rename_title)
+                menu.add(Menu.NONE, MENU_TILE_MOVE, 4, R.string.tile_move)
+                menu.add(Menu.NONE, MENU_TILE_DELETE, 5, R.string.tile_delete)
+            },
+        ) { item ->
+            when (item.itemId) {
+                MENU_TILE_APP -> showAppList(
+                    Constants.FLAG_SET_HOME_APP_1 + slot - 1,
+                    appTile != null,
+                    true,
+                )
+
+                MENU_TILE_RENAME -> renameSlotApp(slot)
+                MENU_TILE_RESET -> resetSlotAppName(slot)
+                MENU_TILE_GROUP -> renameSlotGroup(slot)
+                MENU_TILE_MOVE -> startMoveForSlot(slot)
+                MENU_TILE_DELETE -> {
+                    prefs.setSlotTile(slot, HomeTile.Empty)
+                    populateHomeScreen(false)
+                }
+            }
+        }
+    }
+
+    private fun hasCustomName(tile: HomeTile.App): Boolean {
+        if (tile.isShortcut) return false
+        val original = installedAppLabel(tile.packageName, tile.user)
+        return original.isNotBlank() && original != tile.label
+    }
+
+    private fun installedAppLabel(packageName: String, userString: String): String {
+        if (packageName.isBlank()) return ""
+        val user = getUserHandleFromString(requireContext(), userString)
+        return try {
+            val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            val activities = launcherApps.getActivityList(packageName, user)
+            if (activities.isNotEmpty())
+                activities.first().label.toString()
+            else
+                requireContext().packageManager
+                    .getApplicationLabel(requireContext().packageManager.getApplicationInfo(packageName, 0))
+                    .toString()
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
+    private fun renameGroupAppTile(index: Int) {
+        val tile = currentGroup()?.children?.getOrNull(index) as? HomeTile.App ?: return
+        showRenameTileDialog(tile) { label ->
+            mutateCurrentGroup { it.updateTileAt(openPath + index) { tile.copy(label = label) } }
+        }
+    }
+
+    private fun resetGroupAppName(index: Int) {
+        val tile = currentGroup()?.children?.getOrNull(index) as? HomeTile.App ?: return
+        val original = installedAppLabel(tile.packageName, tile.user)
+        if (original.isBlank()) {
+            requireContext().showToast(R.string.tile_rename_reset_failed)
+            return
+        }
+        mutateCurrentGroup { it.updateTileAt(openPath + index) { tile.copy(label = original) } }
+    }
+
+    private fun renameGroupTile(index: Int) {
+        val tile = currentGroup()?.children?.getOrNull(index) as? HomeTile.Group ?: return
+        showGroupNameDialog(
+            initialName = tile.label,
+            title = R.string.group_rename_title,
+            action = R.string.group_rename_action,
+        ) { label ->
+            mutateCurrentGroup { it.updateTileAt(openPath + index) { tile.copy(label = label) } }
+        }
+    }
+
+    private fun renameSlotApp(slot: Int) {
+        val tile = prefs.getSlotTile(slot) as? HomeTile.App ?: return
+        showRenameTileDialog(tile) { label ->
+            prefs.setSlotTile(slot, tile.copy(label = label))
+            populateHomeScreen(false)
+        }
+    }
+
+    private fun resetSlotAppName(slot: Int) {
+        val tile = prefs.getSlotTile(slot) as? HomeTile.App ?: return
+        val original = installedAppLabel(tile.packageName, tile.user)
+        if (original.isBlank()) {
+            requireContext().showToast(R.string.tile_rename_reset_failed)
+            return
+        }
+        prefs.setSlotTile(slot, tile.copy(label = original))
+        populateHomeScreen(false)
+    }
+
+    private fun renameSlotGroup(slot: Int) {
+        val tile = prefs.getSlotTile(slot) as? HomeTile.Group ?: return
+        showGroupNameDialog(
+            initialName = tile.label,
+            title = R.string.group_rename_title,
+            action = R.string.group_rename_action,
+        ) { label ->
+            prefs.setSlotTile(slot, tile.copy(label = label))
+            populateHomeScreen(false)
+        }
+    }
+
+    private fun showRenameTileDialog(tile: HomeTile.App, onConfirm: (String) -> Unit) {
+        showGroupNameDialog(
+            initialName = tile.label,
+            title = R.string.tile_rename_title,
+            action = R.string.group_rename_action,
+            hint = R.string.tile_name_hint,
+            onConfirm = onConfirm,
+        )
     }
 
     private fun addEmptyTile() {
@@ -751,40 +883,187 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         mutateCurrentGroup { it.insertAt(it.children.size, HomeTile.Empty) }
     }
 
+    private sealed interface MoveSource {
+        data class Slot(val slot: Int) : MoveSource
+        data class Tree(val path: List<Int>) : MoveSource
+    }
+
+    private sealed interface MoveLevel {
+        data object Level1 : MoveLevel
+        data class Tree(val path: List<Int>) : MoveLevel
+    }
+
     private fun showMoveMenu(anchor: View, index: Int) {
-        val root = prefs.getHomeGroup(openSlot) ?: return
         val tile = currentGroup()?.children?.getOrNull(index) ?: return
         if (tile is HomeTile.Empty) return
+        startMove(anchor, MoveSource.Tree(openPath + index), tile)
+    }
+
+    private fun startMoveForSlot(slot: Int) {
+        val tile = prefs.getSlotTile(slot)
+        if (tile is HomeTile.Empty) {
+            requireContext().showToast(R.string.tile_move_nowhere)
+            return
+        }
+        val anchor = homeSlotViews().getOrNull(slot - 1) ?: return
+        startMove(anchor, MoveSource.Slot(slot), tile)
+    }
+
+    private fun startMove(anchor: View, source: MoveSource, tile: HomeTile) {
+        requireContext().createDialog(
+            title = R.string.move_title,
+            action = R.string.move_choose_level,
+            message = R.string.move_explanation,
+            onAction = { showMoveLevels(anchor, source, tile) },
+        ).showRespectingStatusBar()
+    }
+
+    private fun moveSourceSlot(source: MoveSource): Int = when (source) {
+        is MoveSource.Slot -> source.slot
+        is MoveSource.Tree -> openSlot
+    }
+
+    private fun moveLevels(source: MoveSource): List<Pair<String, MoveLevel>> {
+        val levels = mutableListOf<Pair<String, MoveLevel>>()
+        levels.add(getString(R.string.move_level_one, prefs.homeAppsNum) to MoveLevel.Level1)
+        val root = prefs.getHomeGroup(moveSourceSlot(source))
+        if (root != null) {
+            val current = when (source) {
+                is MoveSource.Tree -> source.path.dropLast(1)
+                is MoveSource.Slot -> null
+            }
+            val all = mutableListOf(emptyList<Int>() to root.label)
+            all.addAll(root.groupDestinations())
+            all.forEach { (path, label) ->
+                if (source is MoveSource.Tree && path.size >= source.path.size &&
+                    path.take(source.path.size) == source.path
+                ) return@forEach
+                val suffix = if (path == current) getString(R.string.move_level_current_suffix) else ""
+                levels.add(getString(R.string.move_level_group, label, suffix) to MoveLevel.Tree(path))
+            }
+        }
+        return levels
+    }
+
+    private fun showMoveLevels(anchor: View, source: MoveSource, tile: HomeTile) {
+        val levels = moveLevels(source)
+        anchor.showPopupMenu(
+            configure = { menu ->
+                levels.forEachIndexed { index, (label, _) ->
+                    menu.add(Menu.NONE, index, index, label)
+                }
+            },
+        ) { item -> showMovePositions(anchor, source, tile, levels[item.itemId].second) }
+    }
+
+    private fun showMovePositions(
+        anchor: View,
+        source: MoveSource,
+        tile: HomeTile,
+        level: MoveLevel,
+    ) {
         val maxEntries = prefs.homeAppsNum
-        val from = openPath + index
-        val destinations = mutableListOf<Pair<String, List<Int>>>()
-        val parentPath = openPath.dropLast(1)
-        val parentSize = root.groupAt(parentPath)?.children?.size ?: 0
-        if (openPath.isNotEmpty() && parentSize < maxEntries)
-            destinations.add(getString(R.string.tile_move_up) to parentPath)
-        root.groupDestinations()
-            .filterNot { (path, _) -> path.size >= from.size && path.take(from.size) == from }
-            .filter { (path, _) -> root.groupAt(path)?.children?.size?.let { it < maxEntries } ?: false }
-            .forEach { (path, label) -> destinations.add(getString(R.string.tile_move_into, label) to path) }
-        if (destinations.isEmpty()) {
+        val positions = mutableListOf<Pair<String, Int?>>()
+        when (level) {
+            MoveLevel.Level1 -> {
+                for (slot in 1..maxEntries) {
+                    if (source is MoveSource.Slot && source.slot == slot) continue
+                    val slotTile = prefs.getSlotTile(slot)
+                    val label = if (slotTile is HomeTile.Empty)
+                        getString(R.string.move_position_empty, slot)
+                    else
+                        getString(R.string.move_position_swap, slotTile.label.ifBlank { getString(R.string.move_empty_tile) })
+                    positions.add(label to slot)
+                }
+            }
+
+            is MoveLevel.Tree -> {
+                val root = prefs.getHomeGroup(moveSourceSlot(source)) ?: return
+                val group = root.groupAt(level.path) ?: return
+                val sourceHere = source is MoveSource.Tree &&
+                        source.path.dropLast(1) == level.path
+                group.children.forEachIndexed { index, child ->
+                    if (sourceHere && source is MoveSource.Tree && source.path.last() == index) return@forEachIndexed
+                    val label = if (child is HomeTile.Empty) getString(R.string.move_empty_tile) else child.label
+                    positions.add(getString(R.string.move_position_swap, label) to index)
+                }
+                val used = group.children.size - if (sourceHere) 1 else 0
+                if (used < maxEntries) positions.add(getString(R.string.move_position_end) to null)
+            }
+        }
+        if (positions.isEmpty()) {
             requireContext().showToast(R.string.tile_move_nowhere)
             return
         }
         anchor.showPopupMenu(
             configure = { menu ->
-                destinations.forEachIndexed { position, (label, _) ->
-                    menu.add(Menu.NONE, position, position, label)
+                positions.forEachIndexed { index, (label, _) ->
+                    menu.add(Menu.NONE, index, index, label)
                 }
             },
-        ) { item ->
-            val target = destinations[item.itemId].second
-            val moved = root.moveTileTo(from, target, maxEntries)
-            if (moved == null) {
-                requireContext().showToast(R.string.tile_move_nowhere)
-                return@showPopupMenu
+        ) { item -> applyMove(source, level, positions[item.itemId].second, tile) }
+    }
+
+    private fun applyMove(source: MoveSource, level: MoveLevel, position: Int?, tile: HomeTile) {
+        val maxEntries = prefs.homeAppsNum
+        val slot = moveSourceSlot(source)
+        when (level) {
+            MoveLevel.Level1 -> {
+                val targetSlot = position ?: return
+                val targetTile = prefs.getSlotTile(targetSlot)
+                prefs.setSlotTile(targetSlot, tile)
+                writeMoveSource(source, targetTile)
             }
-            prefs.setHomeGroup(openSlot, moved)
-            populateHomeScreen(false)
+
+            is MoveLevel.Tree -> {
+                val root = prefs.getHomeGroup(slot) ?: return
+                val targetPath = level.path + (position ?: root.groupAt(level.path)?.children?.size ?: 0)
+                val updated = if (position == null) {
+                    appendMove(source, root, level.path, tile, maxEntries)
+                } else {
+                    swapMove(source, root, level.path + position, tile)
+                } ?: return
+                prefs.setHomeGroup(slot, updated)
+            }
+        }
+        populateHomeScreen(false)
+    }
+
+    private fun appendMove(
+        source: MoveSource,
+        root: HomeTile.Group,
+        levelPath: List<Int>,
+        tile: HomeTile,
+        maxEntries: Int,
+    ): HomeTile.Group? = when (source) {
+        is MoveSource.Tree -> root.moveTileTo(source.path, levelPath, maxEntries)
+        is MoveSource.Slot -> {
+            prefs.setSlotTile(source.slot, HomeTile.Empty)
+            root.appendToGroup(levelPath, tile)
+        }
+    }
+
+    private fun swapMove(
+        source: MoveSource,
+        root: HomeTile.Group,
+        targetPath: List<Int>,
+        tile: HomeTile,
+    ): HomeTile.Group? = when (source) {
+        is MoveSource.Tree -> root.swapTiles(source.path, targetPath)
+        is MoveSource.Slot -> {
+            val targetTile = root.tileAt(targetPath) ?: return null
+            prefs.setSlotTile(source.slot, targetTile)
+            root.updateTileAt(targetPath) { tile }
+        }
+    }
+
+    private fun writeMoveSource(source: MoveSource, tile: HomeTile) {
+        when (source) {
+            is MoveSource.Slot -> prefs.setSlotTile(source.slot, tile)
+            is MoveSource.Tree -> {
+                val root = prefs.getHomeGroup(openSlot) ?: return
+                prefs.setHomeGroup(openSlot, root.updateTileAt(source.path) { tile })
+            }
         }
     }
 

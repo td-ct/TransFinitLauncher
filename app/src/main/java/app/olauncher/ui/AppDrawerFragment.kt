@@ -1,16 +1,12 @@
 package app.olauncher.ui
 
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
-import android.text.Spannable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
-import android.view.inputmethod.BaseInputConnection
-import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.isVisible
@@ -28,26 +24,32 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.tileAt
 import app.olauncher.data.updateTileAt
 import app.olauncher.databinding.FragmentAppDrawerBinding
+import app.olauncher.helper.applyTextStyle
+import app.olauncher.helper.applyTextStyleRecursively
 import app.olauncher.helper.deletePinnedShortcut
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.isSystemApp
+import app.olauncher.helper.menuTextColor
 import app.olauncher.helper.openAppInfo
-import app.olauncher.helper.openSearch
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
+import app.olauncher.helper.textStyle
 import app.olauncher.helper.uninstall
 
 class AppDrawerFragment : BaseFragment() {
+
+    companion object {
+        private const val DRAWER_PANEL_ALPHA = 216
+    }
 
     private lateinit var prefs: Prefs
     private lateinit var adapter: AppDrawerAdapter
     private lateinit var linearLayoutManager: LinearLayoutManager
     private var searchTextView: TextView? = null
-    private var cachedIsCjkKeyboard: Boolean? = null
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
@@ -96,6 +98,16 @@ class AppDrawerFragment : BaseFragment() {
             e.printStackTrace()
         }
         updateHeaderActions()
+        applyTextStyle()
+    }
+
+    private fun applyTextStyle() {
+        val spec = prefs.textStyle(requireContext())
+        binding.search.applyTextStyleRecursively(spec)
+        binding.createGroup.applyTextStyle(spec)
+        binding.appRename.applyTextStyle(spec)
+        binding.precisionScrollBar.applyTextColor(requireContext().menuTextColor(spec))
+        binding.root.background?.mutate()?.alpha = DRAWER_PANEL_ALPHA
     }
 
     private fun updateHeaderActions() {
@@ -132,16 +144,11 @@ class AppDrawerFragment : BaseFragment() {
             override fun onQueryTextSubmit(query: String?): Boolean {
                 if (query?.startsWith("!") == true)
                     requireContext().openUrl(Constants.URL_DUCK_SEARCH + query.replace(" ", "%20"))
-                else if (adapter.itemCount == 0)
-                    requireContext().openSearch(query?.trim())
-                else
-                    adapter.launchFirstInList()
                 return true
             }
 
             override fun onQueryTextChange(newText: String): Boolean {
                 try {
-                    adapter.allowAutoLaunch = !isSearchComposing()
                     adapter.filter.filter(newText)
                     updateHeaderActions()
                     updatePrecisionScrollBar()
@@ -154,37 +161,11 @@ class AppDrawerFragment : BaseFragment() {
         })
     }
 
-    private fun isSearchComposing(): Boolean {
-        val text = searchTextView?.text
-        if (text !is Spannable) return false
-        val start = BaseInputConnection.getComposingSpanStart(text)
-        val end = BaseInputConnection.getComposingSpanEnd(text)
-        if (start !in 0 until end) return false
-        return isCjkKeyboard()
-    }
-
-    private fun isCjkKeyboard(): Boolean {
-        cachedIsCjkKeyboard?.let { return it }
-        val result = try {
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            val subtype = imm.currentInputMethodSubtype
-            val language = when {
-                subtype == null -> ""
-                subtype.languageTag.isNotEmpty() -> subtype.languageTag // e.g. "zh-CN", "ja-JP", "en-US"
-                else -> subtype.locale // deprecated fallback, e.g. "zh_CN"
-            }
-            language.startsWith("zh") || language.startsWith("ja") || language.startsWith("ko")
-        } catch (e: Exception) {
-            false
-        }
-        cachedIsCjkKeyboard = result
-        return result
-    }
-
     private fun initAdapter() {
         adapter = AppDrawerAdapter(
             flag,
             prefs.appLabelAlignment,
+            textStyle = prefs.textStyle(requireContext()),
             appClickListener = { appModel ->
                 if (groupSlot != 0) {
                     saveTileApp(appModel)
@@ -496,11 +477,6 @@ class AppDrawerFragment : BaseFragment() {
     // Pops only the drawer. A plain popBackStack() from a late overscroll frame could pop the
     // home screen too, leaving a drawer that auto-launch and back can't close (#766)
     private fun closeDrawer() = findNavController().popBackStack(R.id.appListFragment, true)
-
-    override fun onStart() {
-        super.onStart()
-        cachedIsCjkKeyboard = null
-    }
 
     override fun onStop() {
         binding.search.hideKeyboard()

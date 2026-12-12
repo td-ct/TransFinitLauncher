@@ -55,15 +55,21 @@ class PrecisionScrollBar @JvmOverloads constructor(
             context.theme.resolveAttribute(R.attr.primaryColor, it, true)
             it.data
         }
-        trackPaint.color = color
-        trackPaint.alpha = 45
-        thumbPaint.color = color
-        thumbPaint.alpha = 120
-        labelPaint.color = color
-        labelPaint.alpha = 200
+        applyTextColor(color)
         labelPaint.textSize = 40f * resources.displayMetrics.scaledDensity
         labelPaint.textAlign = Paint.Align.RIGHT
         isClickable = true
+    }
+
+    /** Follows the chosen text colour, keeping the rail and its label translucent. */
+    fun applyTextColor(color: Int) {
+        trackPaint.color = color
+        trackPaint.alpha = 45
+        thumbPaint.color = color
+        thumbPaint.alpha = 130
+        labelPaint.color = color
+        labelPaint.alpha = 225
+        invalidate()
     }
 
     fun attach(recyclerView: RecyclerView, labelAt: (Int) -> String) {

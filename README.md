@@ -38,17 +38,28 @@ data is sent, and no analytics, crash reporting or ad SDK is bundled.
 Slots 1-8 stay plain app slots. To turn one into a group, long-press it as usual and tap
 `Group` in the app list header, then type the name.
 
+A filled slot and a tile inside a group share the same long-press menu: `Choose app or group`,
+`Rename app`, `Reset name` (only while a renamed app shows a name of its own), `Rename group` for a
+group tile, `Move` and `Delete tile`; a group adds `Add tile`. The first level leaves out `Add tile`
+only, because there the number of slots comes from the settings. `Rename app` opens the same small
+dialog as `Group`, and `Reset name` puts the installed app name back.
+
 Inside a group the other tiles disappear, and every tile can be
 
-- long-pressed: choose app or group, move the tile, add a tile, delete the tile
+- long-pressed: the menu above
 - tapped: launch the app, enter the nested group, or pick an app for an empty tile
 
 Choosing an app opens the same picker as on the first level, including the header action that turns
 the tile into a group - or renames it when the tile already is one, and wraps the existing app into
 the new group. For a tile that holds an app the header shows `Rename` next to `Group`, which changes
-the name shown on the home screen while package, activity and shortcut stay untouched. `Move` offers the parent level and every group of the tree, nested ones included, so a
-tile can go into another group or back up a level. The level keeps the size limit from the settings,
-and a destination that is full is left out.
+the name shown on the home screen while package, activity and shortcut stay untouched.
+
+`Move` first explains what happens, then asks for a level - level 1 and every group of the tree,
+nested ones included - and finally for a place inside that level: an existing tile is swapped with
+the moved one, an empty slot or the end of the level takes it over. So a tile can travel from a
+group up to level 1, from level 1 into a group, and between two nested groups in one go. Swapping
+never duplicates a tile and never loses one, and the eight entries per level limit is respected - a
+full level offers swaps only. Long-press on a slot of the first level reaches the same flow.
 
 Groups nest to any depth. System back or a tap on any free area leaves one level while a group is
 open; the swipe left and swipe right gestures keep launching the configured apps on every level.
@@ -100,9 +111,14 @@ parts of a picture without any background box behind it:
 
 The outline is drawn below the fill, so half of the line width sits outside the glyphs. It covers the
 home screen text that lies on the wallpaper - app labels, group tiles, clock, date, screen time and
-the tips - while the drawers and settings keep their theme colour because their background is solid.
-The chosen colour also tints the empty-tile placeholders, at half opacity, and the `i` button, so
-they stay readable on the same picture.
+the tips - and it is followed by the menus: the settings screen, the app list, its search field and
+section letters, the dialogs and the popup menus all take the chosen colour and outline. The chosen
+colour also tints the empty-tile placeholders, at half opacity, and the `i` button, so they stay
+readable on the same picture.
+
+Menus and dialogs get a translucent panel instead of a solid background: it is tinted with the chosen
+text colour and flips to the dark or light side that keeps that colour readable, so the wallpaper
+stays visible behind it. The app list panel and the popup menus are translucent as well.
 
 ## App drawer scroll bar
 
@@ -125,6 +141,14 @@ width, so no app name or row action ends up underneath it:
 Releasing leaves the list where it is, there is no fling. The keyboard no longer pops up when the
 drawer opens; tap the search field to type.
 
+The search only filters the installed apps and never sends anything anywhere - a query without a
+match simply leaves an empty list, nothing is handed to a browser or another app, and no app is
+started automatically, not even when a single result is left. Results are ranked: an exact label
+first, then labels starting with the query, then a word inside the label starting with it, then
+labels containing the query, and last tolerant matches, so a typo like `gogole` or `watsapp` still
+finds Google or WhatsApp. Only a query that starts with `!` opens the browser, because that is an
+explicit web search.
+
 ## Backing up settings
 
 `Export settings and home screen` and `Import settings and home screen` sit near the top of the
@@ -146,8 +170,9 @@ The settings footer no longer rotates through apps of the original author. It re
 `Olauncher Spinoff by Pixcaelium` links to pixcaelium.de, its privacy policy, the legal notice
 (Impressum) and the Google Play data safety statement. Between the two boxes a third one names the
 license - `License: GNU GPLv3` opens the GPL text, `Original README on GitHub` opens the readme of the
-upstream repository. The data safety text states that nothing
-leaves the device except wallpaper requests and the search the user types.
+upstream repository. The data safety text states that everything stays on the device, that the app
+search runs entirely on the device and sends nothing anywhere - also not when a search finds no app -
+that only wallpapers are downloaded, and that no app is ever started automatically.
 
 ## Installing without a Play Protect block
 

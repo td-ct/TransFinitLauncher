@@ -37,7 +37,7 @@
             app:searchIcon="@null"
             app:theme="@style/AppSearchText" />
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/createGroup"
             style="@style/TextSmall"
             android:layout_width="wrap_content"
@@ -50,7 +50,7 @@
             android:visibility="gone" />
 
 
-        <TextView
+        <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/appRename"
             style="@style/TextSmall"
             android:layout_width="wrap_content"

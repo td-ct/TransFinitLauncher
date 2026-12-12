@@ -751,6 +751,50 @@ class Prefs(context: Context) {
         }
     }
 
+    fun getSlotTile(location: Int): HomeTile {
+        getHomeGroup(location)?.let { return it }
+        val label = getAppName(location)
+        val packageName = getAppPackage(location)
+        if (label.isBlank() && packageName.isBlank()) return HomeTile.Empty
+        return HomeTile.App(
+            label = label,
+            packageName = packageName,
+            activityClassName = getAppActivityClassName(location),
+            user = getAppUser(location),
+            isShortcut = getIsShortcut(location),
+            shortcutId = getShortcutId(location),
+        )
+    }
+
+    fun setSlotTile(location: Int, tile: HomeTile) {
+        when (tile) {
+            is HomeTile.Group -> {
+                removeHomeGroup(location)
+                clearHomeApp(location)
+                setHomeGroup(location, tile)
+            }
+
+            is HomeTile.App -> {
+                removeHomeGroup(location)
+                when (location) {
+                    1 -> { appName1 = tile.label; appPackage1 = tile.packageName; appActivityClassName1 = tile.activityClassName; appUser1 = tile.user; isShortcut1 = tile.isShortcut; shortcutId1 = tile.shortcutId }
+                    2 -> { appName2 = tile.label; appPackage2 = tile.packageName; appActivityClassName2 = tile.activityClassName; appUser2 = tile.user; isShortcut2 = tile.isShortcut; shortcutId2 = tile.shortcutId }
+                    3 -> { appName3 = tile.label; appPackage3 = tile.packageName; appActivityClassName3 = tile.activityClassName; appUser3 = tile.user; isShortcut3 = tile.isShortcut; shortcutId3 = tile.shortcutId }
+                    4 -> { appName4 = tile.label; appPackage4 = tile.packageName; appActivityClassName4 = tile.activityClassName; appUser4 = tile.user; isShortcut4 = tile.isShortcut; shortcutId4 = tile.shortcutId }
+                    5 -> { appName5 = tile.label; appPackage5 = tile.packageName; appActivityClassName5 = tile.activityClassName; appUser5 = tile.user; isShortcut5 = tile.isShortcut; shortcutId5 = tile.shortcutId }
+                    6 -> { appName6 = tile.label; appPackage6 = tile.packageName; appActivityClassName6 = tile.activityClassName; appUser6 = tile.user; isShortcut6 = tile.isShortcut; shortcutId6 = tile.shortcutId }
+                    7 -> { appName7 = tile.label; appPackage7 = tile.packageName; appActivityClassName7 = tile.activityClassName; appUser7 = tile.user; isShortcut7 = tile.isShortcut; shortcutId7 = tile.shortcutId }
+                    8 -> { appName8 = tile.label; appPackage8 = tile.packageName; appActivityClassName8 = tile.activityClassName; appUser8 = tile.user; isShortcut8 = tile.isShortcut; shortcutId8 = tile.shortcutId }
+                }
+            }
+
+            HomeTile.Empty -> {
+                removeHomeGroup(location)
+                clearHomeApp(location)
+            }
+        }
+    }
+
     fun getAppRenameLabel(appPackage: String): String = prefs.getString(appPackage, "").toString()
 
     fun setAppRenameLabel(appPackage: String, renameLabel: String) = prefs.edit { putString(appPackage, renameLabel) }

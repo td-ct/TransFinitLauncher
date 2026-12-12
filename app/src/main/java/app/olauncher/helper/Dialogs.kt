@@ -1,6 +1,7 @@
 package app.olauncher.helper
 
 import android.content.Context
+import android.graphics.drawable.InsetDrawable
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
@@ -31,6 +32,7 @@ fun View.showPopupMenu(
     val popup = PopupMenu(context, this, Gravity.END)
     if (menuRes != 0) popup.menuInflater.inflate(menuRes, popup.menu)
     configure(popup.menu)
+    popup.menu.applyMenuTextColor(context.menuTextColor(Prefs(context).textStyle(context)))
     popup.setOnMenuItemClickListener { item ->
         onItemClick(item)
         true
@@ -102,6 +104,12 @@ fun Context.createDialog(
         binding.contentContainer.isVisible = true
     }
     dialog.setView(binding.root)
+    val spec = Prefs(this).textStyle(this)
+    binding.root.applyTextStyleRecursively(spec)
+    dialog.setOnShowListener {
+        val inset = (20 * resources.displayMetrics.density).toInt()
+        dialog.window?.setBackgroundDrawable(InsetDrawable(menuPanel(spec), inset))
+    }
     binding.ivClose.setOnClickListener { dialog.dismiss() }
     binding.tvNeutral.setOnClickListener {
         onNeutral()

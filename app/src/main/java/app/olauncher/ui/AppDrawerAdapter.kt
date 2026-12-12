@@ -20,14 +20,17 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.databinding.AdapterAppDrawerBinding
 import app.olauncher.databinding.AdapterPrivateSpaceHeaderBinding
-import app.olauncher.helper.appLabelMatches
+import app.olauncher.helper.TextStyleSpec
+import app.olauncher.helper.applyTextStyleRecursively
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isSystemApp
+import app.olauncher.helper.rankedSearchResults
 import app.olauncher.helper.showKeyboard
 
 class AppDrawerAdapter(
     private var flag: Int,
     private val appLabelGravity: Int,
+    private val textStyle: TextStyleSpec,
     private val appClickListener: (AppModel) -> Unit,
     private val appInfoListener: (AppModel) -> Unit,
     private val appDeleteListener: (AppModel) -> Unit,
@@ -59,10 +62,6 @@ class AppDrawerAdapter(
         }
     }
 
-    private var autoLaunch = true
-    private var isBangSearch = false
-    private var autoLaunchedQuery: String? = null
-    var allowAutoLaunch = true
     private val appFilter = createAppFilter()
     private val myUserHandle = android.os.Process.myUserHandle()
 
@@ -112,6 +111,7 @@ class AppDrawerAdapter(
                 is ViewHolder -> holder.bind(
                     flag,
                     appLabelGravity,
+                    textStyle,
                     myUserHandle,
                     appModel,
                     appClickListener,
@@ -131,53 +131,30 @@ class AppDrawerAdapter(
     private fun createAppFilter(): Filter {
         return object : Filter() {
             override fun performFiltering(charSearch: CharSequence?): FilterResults {
-                isBangSearch = charSearch?.startsWith("!") ?: false
-                autoLaunch = allowAutoLaunch && (charSearch?.startsWith(" ")?.not() ?: true)
-
-                val appFilteredList = (if (charSearch.isNullOrBlank()) appsList
-                else appsList.filter { app ->
-                    app !is AppModel.PrivateSpaceHeader && appLabelMatches(app.appLabel, charSearch)
-                } as MutableList<AppModel>)
+                val filtered = if (charSearch.isNullOrBlank()) appsList
+                else rankedMatches(charSearch)
 
                 val filterResults = FilterResults()
-                filterResults.values = appFilteredList
+                filterResults.values = filtered
                 return filterResults
             }
 
             @Suppress("UNCHECKED_CAST")
             override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
                 results?.values?.let {
-                    val items = it as MutableList<AppModel>
-                    appFilteredList = items
-                    submitList(appFilteredList) {
-                        autoLaunch(constraint?.toString())
-                    }
+                    appFilteredList = it as MutableList<AppModel>
+                    submitList(appFilteredList)
                 }
             }
         }
     }
 
-    private fun autoLaunch(query: String?) {
-        // App list refreshes re-run the current query, so launch only once until it changes
-        if (query == autoLaunchedQuery) return
-        autoLaunchedQuery = null
-        try {
-            if (itemCount == 1
-                && autoLaunch
-                && isBangSearch.not()
-                && flag == Constants.FLAG_LAUNCH_APP
-                && appFilteredList.isNotEmpty()
-                && appFilteredList[0] !is AppModel.PrivateSpaceHeader
-                // Skip the empty bottom-padding item, left alone when the app list is empty
-                && appFilteredList[0].appPackage.isNotEmpty()
-            ) {
-                autoLaunchedQuery = query
-                appClickListener(appFilteredList[0])
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
+    private fun rankedMatches(query: CharSequence): MutableList<AppModel> =
+        rankedSearchResults(
+            items = appsList.filter { it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() },
+            query = query,
+            label = { it.appLabel },
+        ).toMutableList()
 
     fun setAppList(appsList: MutableList<AppModel>) {
         // Add empty app for bottom padding in recyclerview and assign to list
@@ -194,11 +171,6 @@ class AppDrawerAdapter(
         this.appsList = appsList
         this.appFilteredList = appsList
         submitList(appsList)
-    }
-
-    fun launchFirstInList() {
-        val first = appFilteredList.firstOrNull { it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() }
-        if (first != null) appClickListener(first)
     }
 
     class PrivateSpaceHeaderViewHolder(private val binding: AdapterPrivateSpaceHeaderBinding) :
@@ -222,6 +194,7 @@ class AppDrawerAdapter(
         fun bind(
             flag: Int,
             appLabelGravity: Int,
+            textStyle: TextStyleSpec,
             myUserHandle: UserHandle,
             appModel: AppModel,
             clickListener: (AppModel) -> Unit,
@@ -340,6 +313,7 @@ class AppDrawerAdapter(
                 appTitle.visibility = View.VISIBLE
             }
             appHide.setOnClickListener { appHideListener(appModel, bindingAdapterPosition) }
+            root.applyTextStyleRecursively(textStyle)
         }
 
         private fun getAppName(context: Context, appPackage: String, user: UserHandle): String {
