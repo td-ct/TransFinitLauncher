@@ -110,17 +110,20 @@ object DepartureAlarmClient {
             lastBoardError = "no coordinates"
             return emptyList()
         }
-        var url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=00:00&dur=1440&limit=200"
-        if (day != null) url += "&day=$day"
-        var json = getJson(url)
-        var result = parseBoard(json)
-        if (result.isEmpty() && json?.optBoolean("ok", true) == false)
-            lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
-        if (result.isEmpty()) {
-            json = getJson(url.replace("dep=$lat,$lon", "dep=$lon,$lat"))
-            result = parseBoard(json)
+        val dayParam = day?.let { "&day=$it" }.orEmpty()
+        val result = mutableListOf<Passage>()
+        for (window in listOf("00:00" to 720, "12:00" to 720)) {
+            val url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=${window.first}&dur=${window.second}&limit=200$dayParam"
+            val json = getJson(url)
+            if (json != null && json.optBoolean("ok", true) == false && result.isEmpty())
+                lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+            result.addAll(parseBoard(json))
         }
-        return result
+        if (result.isEmpty()) {
+            val swapped = getJson("${Constants.ALARM_BOARD_URL}?dep=$lon,$lat&t=00:00&dur=1440&limit=200$dayParam")
+            result.addAll(parseBoard(swapped))
+        }
+        return result.distinct()
     }
 
     private fun parseBoard(json: JSONObject?): List<Passage> {

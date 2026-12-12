@@ -325,16 +325,18 @@ private fun Fragment.showAddDepartureDialog() {
                             val reference = dayTimes[currentDay]
                                 ?: dayTimes.values.firstOrNull()
                             currentDay = day
-                            loadDayPassages(day)
                             if (selectedDays.contains(day)) {
                                 selectedDays.remove(day)
                             } else {
                                 selectedDays.add(day)
-                                if (!dayTimes.containsKey(day)) {
-                                    val times = timesForDay(day)
-                                    dayTimes[day] = closestTo(times, reference)
-                                        ?: times.firstOrNull().orEmpty()
+                            }
+                            loadDayPassages(day) {
+                                if (selectedDays.contains(day) && !dayTimes.containsKey(day)) {
+                                    dayTimes[day] = closestTo(timesForDay(day), reference)
+                                        ?: timesForDay(day).firstOrNull().orEmpty()
                                 }
+                                dayViews.forEach { (d, v) -> refreshDayView(v, d) }
+                                refreshTimeRow()
                             }
                             dayViews.forEach { (d, v) -> refreshDayView(v, d) }
                             refreshTimeRow()
