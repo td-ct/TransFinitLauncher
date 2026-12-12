@@ -119,6 +119,15 @@ object Constants {
     const val URL_MET_SEARCH = "https://collectionapi.metmuseum.org/public/collection/v1/search"
     const val URL_MET_OBJECT = "https://collectionapi.metmuseum.org/public/collection/v1/objects/"
     const val URL_DUCK_SEARCH = "https://duck.co/?q="
+
+    const val ALARM_SOURCE_NAHSH = "nahsh"
+    const val ALARM_SOURCE_GTFSDE = "gtfsde"
+    const val ALARM_PROXY_BASE = "https://pixcaelium.timo-damm.de"
+    const val ALARM_URL_NAHSH = "$ALARM_PROXY_BASE/delfiproxy.php"
+    const val ALARM_URL_GTFSDE = "$ALARM_PROXY_BASE/gtfsproxy.php"
+    const val ALARM_DEFAULT_HORIZON_MINUTES = 60
+    const val ALARM_ON_TIME_SECONDS = 60
+    const val ALARM_MINOR_DELAY_SECONDS = 300
     const val URL_DIGITAL_WELLBEING_LEARN_MORE = "https://tanujnotes.substack.com/p/digital-wellbeing-app-on-android?utm_source=olauncher"
 
     const val DIGITAL_WELLBEING_PACKAGE_NAME = "com.google.android.apps.wellbeing"

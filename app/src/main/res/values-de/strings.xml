@@ -164,4 +164,26 @@
         <item quantity="one">Jede Stunde</item>
         <item quantity="other">Alle %1$d Stunden</item>
     </plurals>
+    <string name="alarm_lamp_title">Abfahrts-Alarm</string>
+    <string name="alarm_dialog_title">Abfahrts-Alarme</string>
+    <string name="alarm_add">Verbindung hinzufügen</string>
+    <string name="alarm_empty">Noch keine Verbindungen beobachtet</string>
+    <string name="alarm_source">Quelle</string>
+    <string name="alarm_source_nahsh">nah.sh / DELFI-Pool (Schleswig-Holstein)</string>
+    <string name="alarm_source_gtfsde">gtfs.de free (bundesweit)</string>
+    <string name="alarm_stop">Haltestelle</string>
+    <string name="alarm_lat">Breitengrad</string>
+    <string name="alarm_lon">Längengrad</string>
+    <string name="alarm_line">Linie</string>
+    <string name="alarm_direction">Richtung</string>
+    <string name="alarm_time">Abfahrt (HH:MM)</string>
+    <string name="alarm_days">Tage</string>
+    <string name="alarm_confirm_title">Verbindung bestätigen</string>
+    <string name="alarm_confirm">Beobachten</string>
+    <string name="alarm_delete">Löschen</string>
+    <string name="alarm_horizon">Prüfhorizont (Minuten)</string>
+    <string name="alarm_status_on_time">pünktlich</string>
+    <string name="alarm_status_minor">leichte Verspätung / Halt-Änderung</string>
+    <string name="alarm_status_severe">Ausfall / starke Verspätung</string>
+    <string name="alarm_days_short">MTWTFSS</string>
 </resources>
