@@ -95,6 +95,10 @@ class AppDrawerFragment : BaseFragment() {
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
             searchTextView?.gravity = prefs.appLabelAlignment
+        binding.search.setOnClickListener {
+            searchTextView?.requestFocus()
+            binding.search.showKeyboard()
+        }
         } catch (e: Exception) {
             e.printStackTrace()
         }
