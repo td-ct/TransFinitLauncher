@@ -269,26 +269,25 @@ private fun Fragment.showAddDepartureDialog() {
                 val dayRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                 addView(dayRow)
                 val dayViews = mutableMapOf<Int, OutlinedTextView>()
-                lateinit var timeLabel: OutlinedTextView
+                var timeLabel: OutlinedTextView? = null
                 fun refreshTimeRow() {
-                    if (!::timeLabel.isInitialized) return
                     val times = timesForSelectedDay()
                     if (dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
                         val now = Calendar.getInstance()
                         val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
                         dayTimes[currentDay] = times.firstOrNull { (parseHhMmSafe(it) ?: 0) >= nowMin } ?: times.last()
                     }
-                    timeLabel.text = dayTimes[currentDay].orEmpty()
+                    timeLabel?.text = dayTimes[currentDay].orEmpty()
+                }
+                fun refreshDayView(view: OutlinedTextView, day: Int) {
+                    val active = selectedDays.contains(day)
+                    view.alpha = if (active) 1f else 0.4f
+                    view.text = (if (active) "✓" else "") + dayLabel(day)
                 }
                 DAY_ORDER.forEach { day ->
                     dayRow.addView(OutlinedTextView(context).apply {
                         dayViews[day] = this
-                        fun refresh() {
-                            val active = selectedDays.contains(day)
-                            alpha = if (active) 1f else 0.4f
-                            text = (if (active) "✓" else "") + dayLabel(day)
-                        }
-                        refresh()
+                        refreshDayView(this, day)
                         setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 4.dpToPx())
                         setOnClickListener {
                             currentDay = day
@@ -304,7 +303,7 @@ private fun Fragment.showAddDepartureDialog() {
                                         ?: times.lastOrNull().orEmpty()
                                 }
                             }
-                            dayViews.forEach { (_, v) -> v.refresh() }
+                            dayViews.forEach { (d, v) -> refreshDayView(v, d) }
                             refreshTimeRow()
                         }
                     })
@@ -326,7 +325,7 @@ private fun Fragment.showAddDepartureDialog() {
                 timeLabel = OutlinedTextView(context).apply {
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                 }
-                timeRowLayout.addView(timeLabel)
+                timeRowLayout.addView(timeLabel!!)
                 timeRowLayout.addView(OutlinedTextView(context).apply {
                     text = "▶"
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
