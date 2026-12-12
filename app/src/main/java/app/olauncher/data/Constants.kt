@@ -57,7 +57,7 @@ object Constants {
     const val WALL_TYPE_LIGHT = "light"
     const val WALL_TYPE_DARK = "dark"
 
-    const val WALLPAPER_SOURCE_DEFAULT = "default"
+    const val WALLPAPER_SOURCE_LEGACY_OLAUNCHER = "default"
     const val WALLPAPER_SOURCE_OPENVERSE = "openverse"
     const val WALLPAPER_SOURCE_MET = "met"
 
@@ -115,9 +115,6 @@ object Constants {
     const val URL_TWITTER_TANUJ = "https://x.com/tanujnotes"
     const val URL_TANUJ_SITE = "https://tanujnotes.github.io"
     const val URL_TANUJ_COFFEE = "https://buymeacoffee.com/tanujnote"
-    const val URL_WALLPAPERS = "https://gist.githubusercontent.com/tanujnotes/85e2d0343ace71e76615ac346fbff82b/raw"
-    const val URL_DEFAULT_DARK_WALLPAPER = "https://images.unsplash.com/photo-1512551980832-13df02babc9e"
-    const val URL_DEFAULT_LIGHT_WALLPAPER = "https://images.unsplash.com/photo-1515549832467-8783363e19b6"
     const val URL_OPENVERSE_IMAGES = "https://api.openverse.org/v1/images/"
     const val URL_MET_SEARCH = "https://collectionapi.metmuseum.org/public/collection/v1/search"
     const val URL_MET_OBJECT = "https://collectionapi.metmuseum.org/public/collection/v1/objects/"

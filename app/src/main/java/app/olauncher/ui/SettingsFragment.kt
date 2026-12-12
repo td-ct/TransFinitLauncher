@@ -353,7 +353,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun showWallpaperSourceMenu(anchor: View) {
         val sources = listOf(
-            Constants.WALLPAPER_SOURCE_DEFAULT,
             Constants.WALLPAPER_SOURCE_OPENVERSE,
             Constants.WALLPAPER_SOURCE_MET,
         )
@@ -556,12 +555,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun toggleDailyWallpaperUpdate() {
-        if (prefs.dailyWallpaper.not() && prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_DEFAULT &&
-            prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES && viewModel.isOlauncherDefault.value == false
-        ) {
-            requireContext().showToast(R.string.set_as_default_launcher_first)
-            return
-        }
         prefs.dailyWallpaper = !prefs.dailyWallpaper
         populateWallpaperText()
         if (prefs.dailyWallpaper) {
@@ -572,12 +565,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun showWallpaperToasts() {
-        if (isOlauncherDefault(requireContext()) ||
-            prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
-        )
-            requireContext().showToast(getString(R.string.your_wallpaper_will_update_shortly))
-        else
-            requireContext().showToast(getString(R.string.olauncher_is_not_default_launcher), Toast.LENGTH_LONG)
+        requireContext().showToast(getString(R.string.your_wallpaper_will_update_shortly))
     }
 
     private fun updateHomeAppsNum(num: Int) {
@@ -819,7 +807,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         if (prefs.dailyWallpaper) binding.dailyWallpaper.text = getString(R.string.on)
         else binding.dailyWallpaper.text = getString(R.string.off)
 
-        val publicDomainSource = prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
         binding.wallpaperSource.text = getString(PublicDomainWallpaper.sourceLabel(prefs.wallpaperSource))
         binding.wallpaperCategory.text = getString(
             PublicDomainWallpaper.categoryFor(prefs.wallpaperSource, prefs.wallpaperCategory).label
@@ -829,11 +816,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
         binding.wallpaperFrame.text = getString(wallpaperFrame(prefs.wallpaperFrame).label)
 
-        val optionsVisibility = if (publicDomainSource) View.VISIBLE else View.GONE
-        binding.wallpaperCategoryLayout.visibility = optionsVisibility
-        binding.wallpaperKeywordLayout.visibility = optionsVisibility
-        binding.wallpaperIntervalLayout.visibility = optionsVisibility
-        binding.wallpaperFrameLayout.visibility = optionsVisibility
+        binding.wallpaperCategoryLayout.visibility = View.VISIBLE
+        binding.wallpaperKeywordLayout.visibility = View.VISIBLE
+        binding.wallpaperIntervalLayout.visibility = View.VISIBLE
+        binding.wallpaperFrameLayout.visibility = View.VISIBLE
     }
 
     private fun intervalLabel(minutes: Int): String =
@@ -873,8 +859,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun updateWallpaperWorker() {
         if (prefs.dailyWallpaper) viewModel.setWallpaperWorker()
-        val publicDomainSource = prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
-        if (prefs.dailyWallpaper || publicDomainSource) viewModel.rotateWallpaperNow()
+        viewModel.rotateWallpaperNow()
     }
 
     private fun updateHomeBottomAlignment() {

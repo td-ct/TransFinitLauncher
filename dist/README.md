@@ -4,15 +4,15 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 
 | File | Package | Signing | Use |
 | --- | --- | --- | --- |
-| `TransFinitLauncher-6.12.1-debug.apk` | `de.pixcaelium.transfinitlauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
-| `TransFinitLauncher-6.12.1-release.aab` | `de.pixcaelium.transfinitlauncher` | unsigned | Play upload, needs your own upload key |
+| `TransFinitLauncher-6.12.2-debug.apk` | `de.pixcaelium.transfinitlauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
+| `TransFinitLauncher-6.12.2-release.aab` | `de.pixcaelium.transfinitlauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-4f69432053d5d34f2d2f89704c8f7b567de313df3e8baffe441aaa372cc7b1df  TransFinitLauncher-6.12.1-debug.apk
-d9bb65f2b952667905958fa2c82b9c54269b7f6d2a27ca12e35774c7c595ce3a  TransFinitLauncher-6.12.1-release.aab
+340f341bd3f485db5fe6a2a73aed3a58e167ae5f34a520c32c013d079f9b0e58  TransFinitLauncher-6.12.2-debug.apk
+97f1529858c816285c7adbe2234cf643a22204f6516b7f8e9f718e42696f1ebc  TransFinitLauncher-6.12.2-release.aab
 ```
 
-Both have versionName `v6.12.1` and versionCode `136`; the application id is
+Both have versionName `v6.12.2` and versionCode `137`; the application id is
 `de.pixcaelium.transfinitlauncher` (debug builds add `.debug`).
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
@@ -37,6 +37,10 @@ promoted apps and adds the Pixcaelium boxes with privacy policy, imprint and dat
 (no new permission) and a free colour picker for text and outline; `v6.11.20` adds the license
 box between the two legal boxes, linking the GPL text and the readme of the upstream repository;
 `v6.11.21` lets the picker rename the displayed name of an app tile, not only of a group.
+`v6.12.2` drops the wallpaper list of the original app, so wallpapers only come from Openverse and
+The Met and an existing "default" choice migrates to Openverse, keeps the name Olauncher visible
+only in the credits, translates that rename into all 31 locale files, adds a credit line about the
+clean original to the settings and gives the network user agent the fork name.
 `v6.12.1` gives the app its own icon set - a white monogram on black, in every mipmap bucket plus the
 adaptive layers - replaces the Play Store icon and the feature graphic, drops the screenshots of
 the original app and points the ancestry block at the real links of the original developer
@@ -72,7 +76,7 @@ Without that file the release build stays unsigned, and the AAB has to be signed
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
-  dist/TransFinitLauncher-6.12.1-release.aab upload
+  dist/TransFinitLauncher-6.12.2-release.aab upload
 ```
 
 Rebuild locally:

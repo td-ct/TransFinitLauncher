@@ -2,11 +2,45 @@
 
 **TransFinitLauncher by Pixcaelium** - a minimal, ad-free Android launcher.
 
-It builds on [Olauncher](https://github.com/tanujnotes/Olauncher) by
-[tanujnotes](https://x.com/tanujnotes) ([website](https://tanujnotes.github.io)) and is
-released under the same license, the GNU General Public License v3. Everything that was added on top of
-the original is listed in the changelog sections below; the ancestry, the license text and the complete
-source stay part of this repository.
+It builds on [Olauncher](https://github.com/tanujnotes/Olauncher) by Tanuj M, and is released under the
+same license, the GNU General Public License v3.
+
+## Credits
+
+**Olauncher** - the original, and the reason this app exists at all.
+
+| | |
+| --- | --- |
+| Author | Tanuj M - [`@tanujnotes`](https://x.com/tanujnotes) |
+| Original project | <https://github.com/tanujnotes/Olauncher> |
+| GitHub profile | <https://github.com/tanujnotes> |
+| Website | <https://tanujnotes.github.io> |
+| Support the author | <https://buymeacoffee.com/tanujnote> |
+| Play Store | <https://play.google.com/store/apps/dev?id=7198807840081074933> |
+
+The appeal of the original is its **clean approach**: no icons, no widgets, no advertising, eight slots,
+your apps as text on a wallpaper, and nothing else in the way. That foundation is untouched here - this
+fork only extends a few things on top of it, and none of the credit for the design, the code base or the
+idea belongs to me.
+
+**What this fork adds on top of that clean base:**
+
+- **Grouping with nesting of arbitrary depth.** Any slot or tile can become a group, groups can contain
+  groups without a depth limit, and tiles can be moved or swapped between all levels - including back to
+  the first one - while the eight entries per level limit stays.
+- **Images from public domain repositories.** Wallpapers come from Openverse and The Metropolitan Museum
+  of Art, with a category and an optional keyword, each image with its title, the artist, the license, a
+  link to the original page and an interval down to five minutes. The wallpaper list of the original app
+  is no longer used.
+- **Stylistic adjustments.** Any text colour plus a white, black or green **outer outline** so labels stay
+  legible on bright and dark wallpaper without a background box, a selectable frame colour for fitted
+  wallpapers, the menus and dialogs following that colour on a translucent panel, a continuous precision
+  scroll bar for the app list, a settings and home screen backup, and a ranked, fully local app search.
+
+Everything else - the minimal home screen, the app list, the gestures, the wallpaper rotation, the hidden
+apps, the app rename, the fonts and the overall restraint - comes from Olauncher.
+
+The ancestry, the license text and the complete source stay part of this repository.
 
 ## Permissions and what they are used for
 
@@ -31,8 +65,6 @@ The only outbound traffic is the wallpaper feature:
 
 | Host | Purpose |
 | --- | --- |
-| `gist.githubusercontent.com` | Curated daily wallpaper list (original Olauncher gist) |
-| `images.unsplash.com` | Fallback wallpapers |
 | `api.openverse.org` | Public domain image search |
 | `collectionapi.metmuseum.org` | Met Museum public domain image search |
 
@@ -197,8 +229,8 @@ TransFinitLauncher is a modified version of Olauncher and stays under the GNU Ge
 version 3. The full license text is in [LICENSE](LICENSE) and is not altered in any way.
 
 - **Original work:** Olauncher, Copyright (C) Tanuj M (tanujnotes),
-  <https://github.com/tanujnotes/Olauncher>, GPLv3. Details and contact links are also shown in the
-  settings of the app.
+  <https://github.com/tanujnotes/Olauncher>, GPLv3. The full list of his profiles is in the credits
+  above and in the settings of the app.
 - **This fork:** TransFinitLauncher by Pixcaelium, Copyright (C) 2026 Pixcaelium, GPLv3.
 - **What changed:** recursive home groups, the precision scroll bar, the wallpaper info with sources
   other than the original list, the text colour and outline, the settings backup, the reworked tile

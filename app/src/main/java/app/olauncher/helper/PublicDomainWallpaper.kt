@@ -28,7 +28,7 @@ object PublicDomainWallpaper {
     private const val MAX_CANDIDATES = 6
     private const val MAX_OPENVERSE_PAGE = 100
     private const val RECENT_IMAGE_LIMIT = 40
-    private const val USER_AGENT = "Olauncher (https://github.com/tanujnotes/Olauncher)"
+    private const val USER_AGENT = "TransFinitLauncher (https://github.com/td-ct/TransFinitLauncher)"
     private const val OPENVERSE_PROVIDER = "Openverse"
     private const val MET_PROVIDER = "The Metropolitan Museum of Art"
 
@@ -72,9 +72,8 @@ object PublicDomainWallpaper {
 
     @StringRes
     fun sourceLabel(source: String): Int = when (source) {
-        Constants.WALLPAPER_SOURCE_OPENVERSE -> R.string.wallpaper_source_openverse
         Constants.WALLPAPER_SOURCE_MET -> R.string.wallpaper_source_met
-        else -> R.string.wallpaper_source_default
+        else -> R.string.wallpaper_source_openverse
     }
 
     fun categoriesFor(source: String): List<WallpaperCategory> = when (source) {

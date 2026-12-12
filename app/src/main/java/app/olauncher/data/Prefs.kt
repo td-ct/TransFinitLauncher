@@ -172,7 +172,10 @@ class Prefs(context: Context) {
         set(value) = prefs.edit { putString(DAILY_WALLPAPER_URL, value).apply() }
 
     var wallpaperSource: String
-        get() = prefs.getString(WALLPAPER_SOURCE, Constants.WALLPAPER_SOURCE_DEFAULT).toString()
+        get() = prefs.getString(WALLPAPER_SOURCE, Constants.WALLPAPER_SOURCE_OPENVERSE)
+            .toString()
+            .takeIf { it != Constants.WALLPAPER_SOURCE_LEGACY_OLAUNCHER }
+            ?: Constants.WALLPAPER_SOURCE_OPENVERSE
         set(value) = prefs.edit { putString(WALLPAPER_SOURCE, value).apply() }
 
     var wallpaperCategory: String

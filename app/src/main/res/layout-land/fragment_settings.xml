@@ -311,7 +311,7 @@
                         android:layout_marginEnd="4dp"
                         android:lines="1"
                         android:padding="8dp"
-                        android:text="@string/wallpaper_source_default" />
+                        android:text="@string/wallpaper_source_openverse" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -846,6 +846,15 @@
                     android:gravity="center_horizontal"
                     android:padding="8dp"
                     android:text="@string/legal_origin" />
+
+                <app.olauncher.ui.widget.OutlinedTextView
+                    style="@style/TextSmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingBottom="4dp"
+                    android:text="@string/legal_origin_note" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

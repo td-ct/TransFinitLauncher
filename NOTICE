@@ -8,9 +8,22 @@ Original work
 -------------
 Olauncher
 Copyright (C) Tanuj M (tanujnotes), first published 2020
-https://github.com/tanujnotes/Olauncher
 License: GNU GPLv3
-Contact of the original author: https://x.com/tanujnotes
+
+Project:          https://github.com/tanujnotes/Olauncher
+GitHub profile:   https://github.com/tanujnotes
+X / Twitter:      https://x.com/tanujnotes
+Website:          https://tanujnotes.github.io
+Support:          https://buymeacoffee.com/tanujnote
+Play Store:       https://play.google.com/store/apps/dev?id=7198807840081074933
+
+The appeal of the original is its clean approach: no icons, no widgets, no ads,
+eight slots and the apps as text on a wallpaper. That foundation is unchanged
+here. This fork only extends a few things on top of it - grouping with nesting of
+arbitrary depth, images from public domain repositories, and stylistic
+adjustments such as the text colour and the outer outline - and none of the
+credit for the design, the code base or the idea belongs to the author of this
+fork.
 
 This fork
 ---------

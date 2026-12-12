@@ -251,12 +251,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner, Observer {
             if (it != true) {
-                if (prefs.dailyWallpaper && prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES &&
-                    prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_DEFAULT
-                ) {
-                    prefs.dailyWallpaper = false
-                    viewModel.cancelWallpaperWorker()
-                }
                 prefs.homeBottomAlignment = false
                 setHomeAlignment()
             }
@@ -490,20 +484,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun requestWallpaperInfoIfMissing() {
         if (wallpaperInfoRequested) return
-        if (prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_DEFAULT) return
         if (prefs.getWallpaperInfo() != null) return
         wallpaperInfoRequested = true
         viewModel.rotateWallpaperNow()
     }
 
     private fun populateWallpaperInfo() {
-        val publicDomainSource = prefs.wallpaperSource != Constants.WALLPAPER_SOURCE_DEFAULT
-        val showInfo = prefs.getWallpaperInfo() != null || publicDomainSource
-        binding.wallpaperInfo.isVisible = showInfo
-        if (showInfo)
-            binding.dateTimeLayout.isVisible = true
-        else
-            binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
+        binding.wallpaperInfo.isVisible = true
+        binding.dateTimeLayout.isVisible = true
     }
 
     private fun showWallpaperInfoDialog() {
