@@ -40,61 +40,71 @@ object DepartureAlarmClient {
         }
     }
 
-    /** Online stop search (EFA stopfinder, one request per query, nothing cached). */
+    private fun postForm(url: String, body: String): JSONObject? {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 15000
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        }
+        return try {
+            connection.outputStream.bufferedWriter().use { it.write(body) }
+            if (connection.responseCode != 200) return null
+            JSONObject(connection.inputStream.bufferedReader().readText())
+        } catch (e: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /**
+     * Online stop search: one request per query against the KVG geoservice stop list
+     * (regional bbox), filtered client-side; nothing is cached.
+     */
     fun searchStopsOnline(query: String): List<StopInfo> {
-        val needle = query.trim()
+        val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
-        val json = getJson(Constants.ALARM_STOPFINDER_URL + java.net.URLEncoder.encode(needle, "UTF-8"))
-            ?: return emptyList()
-        val locations = json.optJSONArray("locations") ?: return emptyList()
-        return (0 until locations.length()).mapNotNull { index ->
-            val loc = locations.optJSONObject(index) ?: return@mapNotNull null
-            val id = loc.optString("id")
-            if (loc.optString("type").equals("stop", ignoreCase = true).not() && id.isBlank()) return@mapNotNull null
+        val json = getJson(Constants.ALARM_STOPS_URL) ?: return emptyList()
+        val stops = json.optJSONArray("stops") ?: return emptyList()
+        return (0 until stops.length()).mapNotNull { index ->
+            val stop = stops.optJSONObject(index) ?: return@mapNotNull null
+            val name = stop.optString("name")
+            if (name.isBlank() || !name.lowercase().contains(needle)) return@mapNotNull null
             StopInfo(
-                id = loc.optString("id"),
-                name = loc.optString("name"),
-                lat = loc.optDouble("lat", Double.NaN),
-                lon = loc.optDouble("lon", Double.NaN),
+                id = stop.optString("shortName"),
+                name = name,
+                lat = stop.optDouble("latitude") / 3600000.0,
+                lon = stop.optDouble("longitude") / 3600000.0,
             )
-        }.filter { it.name.isNotBlank() }.take(30)
+        }.sortedBy { it.name.lowercase() }.take(30)
     }
 
     data class Passage(val line: String, val direction: String, val time: String)
 
     /**
-     * Online departures of a stop for a date (today when null), parsed tolerantly from
-     * the EFA rapidJSON stopPassages response.
+     * Online departures of a stop (POST stop=<shortName>, optionally with date=DD.MM.YYYY),
+     * parsed from the `actual` array: patternText = line, direction, plannedTime.
      */
-    fun fetchPassages(stopId: String, date: String?): List<Passage> {
-        if (stopId.isBlank()) return emptyList()
-        var url = "${Constants.ALARM_PASSAGES_URL}?id=$stopId&max=500&mode=passage&outputFormat=rapidJSON"
-        if (date != null) url += "&date=$date"
-        val json = getJson(url) ?: return emptyList()
-        val passages = findPassages(json) ?: return emptyList()
-        return (0 until passages.length()).mapNotNull { index ->
-            val p = passages.optJSONObject(index) ?: return@mapNotNull null
-            val line = p.optJSONObject("line")?.optString("name")
-                ?: p.optString("line").ifBlank { p.optString("route") }
-            val direction = p.optString("direction").ifBlank { p.optJSONObject("destination")?.optString("name").orEmpty() }
-            val time = p.optString("plannedTime").ifBlank {
-                p.optString("time").ifBlank { p.optJSONObject("planned")?.optString("time").orEmpty() }
-            }
+    fun fetchPassages(stop: String, date: String?): List<Passage> {
+        if (stop.isBlank()) return emptyList()
+        var body = "stop=" + java.net.URLEncoder.encode(stop, "UTF-8")
+        if (date != null) body += "&date=" + java.net.URLEncoder.encode(date, "UTF-8")
+        val json = postForm(Constants.ALARM_PASSAGES_URL, body) ?: return emptyList()
+        val actual = json.optJSONArray("actual") ?: return emptyList()
+        return (0 until actual.length()).mapNotNull { index ->
+            val d = actual.optJSONObject(index) ?: return@mapNotNull null
+            val line = d.optString("patternText")
+            val direction = d.optString("direction")
+            val time = normalizeHhMm(d.optString("plannedTime"))
             if (line.isBlank() || time.isBlank()) null else Passage(line, direction, time)
         }.distinct()
     }
 
-    private fun findPassages(json: JSONObject): JSONArray? {
-        val direct = json.optJSONObject("stopPassages")?.optJSONArray("passages")
-            ?: json.optJSONObject("stopPassages")?.optJSONArray("departures")
-            ?: json.optJSONArray("passages")
-            ?: json.optJSONArray("departures")
-        if (direct != null) return direct
-        for (key in json.keys()) {
-            val nested = json.optJSONObject(key)?.let { findPassages(it) }
-            if (nested != null) return nested
-        }
-        return null
+    private fun normalizeHhMm(value: String): String {
+        val match = Regex("(\\d{1,2}:\\d{2})").find(value) ?: return ""
+        return match.groupValues[1].padStart(5, '0')
     }
 
     /** Live departure board of a stop; the timetable behind every picker list. */

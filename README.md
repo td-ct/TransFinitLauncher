@@ -67,6 +67,8 @@ The only outbound traffic is the wallpaper feature:
 | --- | --- |
 | `api.openverse.org` | Public domain image search |
 | `collectionapi.metmuseum.org` | Met Museum public domain image search |
+| `kvg-internetservice-proxy.p.networkteam.com` | Departure alarm: stop search and departure queries (only while an alarm is active) |
+| `pixcaelium.timo-damm.de` | Departure alarm: realtime board proxy (nah.sh DELFI-Pool / gtfs.de) |
 
 Requests are plain `GET`s for images/JSON with a static `User-Agent`. No account, device or usage
 data is sent, and no analytics, crash reporting or ad SDK is bundled.

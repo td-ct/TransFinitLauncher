@@ -126,8 +126,8 @@ object Constants {
     const val ALARM_URL_NAHSH = "$ALARM_PROXY_BASE/delfiproxy.php"
     const val ALARM_URL_GTFSDE = "$ALARM_PROXY_BASE/gtfsproxy.php"
     const val ALARM_KVG_BASE = "https://kvg-internetservice-proxy.p.networkteam.com/internetservice"
-    const val ALARM_STOPFINDER_URL = "$ALARM_KVG_BASE/XML_STOPFINDER_REQUEST" +
-        "?SpEncId=0&language=de&outputFormat=rapidJSON&coordOutputFormat=EPSG:4326&type_sf=any&name_sf="
+    const val ALARM_STOPS_URL = "$ALARM_KVG_BASE/geoserviceDispatcher/services/stopinfo/stops" +
+        "?top=197640000&bottom=194040000&left=33840000&right=39240000"
     const val ALARM_PASSAGES_URL = "$ALARM_KVG_BASE/services/passageInfo/stopPassages/stop"
     const val ALARM_DEFAULT_HORIZON_MINUTES = 60
     const val ALARM_ON_TIME_SECONDS = 60
