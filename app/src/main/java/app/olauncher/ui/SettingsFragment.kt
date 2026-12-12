@@ -11,11 +11,13 @@ import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.text.InputType
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -157,6 +159,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.wallpaperCategoryLayout -> showWallpaperCategoryMenu(view)
             R.id.wallpaperKeywordLayout -> showWallpaperKeywordDialog()
             R.id.wallpaperIntervalLayout -> showWallpaperIntervalMenu(view)
+            R.id.alarmHorizonLayout -> showAlarmHorizonDialog()
             R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
             R.id.textColorLayout -> showTextColorMenu(view)
             R.id.textOutlineLayout -> showTextOutlineMenu(view)
@@ -251,6 +254,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperCategoryLayout.setOnClickListener(this)
         binding.wallpaperKeywordLayout.setOnClickListener(this)
         binding.wallpaperIntervalLayout.setOnClickListener(this)
+        binding.alarmHorizonLayout.setOnClickListener(this)
         binding.wallpaperFrameLayout.setOnClickListener(this)
         binding.textColorLayout.setOnClickListener(this)
         binding.textOutlineLayout.setOnClickListener(this)
@@ -812,12 +816,40 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeyword.text =
             prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
         binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
+        binding.alarmHorizon.text = prefs.alarmHorizonMinutes.toString()
+        binding.alarmHorizonLayout.visibility = View.VISIBLE
         binding.wallpaperFrame.text = getString(wallpaperFrame(prefs.wallpaperFrame).label)
 
         binding.wallpaperCategoryLayout.visibility = View.VISIBLE
         binding.wallpaperKeywordLayout.visibility = View.VISIBLE
         binding.wallpaperIntervalLayout.visibility = View.VISIBLE
         binding.wallpaperFrameLayout.visibility = View.VISIBLE
+    }
+
+    private fun showAlarmHorizonDialog() {
+        var input: EditText? = null
+        val dialog = requireContext().createDialog(
+            title = R.string.alarm_horizon,
+            action = R.string.okay,
+            content = { container ->
+                val view = layoutInflater.inflate(R.layout.dialog_group_name, container, false)
+                input = view.findViewById<EditText>(R.id.groupNameInput).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    setText(prefs.alarmHorizonMinutes.toString())
+                    setSelection(length())
+                }
+                view
+            },
+            onAction = {
+                val minutes = input?.text?.toString()?.toIntOrNull()
+                if (minutes != null) {
+                    prefs.alarmHorizonMinutes = minutes
+                    binding.alarmHorizon.text = prefs.alarmHorizonMinutes.toString()
+                }
+            },
+        )
+        dialog.showRespectingStatusBar()
+        input?.showKeyboard()
     }
 
     private fun intervalLabel(minutes: Int): String =

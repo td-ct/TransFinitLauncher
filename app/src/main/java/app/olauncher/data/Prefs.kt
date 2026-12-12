@@ -27,6 +27,9 @@ class Prefs(context: Context) {
     private val WALLPAPER_INTERVAL_HOURS = "WALLPAPER_INTERVAL_HOURS"
     private val WALLPAPER_INTERVAL_MINUTES = "WALLPAPER_INTERVAL_MINUTES"
     private val WALLPAPER_INFO = "WALLPAPER_INFO"
+    private val DEPARTURE_ALARMS = "DEPARTURE_ALARMS"
+    private val ALARM_HORIZON_MINUTES = "ALARM_HORIZON_MINUTES"
+    private val ALARM_STATUS_CACHE = "ALARM_STATUS_CACHE"
     private val WALLPAPER_FRAME = "WALLPAPER_FRAME"
     private val LAST_WALLPAPER_CHANGE = "LAST_WALLPAPER_CHANGE"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
@@ -235,6 +238,24 @@ class Prefs(context: Context) {
     var homeAppsNum: Int
         get() = prefs.getInt(HOME_APPS_NUM, 4)
         set(value) = prefs.edit { putInt(HOME_APPS_NUM, value).apply() }
+
+    var departureAlarms: String
+        get() = prefs.getString(DEPARTURE_ALARMS, "").toString()
+        set(value) = prefs.edit { putString(DEPARTURE_ALARMS, value).apply() }
+
+    fun getWatchedDepartures(): List<WatchedDeparture> = DepartureAlarmCodec.decode(departureAlarms)
+
+    fun setWatchedDepartures(list: List<WatchedDeparture>) {
+        departureAlarms = DepartureAlarmCodec.encode(list)
+    }
+
+    var alarmHorizonMinutes: Int
+        get() = prefs.getInt(ALARM_HORIZON_MINUTES, Constants.ALARM_DEFAULT_HORIZON_MINUTES)
+        set(value) = prefs.edit { putInt(ALARM_HORIZON_MINUTES, value.coerceAtLeast(5)).apply() }
+
+    var alarmStatusCache: String
+        get() = prefs.getString(ALARM_STATUS_CACHE, "").toString()
+        set(value) = prefs.edit { putString(ALARM_STATUS_CACHE, value).apply() }
 
     var homeGroups: String
         get() = prefs.getString(HOME_GROUPS, "").toString()

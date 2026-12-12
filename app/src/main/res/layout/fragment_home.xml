@@ -43,6 +43,16 @@
                 android:src="@drawable/ic_info"
                 android:visibility="gone" />
 
+            <ImageView
+                android:id="@+id/alarmLamp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginEnd="8dp"
+                android:alpha="0.8"
+                android:contentDescription="@string/alarm_lamp_title"
+                android:src="@drawable/ic_alarm_lamp"
+                android:visibility="gone" />
+
             <app.olauncher.ui.widget.OutlinedTextClock
                 android:id="@+id/clock"
                 style="@style/TextDefault"

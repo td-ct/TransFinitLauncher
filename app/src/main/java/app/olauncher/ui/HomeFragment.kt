@@ -30,9 +30,16 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
+import app.olauncher.data.AlarmStatus
 import app.olauncher.data.Constants
 import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
@@ -50,7 +57,11 @@ import app.olauncher.data.replaceAt
 import app.olauncher.data.updateGroupAt
 import app.olauncher.databinding.FragmentHomeBinding
 import app.olauncher.ui.widget.OutlinedTextView
+import app.olauncher.helper.DepartureAlarmClient
+import app.olauncher.helper.DepartureAlarmWorker
 import app.olauncher.helper.appUsagePermissionGranted
+import app.olauncher.helper.colorForStatus
+import app.olauncher.helper.showDepartureAlarmDialog
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.dpToPx
@@ -71,10 +82,12 @@ import app.olauncher.helper.applyTextStyle
 import app.olauncher.helper.textStyle
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -146,8 +159,35 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.isOlauncherDefault()
         startWallpaperTicker()
         requestWallpaperInfoIfMissing()
+        updateAlarmLamp()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+    }
+
+    private fun updateAlarmLamp() {
+        val lamp = binding.alarmLamp
+        lamp.isVisible = true
+        lamp.setOnClickListener { showDepartureAlarmDialog() }
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        WorkManager.getInstance(requireContext()).enqueueUniquePeriodicWork(
+            "departureAlarmRefresh",
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<DepartureAlarmWorker>(7, TimeUnit.DAYS)
+                .setConstraints(constraints)
+                .build(),
+        )
+        if (prefs.getWatchedDepartures().isEmpty()) {
+            lamp.imageTintList = ColorStateList.valueOf(colorForStatus(AlarmStatus.NONE))
+            return
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val status = DepartureAlarmClient.refreshStatuses(requireContext())
+            withContext(Dispatchers.Main) {
+                lamp.imageTintList = ColorStateList.valueOf(colorForStatus(status))
+            }
+        }
     }
 
     override fun onPause() {

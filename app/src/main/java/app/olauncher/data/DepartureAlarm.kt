@@ -1,0 +1,132 @@
+package app.olauncher.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Calendar
+
+enum class AlarmStatus { NONE, ON_TIME, MINOR, SEVERE }
+
+data class BoardEntry(
+    val line: String,
+    val delaySeconds: Int,
+    val plannedTime: String,
+)
+
+data class WatchedDeparture(
+    val id: String,
+    val source: String,
+    val stopName: String,
+    val lat: Double,
+    val lon: Double,
+    val line: String,
+    val direction: String,
+    val plannedTime: String,
+    val days: Set<Int>,
+) {
+    fun runsOn(calendarDay: Int): Boolean = days.contains(calendarDay)
+}
+
+fun parseHhMm(value: String): Int? {
+    val parts = value.trim().split(":")
+    if (parts.size != 2) return null
+    val hours = parts[0].toIntOrNull() ?: return null
+    val minutes = parts[1].toIntOrNull() ?: return null
+    if (hours !in 0..47 || minutes !in 0..59) return null
+    return hours * 60 + minutes
+}
+
+fun currentMinutesNow(): Int {
+    val calendar = Calendar.getInstance()
+    return calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+}
+
+fun todayCalendarDay(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+
+/**
+ * Status of [watched] against the current [entries] of its departure board.
+ * NONE when the departure is outside the horizon or already gone; SEVERE when
+ * the planned departure is no longer on the board (cancelled) or heavily
+ * delayed, MINOR for a slight delay, ON_TIME otherwise.
+ */
+fun evaluateDeparture(
+    entries: List<BoardEntry>,
+    watched: WatchedDeparture,
+    nowMinutes: Int = currentMinutesNow(),
+    horizonMinutes: Int = Constants.ALARM_DEFAULT_HORIZON_MINUTES,
+): AlarmStatus {
+    val planned = parseHhMm(watched.plannedTime) ?: return AlarmStatus.NONE
+    if (planned - nowMinutes > horizonMinutes || planned < nowMinutes) return AlarmStatus.NONE
+    val match = entries.firstOrNull {
+        it.line.equals(watched.line, ignoreCase = true) && parseHhMm(it.plannedTime) == planned
+    } ?: return AlarmStatus.SEVERE
+    return when {
+        match.delaySeconds <= Constants.ALARM_ON_TIME_SECONDS -> AlarmStatus.ON_TIME
+        match.delaySeconds <= Constants.ALARM_MINOR_DELAY_SECONDS -> AlarmStatus.MINOR
+        else -> AlarmStatus.SEVERE
+    }
+}
+
+fun worstStatus(statuses: Collection<AlarmStatus>): AlarmStatus {
+    var worst = AlarmStatus.NONE
+    for (status in statuses) {
+        if (status.ordinal > worst.ordinal) worst = status
+    }
+    return worst
+}
+
+object DepartureAlarmCodec {
+
+    private const val KEY_ID = "id"
+    private const val KEY_SOURCE = "source"
+    private const val KEY_STOP = "stop"
+    private const val KEY_LAT = "lat"
+    private const val KEY_LON = "lon"
+    private const val KEY_LINE = "line"
+    private const val KEY_DIRECTION = "direction"
+    private const val KEY_TIME = "time"
+    private const val KEY_DAYS = "days"
+
+    fun encode(list: List<WatchedDeparture>): String {
+        val array = JSONArray()
+        list.forEach { watched ->
+            array.put(JSONObject().apply {
+                put(KEY_ID, watched.id)
+                put(KEY_SOURCE, watched.source)
+                put(KEY_STOP, watched.stopName)
+                put(KEY_LAT, watched.lat)
+                put(KEY_LON, watched.lon)
+                put(KEY_LINE, watched.line)
+                put(KEY_DIRECTION, watched.direction)
+                put(KEY_TIME, watched.plannedTime)
+                put(KEY_DAYS, JSONArray(watched.days.sorted()))
+            })
+        }
+        return array.toString()
+    }
+
+    fun decode(raw: String?): List<WatchedDeparture> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val json = array.optJSONObject(index) ?: return@mapNotNull null
+                val days = json.optJSONArray(KEY_DAYS)?.let { daysJson ->
+                    (0 until daysJson.length()).mapNotNull { daysJson.optInt(it) }.toSet()
+                } ?: emptySet()
+                WatchedDeparture(
+                    id = json.optString(KEY_ID),
+                    source = json.optString(KEY_SOURCE),
+                    stopName = json.optString(KEY_STOP),
+                    lat = json.optDouble(KEY_LAT),
+                    lon = json.optDouble(KEY_LON),
+                    line = json.optString(KEY_LINE),
+                    direction = json.optString(KEY_DIRECTION),
+                    plannedTime = json.optString(KEY_TIME),
+                    days = days,
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+}
