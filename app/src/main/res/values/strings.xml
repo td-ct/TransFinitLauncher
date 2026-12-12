@@ -73,6 +73,8 @@
     <string name="text_outline_custom">Custom outline</string>
     <string name="spinoff_footer">Olauncher Spinoff by Pixcaelium</string>
     <string name="legal_original_title">Original Olauncher by tanujnotes</string>
+    <string name="legal_license">License: GNU GPLv3</string>
+    <string name="legal_readme">Original README on GitHub</string>
     <string name="legal_spinoff_title">Olauncher Spinoff by Pixcaelium</string>
     <string name="legal_site">pixcaelium.de</string>
     <string name="legal_privacy">Privacy policy</string>

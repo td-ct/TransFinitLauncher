@@ -4,15 +4,15 @@ Built from this repository with the Android SDK 36 / build-tools 35.0.0 toolchai
 
 | File | Package | Signing | Use |
 | --- | --- | --- | --- |
-| `Olauncher-Spinoff-6.11.19-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
-| `Olauncher-Spinoff-6.11.19-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
+| `Olauncher-Spinoff-6.11.20-debug.apk` | `app.olauncher.debug` | Android Debug key | Install on a device (`adb install`), runs next to the original Olauncher |
+| `Olauncher-Spinoff-6.11.20-release.aab` | `app.olauncher` | unsigned | Play upload, needs your own upload key |
 
 ```text
-32ade5b3ead7673afb8cf9b6e827609d35c0068f3d15444efa956427cd471754  Olauncher-Spinoff-6.11.19-debug.apk
-1bd9b62a9c988ae84b26d5f2584730ac7c8532188fbd4afbdb36de5b4e76b7e4  Olauncher-Spinoff-6.11.19-release.aab
+5a7cb8323b4d6dddccaa496037ca201af85d0fbaa234aa480532fa65c785954e  Olauncher-Spinoff-6.11.20-debug.apk
+3c3c8216201861337fa278bb1176284985ea2463718ee1d0187506891254d93b  Olauncher-Spinoff-6.11.20-release.aab
 ```
 
-Both have versionName `v6.11.19` and versionCode `131`.
+Both have versionName `v6.11.20` and versionCode `132`.
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
 apps that declare `ACCESSIBILITY`. `v6.11.7` added the recursive home groups and the app drawer
@@ -33,7 +33,8 @@ picks wallpaper images from a random Openverse page instead of always the first 
 `v6.11.18` aligns the group picker with the first level, adds moving tiles between levels, drops the
 promoted apps and adds the Pixcaelium boxes with privacy policy, imprint and data safety;
 `v6.11.19` adds a JSON backup of all settings and home groups through the system file picker
-(no new permission) and a free colour picker for text and outline.
+(no new permission) and a free colour picker for text and outline; `v6.11.20` adds the license
+box between the two legal boxes, linking the GPL text and the readme of the upstream repository.
 
 ## Signing your own APK
 
@@ -55,7 +56,7 @@ Without that file the release build stays unsigned, and the AAB has to be signed
 
 ```bash
 jarsigner -keystore upload-keystore.jks \
-  dist/Olauncher-Spinoff-6.11.19-release.aab upload
+  dist/Olauncher-Spinoff-6.11.20-release.aab upload
 ```
 
 Rebuild locally:

@@ -18,3 +18,5 @@
 google-services.json
 keystore.properties
 *.keystore
+.kotlin/
+app/.kotlin/

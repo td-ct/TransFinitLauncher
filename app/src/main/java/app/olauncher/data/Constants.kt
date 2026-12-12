@@ -106,6 +106,8 @@ object Constants {
     const val URL_OLAUNCHER_PRIVACY = "https://tanujnotes.notion.site/Olauncher-Privacy-Policy-dd6ac5101ddd4b3da9d27057889d44ab"
     const val URL_OLAUNCHER_GITHUB = "https://www.github.com/tanujnotes/Olauncher"
     const val URL_PIXCAELIUM = "https://pixcaelium.de"
+    const val URL_GPL3 = "https://www.gnu.org/licenses/gpl-3.0.html"
+    const val URL_OLAUNCHER_README = "https://github.com/tanujnotes/Olauncher#readme"
     const val URL_PIXCAELIUM_PRIVACY = "https://datenschutz.pixcaelium.de"
     const val URL_PIXCAELIUM_IMPRINT = "https://impressum.pixcaelium.de"
     const val URL_PLAY_DATA_SAFETY =

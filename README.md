@@ -143,7 +143,9 @@ The settings footer no longer rotates through apps of the original author. It re
 `Olauncher Spinoff by Pixcaelium` and opens pixcaelium.de. The link block above it now has two boxes:
 `Original Olauncher by tanujnotes` keeps the original links (privacy, share, rate, GitHub, X), and
 `Olauncher Spinoff by Pixcaelium` links to pixcaelium.de, its privacy policy, the legal notice
-(Impressum) and the Google Play data safety statement. The data safety text states that nothing
+(Impressum) and the Google Play data safety statement. Between the two boxes a third one names the
+license - `License: GNU GPLv3` opens the GPL text, `Original README on GitHub` opens the readme of the
+upstream repository. The data safety text states that nothing
 leaves the device except wallpaper requests and the search the user types.
 
 ## Installing without a Play Protect block
