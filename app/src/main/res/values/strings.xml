@@ -318,6 +318,7 @@
     <string name="routing_log">Routing log</string>
     <string name="routing_log_share">Share routing log</string>
     <string name="alarm_section">Alarm</string>
+    <string name="alarm_need_line_direction">First choose line and direction</string>
     <string name="alarm_horizon">Check horizon (minutes)</string>
     <string name="alarm_status_on_time">on time</string>
     <string name="alarm_status_minor">slight delay / stop change</string>

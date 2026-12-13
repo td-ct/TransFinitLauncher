@@ -190,6 +190,7 @@
     <string name="routing_log">Routing-Log</string>
     <string name="routing_log_share">Routing-Log teilen</string>
     <string name="alarm_section">Alarm</string>
+    <string name="alarm_need_line_direction">Zuerst Linie und Richtung wählen</string>
     <string name="alarm_horizon">Prüfhorizont (Minuten)</string>
     <string name="alarm_status_on_time">pünktlich</string>
     <string name="alarm_status_minor">leichte Verspätung / Halt-Änderung</string>

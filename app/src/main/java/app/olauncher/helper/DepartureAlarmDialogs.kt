@@ -481,7 +481,10 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                     timeLabel?.text = dayTimes[currentDay].orEmpty()
                     val sel = dayTimes[currentDay].orEmpty()
-                    val plat = if (sel.isEmpty()) null else dayPassageCache[dayParam(currentDay)]?.firstOrNull {
+                    val stationPlatforms = maxOf(stop?.platformNrs?.size ?: 0, stop?.pointNrs?.size ?: 0)
+                    val isTrainLine = Regex("(?i)^(ICE|IC|EC|RE|RB|IR|S|U)M?\\d*$").matches(line.trim())
+                    val showLabel = stationPlatforms > 4 || isTrainLine
+                    val plat = if (sel.isEmpty() || !showLabel) null else dayPassageCache[dayParam(currentDay)]?.firstOrNull {
                         normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == sel
                     }?.platform?.takeIf { it.isNotBlank() }
                     platformLabel?.text = plat?.let { "Steig $it" }.orEmpty()
@@ -575,6 +578,10 @@ private fun Fragment.showAddDepartureDialog() {
                         refreshDayView(this, day)
                         setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 4.dpToPx())
                         setOnClickListener {
+                            if (line.isBlank() || direction.isBlank()) {
+                                requireContext().showToast(R.string.alarm_need_line_direction)
+                                return@setOnClickListener
+                            }
                             val reference = lastPickedTime
                                 ?: dayTimes[currentDay]
                                 ?: dayTimes.values.firstOrNull()
