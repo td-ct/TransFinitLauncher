@@ -173,7 +173,17 @@ private fun Fragment.showAddDepartureDialog() {
         GlobalScope.launch(Dispatchers.IO) {
             val key = day ?: dayParam(currentDay)
             if (!dayPassageCache.containsKey(key)) {
-                dayPassageCache[key] = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
+                val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
+                if (result.isNotEmpty()) {
+                    dayPassageCache[key] = result
+                } else {
+                    val error = DepartureAlarmClient.lastBoardError
+                    launch(Dispatchers.Main) {
+                        lineRow.setText(R.string.alarm_empty)
+                        directionRow.setText(R.string.alarm_empty)
+                        if (error != null) requireContext().showToast(getString(R.string.alarm_load_failed, error))
+                    }
+                }
             }
             passages = dayPassageCache[key].orEmpty()
             launch(Dispatchers.Main) { refreshLineRows(); refreshProgress() }
@@ -199,7 +209,7 @@ private fun Fragment.showAddDepartureDialog() {
         }
         GlobalScope.launch(Dispatchers.IO) {
             val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key)
-            dayPassageCache[key] = result
+            if (result.isNotEmpty()) dayPassageCache[key] = result
             val error = DepartureAlarmClient.lastBoardError
             launch(Dispatchers.Main) {
                 if (result.isEmpty() && error != null)
@@ -218,6 +228,34 @@ private fun Fragment.showAddDepartureDialog() {
         anchor.showPopupMenu(
             configure = { menu -> items.forEachIndexed { index, label -> menu.add(0, index, index, label) } },
         ) { item -> onPick(item.itemId); true }
+    }
+
+    fun showListDialog(title: Int, items: List<String>, onPick: (Int) -> Unit) {
+        if (items.isEmpty()) {
+            requireContext().showToast(R.string.alarm_empty)
+            return
+        }
+        var listDialog: OlDialog? = null
+        listDialog = requireContext().createDialog(
+            title = title,
+            action = R.string.close,
+            content = { container ->
+                LinearLayout(container.context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    items.forEachIndexed { index, label ->
+                        addView(OutlinedTextView(context).apply {
+                            text = label
+                            setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                            setOnClickListener {
+                                onPick(index)
+                                listDialog?.dismiss()
+                            }
+                        })
+                    }
+                }
+            },
+        )
+        listDialog.showRespectingStatusBar()
     }
 
 
@@ -320,7 +358,7 @@ private fun Fragment.showAddDepartureDialog() {
                 lineRow = pickerRow(R.string.alarm_line).apply {
                     setOnClickListener { anchor ->
                         val lines = passages.map { it.line }.distinct().sorted()
-                        showPicker(anchor, lines) { index ->
+                        showListDialog(R.string.alarm_line, lines) { index ->
                             line = lines.getOrNull(index).orEmpty()
                             setText(line)
                             direction = ""
@@ -333,7 +371,7 @@ private fun Fragment.showAddDepartureDialog() {
                 directionRow = pickerRow(R.string.alarm_direction).apply {
                     setOnClickListener { anchor ->
                         val dirs = passages.filter { normLine(it.line) == normLine(line) }.map { it.direction }.distinct().sorted()
-                        showPicker(anchor, dirs) { index ->
+                        showListDialog(R.string.alarm_direction, dirs) { index ->
                             direction = dirs.getOrNull(index).orEmpty()
                             setText(direction)
                             dayTimes.clear()
