@@ -57,6 +57,7 @@ v0.5.65: ten more app languages - Bahasa Indonesia, اردو (Urdu), ਪੰਜ�
 v0.5.66: fixed corrupted format placeholders (%1$s/%1$d) in the hi/bn/mr/pa/ta/te translations that crashed the app e.g. on long-press menus in those languages; the "Alarm" settings heading is now its own rounded block (like Anzeige/Gesten) containing the Prüfhorizont and Routing-Log entries.
 v0.5.67: battery indicator left of the wallpaper-info and alarm icons - a wide battery outline showing the current charge as a number (up to 3 digits); green from 40 %, orange from 20 %, red below 20 % and blinking below 10 %; updates via ACTION_BATTERY_CHANGED.
 v0.5.68: popup menus (long-press and settings) are now clamped to the space below the anchor, open upwards when there is more room above, and show a permanent scrollbar when the menu is taller than the available space, so no menu entry is cut off at the screen edge anymore.
+v0.5.69: popup menus now use a solid black background with a border in the chosen text/outline colour; station search in the departure-alarm dialog starts only from 3 letters, filters the already loaded results locally while typing, starts a new server search after 1.5 s without typing or immediately on Enter, and shows the rotating spinner next to the "N stops" header while a search is running.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded

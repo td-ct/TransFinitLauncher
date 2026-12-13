@@ -1,7 +1,9 @@
 package app.olauncher.helper
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import androidx.core.graphics.ColorUtils
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
@@ -52,7 +54,14 @@ fun View.showPopupMenu(
         listPopup.setHeight(minOf(menuHeight, available))
         if (openUp)
             listPopup.setDropDownGravity(Gravity.TOP or Gravity.END)
-        listPopup.setBackgroundDrawable(context.menuPanel(spec))
+        val density = context.resources.displayMetrics.density
+        val textColor = context.menuTextColor(spec)
+        listPopup.setBackgroundDrawable(GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 12 * density
+            setColor(0xF2000000.toInt())
+            setStroke(density.toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(textColor, 0xCC))
+        })
         if (menuHeight > available) listPopup.showPermanentScrollBar()
     }
     popup.show()

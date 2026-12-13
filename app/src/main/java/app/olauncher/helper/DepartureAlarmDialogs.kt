@@ -5,6 +5,8 @@ import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -151,6 +153,10 @@ private fun Fragment.showAddDepartureDialog() {
     val loadedDays = mutableSetOf<String>()
     val dayRetries = mutableMapOf<String, Int>()
     var onDayLoaded: (() -> Unit)? = null
+    var serverQuery = ""
+    var allServerMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
+    val searchHandler = Handler(Looper.getMainLooper())
+    var serverRunnable: Runnable? = null
 
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
@@ -373,78 +379,109 @@ private fun Fragment.showAddDepartureDialog() {
                             if (stopListScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
                     }
                 }
+                fun renderStopList(matches: List<DepartureAlarmClient.StopInfo>) {
+                    stopListContainer.removeAllViews()
+                    matches.forEach { match ->
+                        val selected = stop?.id == match.id && stop?.name == match.name
+                        stopListContainer.addView(OutlinedTextView(context).apply {
+                            text = (if (selected) "\u2713 " else "") + match.name
+                            alpha = if (selected) 1f else 0.7f
+                            setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
+                            setOnClickListener {
+                                stop = match
+                                pickingStop = true
+                                stopSearch.setText(match.name)
+                                renderStopList(allServerMatches)
+                                stopListScroll.visibility = View.GONE
+                                stopListHeader.text = match.name
+                                line = ""
+                                direction = ""
+                                dayTimes.clear()
+                                selectedDays.clear()
+                                refreshDaysHook?.invoke()
+                                dayPassageCache.clear()
+                                loadedDays.clear()
+                                dayRetries.clear()
+                                boardLoading = true
+                                lineSpinner?.visibility = View.VISIBLE
+                                directionSpinner?.visibility = View.VISIBLE
+                                source = defaultSourceFor(match)
+                                sourceRow.setText(sourceLabelRes(source))
+                                refreshLineRows()
+                                loadAllDays()
+                            }
+                        })
+                    }
+                    stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
+                    stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
+                }
+
+                fun currentQuery(): String = stopSearch.text.toString().trim()
+
+                fun filterLocal(query: String) = allServerMatches.filter {
+                    it.name.contains(query, ignoreCase = true)
+                }
+
+                fun launchServerSearch() {
+                    val query = currentQuery()
+                    if (query.length < 3) return
+                    serverQuery = query
+                    searchJob?.cancel()
+                    searchSpinner?.visibility = View.VISIBLE
+                    searchJob = GlobalScope.launch(Dispatchers.IO) {
+                        val local = DepartureAlarmClient.searchStopsLocal(requireContext(), query)
+                        launch(Dispatchers.Main) {
+                            if (!isActive) return@launch
+                            allServerMatches = local
+                            renderStopList(filterLocal(currentQuery()))
+                        }
+                        val matches = DepartureAlarmClient.searchStopsOnline(requireContext(), query)
+                        launch(Dispatchers.Main) {
+                            if (!isActive) return@launch
+                            searchSpinner?.visibility = View.GONE
+                            allServerMatches = matches
+                            renderStopList(filterLocal(currentQuery()))
+                        }
+                    }
+                }
+
                 stopSearch = EditText(context).apply {
                     hint = getString(R.string.alarm_stop)
                     setSingleLine()
                     imeOptions = EditorInfo.IME_ACTION_SEARCH
+                    setOnEditorActionListener { _, actionId, _ ->
+                        if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                            serverRunnable?.let { searchHandler.removeCallbacks(it) }
+                            launchServerSearch()
+                            true
+                        } else false
+                    }
                     addTextChangedListener(object : TextWatcher {
-                        private var lastQuery = ""
                         override fun afterTextChanged(s: Editable?) {
                             if (pickingStop) {
                                 pickingStop = false
-                                lastQuery = s?.toString().orEmpty()
                                 return
                             }
                             val query = s?.toString()?.trim().orEmpty()
-                            if (query == lastQuery) return
-                            lastQuery = query
-                            if (query.isEmpty()) {
+                            serverRunnable?.let { searchHandler.removeCallbacks(it) }
+                            serverRunnable = null
+                            if (query.length < 3) {
+                                searchJob?.cancel()
+                                allServerMatches = emptyList()
+                                serverQuery = ""
                                 searchSpinner?.visibility = View.GONE
                                 stopListContainer.removeAllViews()
                                 stopListScroll.visibility = View.GONE
                                 stopListHeader.text = ""
                                 return
                             }
-                            var lastMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
-                            searchJob?.cancel()
-                            searchSpinner?.visibility = View.VISIBLE
-                            searchJob = GlobalScope.launch(Dispatchers.IO) {
-                                delay(300)
-                                if (!isActive) return@launch
-                                fun renderStopList(matches: List<DepartureAlarmClient.StopInfo>) {
-                                    lastMatches = matches
-                                    launch(Dispatchers.Main) {
-                                        searchSpinner?.visibility = View.GONE
-                                        stopListContainer.removeAllViews()
-                                        matches.forEach { match ->
-                                            val selected = stop?.id == match.id && stop?.name == match.name
-                                            stopListContainer.addView(OutlinedTextView(context).apply {
-                                                text = (if (selected) "\u2713 " else "") + match.name
-                                                alpha = if (selected) 1f else 0.7f
-                                                setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
-                                                setOnClickListener {
-                                                    stop = match
-                                                    pickingStop = true
-                                                    setText(match.name)
-                                                    renderStopList(lastMatches)
-                                                    stopListScroll.visibility = View.GONE
-                                                    stopListHeader.text = match.name
-                                                    line = ""
-                                                    direction = ""
-                                                    dayTimes.clear()
-                                                    selectedDays.clear()
-                                                    refreshDaysHook?.invoke()
-                                                    dayPassageCache.clear()
-                                                    loadedDays.clear()
-                                                    dayRetries.clear()
-                                                    boardLoading = true
-                                                    lineSpinner?.visibility = View.VISIBLE
-                                                    directionSpinner?.visibility = View.VISIBLE
-                                                    source = defaultSourceFor(match)
-                                                    sourceRow.setText(sourceLabelRes(source))
-                                                    refreshLineRows()
-                                                    loadAllDays()
-                                                }
-                                            })
-                                        }
-                                        stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
-                                        stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
-                                    }
-                                }
-                                val local = DepartureAlarmClient.searchStopsLocal(requireContext(), query)
-                                renderStopList(local)
-                                val matches = DepartureAlarmClient.searchStopsOnline(requireContext(), query)
-                                renderStopList(matches)
+                            renderStopList(filterLocal(query))
+                            val needServer = serverQuery.isEmpty() ||
+                                !query.startsWith(serverQuery, ignoreCase = true)
+                            if (needServer) {
+                                searchSpinner?.visibility = View.VISIBLE
+                                serverRunnable = Runnable { launchServerSearch() }
+                                searchHandler.postDelayed(serverRunnable!!, 1500)
                             }
                         }
                         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -462,6 +499,13 @@ private fun Fragment.showAddDepartureDialog() {
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener { onClearSearch?.invoke() }
                     })
+                })
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(stopListHeader.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
                     searchSpinner = ProgressBar(context).apply {
                         visibility = View.GONE
                         layoutParams = LinearLayout.LayoutParams(24.dpToPx(), 24.dpToPx()).apply {
@@ -469,7 +513,6 @@ private fun Fragment.showAddDepartureDialog() {
                         }
                     }.also { addView(it) }
                 })
-                addView(stopListHeader)
                 addView(stopListScroll)
                 var timeLabel: OutlinedTextView? = null
                 fun refreshTimeRow() {
