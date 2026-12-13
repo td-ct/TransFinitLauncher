@@ -122,7 +122,7 @@ fun Fragment.showDepartureAlarmDialog() {
 }
 
 private fun Fragment.showAddDepartureDialog() {
-    var source = Constants.ALARM_SOURCE_NAHSH
+    var source = Constants.ALARM_SOURCE_GTFSDE
     var stop: DepartureAlarmClient.StopInfo? = null
     var line: String = ""
     var direction: String = ""
@@ -162,14 +162,24 @@ private fun Fragment.showAddDepartureDialog() {
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
 
-    fun dayCountLabel(): String = "(${loadedDays.size}/7)" + if (loadedDays.size >= 7) " \u2713" else ""
+    fun dayCountLabel(): String {
+        val n = DAY_ORDER.count { loadedDays.contains(dayParam(it)) }.coerceAtMost(7)
+        return "($n/7)" + if (n >= 7) " \u2713" else ""
+    }
 
     fun allPassages(): List<DepartureAlarmClient.Passage> =
         dayPassageCache.values.flatten().distinct()
 
     fun refreshLineRows() {
-        if (line.isEmpty()) lineRow.setText(R.string.alarm_line)
-        if (direction.isEmpty()) directionRow.setText(R.string.alarm_direction)
+        val lineCount = allPassages().map { normLine(it.line) }.distinct().size
+        if (line.isEmpty())
+            lineRow.setText(getString(R.string.alarm_line) + if (boardLoading || lineCount == 0) "" else " ($lineCount)")
+        if (direction.isEmpty()) {
+            val dirCount = if (line.isBlank()) 0 else allPassages()
+                .filter { normLine(it.line) == normLine(line) }.map { it.direction }.distinct().size
+            directionRow.setText(getString(R.string.alarm_direction) +
+                if (boardLoading || line.isBlank() || dirCount == 0) "" else " ($dirCount)")
+        }
         daysHeader?.text = getString(R.string.alarm_days) + " " + dayCountLabel()
     }
 
@@ -212,7 +222,7 @@ private fun Fragment.showAddDepartureDialog() {
     fun loadAllDays() {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
-            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, 7)
+            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, selected.platformNrs, 7)
             launch(Dispatchers.Main) {
                 if (catalog.isNotEmpty()) {
                     catalog.forEach { (day, passages) ->
@@ -298,16 +308,6 @@ private fun Fragment.showAddDepartureDialog() {
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL
-                sourceRow = pickerRow(R.string.alarm_source).apply {
-                    setText(R.string.alarm_source_nahsh)
-                    setOnClickListener { anchor ->
-                        showPicker(anchor, listOf(getString(R.string.alarm_source_nahsh), getString(R.string.alarm_source_gtfsde))) { index ->
-                            source = if (index == 1) Constants.ALARM_SOURCE_GTFSDE else Constants.ALARM_SOURCE_NAHSH
-                            setText(if (index == 1) R.string.alarm_source_gtfsde else R.string.alarm_source_nahsh)
-                        }
-                    }
-                }
-                addView(sourceRow)
                 val stopListContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
                 val stopListScroll = ScrollView(context).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -566,6 +566,16 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                 })
                 addView(timeRowLayout)
+                sourceRow = pickerRow(R.string.alarm_source).apply {
+                    setText(R.string.alarm_source_gtfsde)
+                    setOnClickListener { anchor ->
+                        showPicker(anchor, listOf(getString(R.string.alarm_source_nahsh), getString(R.string.alarm_source_gtfsde))) { index ->
+                            source = if (index == 1) Constants.ALARM_SOURCE_GTFSDE else Constants.ALARM_SOURCE_NAHSH
+                            setText(if (index == 1) R.string.alarm_source_gtfsde else R.string.alarm_source_nahsh)
+                        }
+                    }
+                }
+                addView(sourceRow)
                 onClearSearch = {
                     pickingStop = true
                     stopSearch.setText("")

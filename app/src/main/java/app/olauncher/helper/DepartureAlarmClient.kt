@@ -27,6 +27,7 @@ object DepartureAlarmClient {
         val lon: Double,
         val points: List<Pair<Double, Double>> = emptyList(),
         val stopNr: Long = 0,
+        val platformNrs: List<Long> = emptyList(),
     ) {
         fun allPoints(): List<Pair<Double, Double>> = (listOf(lat to lon) + points).distinct()
     }
@@ -168,7 +169,7 @@ object DepartureAlarmClient {
             }
             searchStopsLocal(context, query).forEach { addEntry(true, it) }
             viaCatalog.forEach { addEntry(false, it) }
-            return grouped.values.map { mergeGroup(it) }.sortedBy { it.name.lowercase() }.take(50)
+            return mergeStations(grouped.values.map { mergeGroup(it) }).sortedBy { it.name.lowercase() }.take(50)
         }
         val grouped = mutableMapOf<String, MutableList<Pair<Boolean, StopInfo>>>()
         fun addEntry(isStopList: Boolean, entry: StopInfo) {
@@ -204,7 +205,7 @@ object DepartureAlarmClient {
                 .flatten()
         }
         collected.forEach { (isStopList, entry) -> addEntry(isStopList, entry) }
-        return grouped.values.map { mergeGroup(it) }.sortedBy { it.name.lowercase() }.take(50)
+        return mergeStations(grouped.values.map { mergeGroup(it) }).sortedBy { it.name.lowercase() }.take(50)
     }
 
     private fun mergeGroup(entries: List<Pair<Boolean, StopInfo>>): StopInfo {
@@ -214,7 +215,30 @@ object DepartureAlarmClient {
         val points = entries.flatMap { listOf(it.second.lat to it.second.lon) + it.second.points }
             .distinct()
             .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
-        return rep.copy(points = points)
+        val nrs = entries.flatMap { it.second.platformNrs + it.second.stopNr }.filter { it > 0 }.distinct()
+        return rep.copy(points = points, platformNrs = nrs)
+    }
+
+    /** Merge split station entries (e.g. "Kiel Schneiderkamp" + "Schneiderkamp") that are close and name-related. */
+    private fun mergeStations(list: List<StopInfo>): List<StopInfo> {
+        val merged = mutableListOf<StopInfo>()
+        for (entry in list.sortedBy { it.name.lowercase() }) {
+            val key = stopMergeKey(entry.name)
+            val existing = merged.firstOrNull { other ->
+                val ok = stopMergeKey(other.name)
+                key != ok && (key.endsWith(ok) || ok.endsWith(key)) &&
+                    kotlin.math.hypot(entry.lat - other.lat, entry.lon - other.lon) < 300
+            }
+            if (existing != null) {
+                val i = merged.indexOf(existing)
+                merged[i] = existing.copy(
+                    name = if (entry.name.length < existing.name.length) entry.name else existing.name,
+                    points = (existing.points + entry.points + listOf(entry.lat to entry.lon)).distinct(),
+                    platformNrs = (existing.platformNrs + entry.platformNrs).distinct(),
+                )
+            } else merged.add(entry)
+        }
+        return merged
     }
 
     /**
@@ -243,14 +267,15 @@ object DepartureAlarmClient {
     private fun parseStation(o: JSONObject): StopInfo {
         val platforms = o.optJSONArray("platforms")
         val points = mutableListOf<Pair<Double, Double>>()
-        var firstNr = 0L
+        val nrs = mutableListOf<Long>()
         if (platforms != null) {
             for (i in 0 until platforms.length()) {
                 val pl = platforms.optJSONObject(i) ?: continue
                 val la = pl.optDouble("lat")
                 val lo = pl.optDouble("lon")
                 if (la != 0.0 && lo != 0.0) points.add(la to lo)
-                if (i == 0) firstNr = pl.optLong("nr", 0)
+                val nr = pl.optLong("nr", 0)
+                if (nr > 0) nrs.add(nr)
             }
         }
         return StopInfo(
@@ -259,7 +284,8 @@ object DepartureAlarmClient {
             lat = o.optDouble("lat"),
             lon = o.optDouble("lon"),
             points = points,
-            stopNr = firstNr.takeIf { it > 0 } ?: o.optString("id").toLongOrNull() ?: 0,
+            stopNr = nrs.firstOrNull() ?: o.optString("id").toLongOrNull() ?: 0,
+            platformNrs = nrs,
         )
     }
 
@@ -336,19 +362,43 @@ object DepartureAlarmClient {
      * today; post-midnight departures depMin>=1440 are mapped onto the next day).
      * Returns day(YYYYMMDD) -> passages, empty map on failure.
      */
-    suspend fun fetchStopCatalog(lat: Double, lon: Double, stopNr: Long = 0, days: Int = 7): Map<String, List<Passage>> {
+    suspend fun fetchStopCatalog(
+        lat: Double,
+        lon: Double,
+        stopNr: Long = 0,
+        platformNrs: List<Long> = emptyList(),
+        days: Int = 7,
+    ): Map<String, List<Passage>> {
         lastBoardError = null
-        if (lat == 0.0 && lon == 0.0 && stopNr <= 0) {
-            lastBoardError = "no coordinates"
-            return emptyMap()
+        val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct().take(16)
+        val entries = when {
+            nrs.isNotEmpty() -> nrs.map { "stopnr=$it" }
+            lat != 0.0 || lon != 0.0 -> listOf("stopcatalog=$lat,$lon")
+            else -> {
+                lastBoardError = "no coordinates"
+                return emptyMap()
+            }
         }
-        val entry = if (stopNr > 0) "stopnr=$stopNr" else "stopcatalog=$lat,$lon"
-        val url = "${Constants.ALARM_BOARD_URL}?$entry&days=${days + 1}"
-        val json = getJson(url)
-        if (json == null || json.optBoolean("ok", true) == false) {
-            lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
-            return emptyMap()
+        val results = coroutineScope {
+            entries.map { entry ->
+                async {
+                    val url = "${Constants.ALARM_BOARD_URL}?$entry&days=${days + 1}"
+                    val json = getJson(url)
+                    if (json == null || json.optBoolean("ok", true) == false) {
+                        lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
+                        emptyMap()
+                    } else parseCatalogDays(json)
+                }
+            }.awaitAll()
         }
+        val out = mutableMapOf<String, MutableList<Passage>>()
+        results.forEach { map ->
+            map.forEach { (day, passages) -> out.getOrPut(day) { mutableListOf() }.addAll(passages) }
+        }
+        return out.mapValues { it.value.distinct().sortedBy { p -> p.time } }
+    }
+
+    private fun parseCatalogDays(json: JSONObject): Map<String, List<Passage>> {
         val daysArr = json.optJSONArray("days") ?: return emptyMap()
         val out = mutableMapOf<String, MutableList<Passage>>()
         for (i in 0 until daysArr.length()) {
@@ -358,15 +408,16 @@ object DepartureAlarmClient {
             val deps = d.optJSONArray("deps") ?: continue
             for (j in 0 until deps.length()) {
                 val e = deps.optJSONObject(j) ?: continue
-                val p = parsePassage(e, false) ?: continue
-                out.getOrPut(day) { mutableListOf() }.add(p)
                 val depMin = e.optInt("depMin", -1)
-                if (depMin >= 1440 && i + 1 < daysArr.length()) {
+                if (depMin >= 1440) {
+                    if (i + 1 >= daysArr.length()) continue
                     val nextDay = daysArr.optJSONObject(i + 1)?.optString("day") ?: continue
-                    if (nextDay.length == 8)
-                        out.getOrPut(nextDay) { mutableListOf() }.add(
-                            p.copy(time = "%02d:%02d".format((depMin - 1440) / 60, (depMin - 1440) % 60))
-                        )
+                    if (nextDay.length != 8) continue
+                    val p = parsePassage(e, true) ?: continue
+                    out.getOrPut(nextDay) { mutableListOf() }.add(p)
+                } else {
+                    val p = parsePassage(e, false) ?: continue
+                    out.getOrPut(day) { mutableListOf() }.add(p)
                 }
             }
         }
