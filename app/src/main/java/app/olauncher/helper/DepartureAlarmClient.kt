@@ -26,6 +26,7 @@ object DepartureAlarmClient {
         val lat: Double,
         val lon: Double,
         val points: List<Pair<Double, Double>> = emptyList(),
+        val stopNr: Long = 0,
     ) {
         fun allPoints(): List<Pair<Double, Double>> = (listOf(lat to lon) + points).distinct()
     }
@@ -159,6 +160,16 @@ object DepartureAlarmClient {
     suspend fun searchStopsOnline(context: Context, query: String): List<StopInfo> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
+        val viaCatalog = searchStopsCatalogQuery(needle)
+        if (viaCatalog != null) {
+            val grouped = mutableMapOf<String, MutableList<Pair<Boolean, StopInfo>>>()
+            fun addEntry(isStopList: Boolean, entry: StopInfo) {
+                grouped.getOrPut(stopMergeKey(entry.name)) { mutableListOf() }.add(isStopList to entry)
+            }
+            searchStopsLocal(context, query).forEach { addEntry(true, it) }
+            viaCatalog.forEach { addEntry(false, it) }
+            return grouped.values.map { mergeGroup(it) }.sortedBy { it.name.lowercase() }.take(50)
+        }
         val grouped = mutableMapOf<String, MutableList<Pair<Boolean, StopInfo>>>()
         fun addEntry(isStopList: Boolean, entry: StopInfo) {
             grouped.getOrPut(stopMergeKey(entry.name)) { mutableListOf() }.add(isStopList to entry)
@@ -193,14 +204,63 @@ object DepartureAlarmClient {
                 .flatten()
         }
         collected.forEach { (isStopList, entry) -> addEntry(isStopList, entry) }
-        return grouped.values.map { entries ->
-            val rep = entries.firstOrNull { it.second.id.startsWith("DB:") }?.second
-                ?: entries.firstOrNull { it.first }?.second
-                ?: entries.first().second
-            val points = entries.map { it.second.lat to it.second.lon }.distinct()
-                .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
-            rep.copy(points = points)
-        }.sortedBy { it.name.lowercase() }.take(50)
+        return grouped.values.map { mergeGroup(it) }.sortedBy { it.name.lowercase() }.take(50)
+    }
+
+    private fun mergeGroup(entries: List<Pair<Boolean, StopInfo>>): StopInfo {
+        val rep = entries.firstOrNull { it.second.id.startsWith("DB:") }?.second
+            ?: entries.firstOrNull { it.first }?.second
+            ?: entries.first().second
+        val points = entries.flatMap { listOf(it.second.lat to it.second.lon) + it.second.points }
+            .distinct()
+            .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
+        return rep.copy(points = points)
+    }
+
+    /**
+     * Nationwide stop search via the new delfirouting ?stopsearch= endpoint
+     * (folded matching over the whole DELFI index, station objects with
+     * platforms). Returns null when the endpoint failed (caller falls back
+     * to the legacy KVG/HAFAS chain), an empty list when it answered ok.
+     */
+    suspend fun searchStopsCatalogQuery(query: String): List<StopInfo>? {
+        if (query.trim().length < 2) return emptyList()
+        val url = "${Constants.ALARM_BOARD_URL}?stopsearch=" +
+            java.net.URLEncoder.encode(query.trim(), "UTF-8") + "&limit=30"
+        val json = getJson(url) ?: return null
+        if (!json.optBoolean("ok", true)) return null
+        val out = mutableListOf<StopInfo>()
+        for (key in listOf("exact", "similar")) {
+            val arr = json.optJSONArray(key) ?: continue
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                out.add(parseStation(o))
+            }
+        }
+        return out.distinctBy { it.id + "|" + it.name }
+    }
+
+    private fun parseStation(o: JSONObject): StopInfo {
+        val platforms = o.optJSONArray("platforms")
+        val points = mutableListOf<Pair<Double, Double>>()
+        var firstNr = 0L
+        if (platforms != null) {
+            for (i in 0 until platforms.length()) {
+                val pl = platforms.optJSONObject(i) ?: continue
+                val la = pl.optDouble("lat")
+                val lo = pl.optDouble("lon")
+                if (la != 0.0 && lo != 0.0) points.add(la to lo)
+                if (i == 0) firstNr = pl.optLong("nr", 0)
+            }
+        }
+        return StopInfo(
+            id = o.optString("id"),
+            name = o.optString("name"),
+            lat = o.optDouble("lat"),
+            lon = o.optDouble("lon"),
+            points = points,
+            stopNr = firstNr.takeIf { it > 0 } ?: o.optString("id").toLongOrNull() ?: 0,
+        )
     }
 
     data class Passage(val line: String, val direction: String, val time: String)
@@ -270,21 +330,68 @@ object DepartureAlarmClient {
         return result.distinct()
     }
 
+    /**
+     * Whole-week planned timetable of a stop in ONE request via the new
+     * ?stopcatalog / ?stopnr endpoint (days are consecutive calendar days from
+     * today; post-midnight departures depMin>=1440 are mapped onto the next day).
+     * Returns day(YYYYMMDD) -> passages, empty map on failure.
+     */
+    suspend fun fetchStopCatalog(lat: Double, lon: Double, stopNr: Long = 0, days: Int = 7): Map<String, List<Passage>> {
+        lastBoardError = null
+        if (lat == 0.0 && lon == 0.0 && stopNr <= 0) {
+            lastBoardError = "no coordinates"
+            return emptyMap()
+        }
+        val entry = if (stopNr > 0) "stopnr=$stopNr" else "stopcatalog=$lat,$lon"
+        val url = "${Constants.ALARM_BOARD_URL}?$entry&days=${days + 1}"
+        val json = getJson(url)
+        if (json == null || json.optBoolean("ok", true) == false) {
+            lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
+            return emptyMap()
+        }
+        val daysArr = json.optJSONArray("days") ?: return emptyMap()
+        val out = mutableMapOf<String, MutableList<Passage>>()
+        for (i in 0 until daysArr.length()) {
+            val d = daysArr.optJSONObject(i) ?: continue
+            val day = d.optString("day")
+            if (day.length != 8) continue
+            val deps = d.optJSONArray("deps") ?: continue
+            for (j in 0 until deps.length()) {
+                val e = deps.optJSONObject(j) ?: continue
+                val p = parsePassage(e, false) ?: continue
+                out.getOrPut(day) { mutableListOf() }.add(p)
+                val depMin = e.optInt("depMin", -1)
+                if (depMin >= 1440 && i + 1 < daysArr.length()) {
+                    val nextDay = daysArr.optJSONObject(i + 1)?.optString("day") ?: continue
+                    if (nextDay.length == 8)
+                        out.getOrPut(nextDay) { mutableListOf() }.add(
+                            p.copy(time = "%02d:%02d".format((depMin - 1440) / 60, (depMin - 1440) % 60))
+                        )
+                }
+            }
+        }
+        return out.mapValues { it.value.distinct().sortedBy { p -> p.time } }
+    }
+
+    private fun parsePassage(d: JSONObject, afterMidnight: Boolean): Passage? {
+        val line = d.optString("line")
+        val depMin = d.optInt("depMin", -1)
+        val time = when {
+            afterMidnight && depMin >= 1440 ->
+                "%02d:%02d".format((depMin - 1440) / 60, (depMin - 1440) % 60)
+            depMin >= 0 -> "%02d:%02d".format(depMin / 60, depMin % 60)
+            else -> normalizeHhMm(d.optString("dep"))
+        }
+        if (line.isBlank() || time.isBlank()) return null
+        return Passage(line, d.optString("dir"), time)
+    }
+
     private fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
         if (json == null) return emptyList()
         val deps = json.optJSONArray("deps") ?: return emptyList()
         return (0 until deps.length()).mapNotNull { index ->
             val d = deps.optJSONObject(index) ?: return@mapNotNull null
-            val line = d.optString("line")
-            val depMin = d.optInt("depMin", -1)
-            val time = when {
-                afterMidnight && depMin >= 1440 ->
-                    "%02d:%02d".format((depMin - 1440) / 60, (depMin - 1440) % 60)
-                depMin >= 0 -> "%02d:%02d".format(depMin / 60, depMin % 60)
-                else -> normalizeHhMm(d.optString("dep"))
-            }
-            if (line.isBlank() || time.isBlank()) null
-            else Passage(line, d.optString("dir"), time)
+            parsePassage(d, afterMidnight)
         }.distinct().sortedBy { it.time }
     }
 

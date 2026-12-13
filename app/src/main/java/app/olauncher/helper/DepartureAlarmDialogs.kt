@@ -210,7 +210,32 @@ private fun Fragment.showAddDepartureDialog() {
     }
 
     fun loadAllDays() {
-        DAY_ORDER.forEach { day -> loadDayPassages(day) }
+        val selected = stop ?: return
+        GlobalScope.launch(Dispatchers.IO) {
+            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, 7)
+            launch(Dispatchers.Main) {
+                if (catalog.isNotEmpty()) {
+                    catalog.forEach { (day, passages) ->
+                        if (passages.isNotEmpty()) {
+                            dayPassageCache[day] = passages
+                            loadedDays.add(day)
+                        }
+                    }
+                    boardLoading = false
+                    lineSpinner?.visibility = View.GONE
+                    directionSpinner?.visibility = View.GONE
+                } else if (DepartureAlarmClient.lastBoardError != null) {
+                    requireContext().showToast(getString(R.string.alarm_load_failed, DepartureAlarmClient.lastBoardError))
+                }
+                DAY_ORDER.forEach { day ->
+                    val key = dayParam(day)
+                    if (dayPassageCache.containsKey(key) && !loadedDays.contains(key)) loadedDays.add(key)
+                }
+                refreshLineRows()
+                onDayLoaded?.invoke()
+                if (catalog.isEmpty()) DAY_ORDER.forEach { day -> loadDayPassages(day) }
+            }
+        }
     }
 
     fun timesForDay(day: Int): List<String> {
