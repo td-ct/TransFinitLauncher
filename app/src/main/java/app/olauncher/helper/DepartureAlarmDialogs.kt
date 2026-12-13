@@ -183,11 +183,11 @@ private fun Fragment.showAddDepartureDialog() {
                     requireContext().showToast(getString(R.string.alarm_load_failed, error))
                 refreshLineRows()
                 onLoaded?.invoke()
-                if (result.isEmpty() && (dayRetries[key] ?: 0) < 2) {
+                if (result.isEmpty() && (dayRetries[key] ?: 0) < 3) {
                     dayRetries[key] = (dayRetries[key] ?: 0) + 1
                     loadedDays.remove(key)
                     GlobalScope.launch(Dispatchers.IO) {
-                        delay(1500)
+                        delay(2000)
                         loadDayPassages(day)
                     }
                 }
@@ -201,7 +201,7 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun timesForDay(day: Int): List<String> {
         val key = dayParam(day)
-        val cached = dayPassageCache[key] ?: return emptyList()
+        val cached = dayPassageCache[key] ?: allPassages().ifEmpty { return emptyList() }
         return cached.filter {
             normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
         }.map { it.time }.ifEmpty {
@@ -321,6 +321,7 @@ private fun Fragment.showAddDepartureDialog() {
                                                     setText(match.name)
                                                     renderStopList(lastMatches)
                                                     stopListScroll.visibility = View.GONE
+                                                    stopListHeader.text = match.name
                                                     line = ""
                                                     direction = ""
                                                     dayTimes.clear()
