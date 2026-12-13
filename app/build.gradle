@@ -22,8 +22,8 @@ android {
         applicationId "de.pixcaelium.transfinitlauncher"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 51
-        versionName "v0.5.46"
+        versionCode 52
+        versionName "v0.5.47"
 
         resourceConfigurations += ["en", "ar", "cs", "da", "de", "el", "es-rES", "es-rUS", "fa", "fi", "fr", "iw", "hi", "hr", "hu", "in", "it", "ja", "ko", "nb", "nl", "pl", "pt-rBR", "ro", "ru-rRU", "sv", "th", "tr", "uk", "vi", "zh", "zh-rTW"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

@@ -248,6 +248,10 @@
     <string name="wallpaper_category_arms_and_armor">Arms and armor</string>
     <string name="wallpaper_category_musical_instruments">Musical instruments</string>
     <string name="wallpaper_category_american_decorative_arts">American decorative arts</string>
+    <string name="wallpaper_category_european_sculpture_decorative">European sculpture &amp; decorative arts</string>
+    <string name="wallpaper_category_ancient_near_eastern">Ancient Near Eastern art</string>
+    <string name="wallpaper_category_costume_institute">Costume Institute</string>
+    <string name="wallpaper_category_arts_africa_oceania_americas">Arts of Africa, Oceania &amp; the Americas</string>
     <string name="wallpaper_keyword">Wallpaper keyword</string>
     <string name="wallpaper_keyword_message">The new wallpapers are searched with this keyword. Leave it empty to get any public domain image.</string>
     <string name="wallpaper_interval">New wallpaper every</string>

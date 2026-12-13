@@ -157,6 +157,10 @@
     <string name="wallpaper_category_arms_and_armor">Waffen und Rüstungen</string>
     <string name="wallpaper_category_musical_instruments">Musikinstrumente</string>
     <string name="wallpaper_category_american_decorative_arts">Amerikanische dekorative Kunst</string>
+    <string name="wallpaper_category_european_sculpture_decorative">Europäische Skulptur und Kunstgewerbe</string>
+    <string name="wallpaper_category_ancient_near_eastern">Altorientalische Kunst</string>
+    <string name="wallpaper_category_costume_institute">Costume Institute</string>
+    <string name="wallpaper_category_arts_africa_oceania_americas">Kunst Afrikas, Ozeaniens und Amerikas</string>
     <string name="wallpaper_keyword">Hintergrundbild-Stichwort</string>
     <string name="wallpaper_keyword_message">Mit diesem Stichwort werden die neuen Hintergrundbilder gesucht. Leer lassen für beliebige Public-Domain-Bilder.</string>
     <string name="wallpaper_interval">Neues Hintergrundbild</string>

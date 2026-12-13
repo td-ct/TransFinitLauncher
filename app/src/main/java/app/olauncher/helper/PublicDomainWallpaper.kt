@@ -57,17 +57,21 @@ object PublicDomainWallpaper {
 
     private val metCategories = listOf(
         WallpaperCategory(ANY_CATEGORY, R.string.wallpaper_any, ""),
-        WallpaperCategory("european_paintings", R.string.wallpaper_category_european_paintings, "11"),
+        WallpaperCategory("european_paintings", R.string.wallpaper_category_european_paintings, "10"),
+        WallpaperCategory("european_sculpture_decorative", R.string.wallpaper_category_european_sculpture_decorative, "11"),
         WallpaperCategory("modern_art", R.string.wallpaper_category_modern_art, "21"),
         WallpaperCategory("photographs", R.string.wallpaper_category_photographs, "19"),
-        WallpaperCategory("drawings_and_prints", R.string.wallpaper_category_drawings_and_prints, "9"),
+        WallpaperCategory("drawings_and_prints", R.string.wallpaper_category_drawings_and_prints, "8"),
         WallpaperCategory("asian_art", R.string.wallpaper_category_asian_art, "6"),
-        WallpaperCategory("greek_and_roman_art", R.string.wallpaper_category_greek_and_roman_art, "13"),
-        WallpaperCategory("egyptian_art", R.string.wallpaper_category_egyptian_art, "10"),
-        WallpaperCategory("islamic_art", R.string.wallpaper_category_islamic_art, "14"),
-        WallpaperCategory("medieval_art", R.string.wallpaper_category_medieval_art, "17"),
+        WallpaperCategory("greek_and_roman_art", R.string.wallpaper_category_greek_and_roman_art, "12"),
+        WallpaperCategory("egyptian_art", R.string.wallpaper_category_egyptian_art, "9"),
+        WallpaperCategory("ancient_near_eastern_art", R.string.wallpaper_category_ancient_near_eastern, "3"),
+        WallpaperCategory("islamic_art", R.string.wallpaper_category_islamic_art, "13"),
+        WallpaperCategory("medieval_art", R.string.wallpaper_category_medieval_art, "15"),
         WallpaperCategory("arms_and_armor", R.string.wallpaper_category_arms_and_armor, "4"),
-        WallpaperCategory("musical_instruments", R.string.wallpaper_category_musical_instruments, "18"),
+        WallpaperCategory("musical_instruments", R.string.wallpaper_category_musical_instruments, "16"),
+        WallpaperCategory("costume_institute", R.string.wallpaper_category_costume_institute, "7"),
+        WallpaperCategory("arts_africa_oceania_americas", R.string.wallpaper_category_arts_africa_oceania_americas, "5"),
         WallpaperCategory("american_decorative_arts", R.string.wallpaper_category_american_decorative_arts, "1"),
     )
 
