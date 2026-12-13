@@ -123,19 +123,18 @@ fun Fragment.showDepartureAlarmDialog() {
 private fun Fragment.showAddDepartureDialog() {
     var source = Constants.ALARM_SOURCE_NAHSH
     var stop: DepartureAlarmClient.StopInfo? = null
-    var passages: List<DepartureAlarmClient.Passage> = emptyList()
     var line: String = ""
     var direction: String = ""
     val dayTimes = mutableMapOf<Int, String>()
     var currentDay: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
     val selectedDays = mutableSetOf<Int>()
+    val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
     lateinit var sourceRow: OutlinedTextView
     lateinit var stopSearch: EditText
     lateinit var lineRow: OutlinedTextView
     lateinit var directionRow: OutlinedTextView
-    var progressRow: OutlinedTextView? = null
     var searchJob: Job? = null
-    val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
+    var pickingStop = false
 
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
@@ -146,64 +145,27 @@ private fun Fragment.showAddDepartureDialog() {
         )
     }
 
-
     fun pickerRow(label: Int): OutlinedTextView =
         OutlinedTextView(requireContext()).apply {
             setText(label)
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
 
+    fun dayCountLabel(): String = "(${dayPassageCache.size}/7)"
+
+    fun allPassages(): List<DepartureAlarmClient.Passage> =
+        dayPassageCache.values.flatten().distinct()
+
     fun refreshLineRows() {
-        if (passages.isEmpty()) return
-        lineRow.setText(R.string.alarm_line)
-        directionRow.setText(R.string.alarm_direction)
-    }
-
-    fun refreshProgress() {
-        val row = progressRow ?: return
-        val lines = passages.map { normLine(it.line) }.distinct().size
-        val dirs = if (line.isBlank()) 0 else passages
-            .filter { normLine(it.line) == normLine(line) }
-            .map { it.direction }.distinct().size
-        row.text = getString(R.string.alarm_progress, lines, dirs, dayPassageCache.size)
-    }
-
-    fun loadPassages(day: String? = null) {
-        val selected = stop ?: return
-        GlobalScope.launch(Dispatchers.IO) {
-            val key = day ?: dayParam(currentDay)
-            if (!dayPassageCache.containsKey(key)) {
-                val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
-                if (result.isNotEmpty()) {
-                    dayPassageCache[key] = result
-                } else {
-                    val error = DepartureAlarmClient.lastBoardError
-                    launch(Dispatchers.Main) {
-                        lineRow.setText(R.string.alarm_empty)
-                        directionRow.setText(R.string.alarm_empty)
-                        if (error != null) requireContext().showToast(getString(R.string.alarm_load_failed, error))
-                    }
-                }
-            }
-            passages = dayPassageCache[key].orEmpty()
-            launch(Dispatchers.Main) { refreshLineRows(); refreshProgress() }
-        }
-    }
-
-    fun timesForDay(day: Int): List<String> {
-        val key = dayParam(day)
-        val cached = dayPassageCache[key] ?: return emptyList()
-        return cached.filter {
-            normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
-        }.map { it.time }.ifEmpty {
-            cached.filter { normLine(it.line) == normLine(line) }.map { it.time }
-        }.distinct().sorted()
+        lineRow.setText(getString(R.string.alarm_line) + " " + dayCountLabel())
+        directionRow.setText(getString(R.string.alarm_direction) + " " + dayCountLabel())
     }
 
     fun loadDayPassages(day: Int, onLoaded: (() -> Unit)? = null) {
         val selected = stop ?: return
         val key = dayParam(day)
         if (dayPassageCache.containsKey(key)) {
+            refreshLineRows()
             onLoaded?.invoke()
             return
         }
@@ -214,10 +176,24 @@ private fun Fragment.showAddDepartureDialog() {
             launch(Dispatchers.Main) {
                 if (result.isEmpty() && error != null)
                     requireContext().showToast(getString(R.string.alarm_load_failed, error))
-                refreshProgress()
+                refreshLineRows()
                 onLoaded?.invoke()
             }
         }
+    }
+
+    fun loadAllDays() {
+        DAY_ORDER.forEach { day -> loadDayPassages(day) }
+    }
+
+    fun timesForDay(day: Int): List<String> {
+        val key = dayParam(day)
+        val cached = dayPassageCache[key] ?: return emptyList()
+        return cached.filter {
+            normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
+        }.map { it.time }.ifEmpty {
+            cached.filter { normLine(it.line) == normLine(line) }.map { it.time }
+        }.distinct().sorted()
     }
 
     fun showPicker(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
@@ -258,7 +234,6 @@ private fun Fragment.showAddDepartureDialog() {
         listDialog.showRespectingStatusBar()
     }
 
-
     var dialog: OlDialog? = null
     dialog = requireContext().createDialog(
         title = R.string.alarm_add,
@@ -298,6 +273,11 @@ private fun Fragment.showAddDepartureDialog() {
                     addTextChangedListener(object : TextWatcher {
                         private var lastQuery = ""
                         override fun afterTextChanged(s: Editable?) {
+                            if (pickingStop) {
+                                pickingStop = false
+                                lastQuery = s?.toString().orEmpty()
+                                return
+                            }
                             val query = s?.toString()?.trim().orEmpty()
                             if (query == lastQuery) return
                             lastQuery = query
@@ -324,17 +304,16 @@ private fun Fragment.showAddDepartureDialog() {
                                                 setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
                                                 setOnClickListener {
                                                     stop = match
+                                                    pickingStop = true
                                                     setText(match.name)
+                                                    stopListScroll.visibility = View.GONE
                                                     renderStopList(lastMatches)
                                                     line = ""
                                                     direction = ""
                                                     dayTimes.clear()
                                                     dayPassageCache.clear()
-                                                    lineRow.setText(R.string.alarm_loading)
-                                                    directionRow.setText(R.string.alarm_loading)
-                                                    progressRow?.setText(R.string.alarm_loading)
-                                                    loadPassages()
-                                                    loadDayPassages(currentDay) { refreshLineRows() }
+                                                    refreshLineRows()
+                                                    loadAllDays()
                                                 }
                                             })
                                         }
@@ -356,33 +335,31 @@ private fun Fragment.showAddDepartureDialog() {
                 addView(stopListHeader)
                 addView(stopListScroll)
                 lineRow = pickerRow(R.string.alarm_line).apply {
-                    setOnClickListener { anchor ->
-                        val lines = passages.map { it.line }.distinct().sorted()
+                    setOnClickListener { _ ->
+                        val lines = allPassages().map { it.line }.distinct().sorted()
                         showListDialog(R.string.alarm_line, lines) { index ->
                             line = lines.getOrNull(index).orEmpty()
-                            setText(line)
+                            setText(line + " " + dayCountLabel())
                             direction = ""
                             dayTimes.clear()
-                            refreshProgress()
+                            directionRow.setText(getString(R.string.alarm_direction) + " " + dayCountLabel())
                         }
                     }
                 }
                 addView(lineRow)
                 directionRow = pickerRow(R.string.alarm_direction).apply {
-                    setOnClickListener { anchor ->
-                        val dirs = passages.filter { normLine(it.line) == normLine(line) }.map { it.direction }.distinct().sorted()
+                    setOnClickListener { _ ->
+                        val dirs = allPassages().filter { normLine(it.line) == normLine(line) }
+                            .map { it.direction }.distinct().sorted()
                         showListDialog(R.string.alarm_direction, dirs) { index ->
                             direction = dirs.getOrNull(index).orEmpty()
-                            setText(direction)
+                            setText(direction + " " + dayCountLabel())
                             dayTimes.clear()
-                            refreshProgress()
+                            refreshTimeRow()
                         }
                     }
                 }
                 addView(directionRow)
-                addView(OutlinedTextView(context).apply {
-                    setPadding(12.dpToPx(), 4.dpToPx(), 12.dpToPx(), 4.dpToPx())
-                }.also { progressRow = it })
                 addView(OutlinedTextView(context).apply {
                     setText(R.string.alarm_days)
                     setPadding(12.dpToPx(), 8.dpToPx(), 0, 0)
@@ -398,12 +375,12 @@ private fun Fragment.showAddDepartureDialog() {
                         val reference = dayTimes.values.firstOrNull()
                         dayTimes[currentDay] = closestTo(times, reference) ?: times.first()
                     }
-                    timeLabel?.text = dayTimes[currentDay].orEmpty()
+                    timeLabel?.text = dayTimes[currentDay].orEmpty() + " " + dayCountLabel()
                 }
                 fun refreshDayView(view: OutlinedTextView, day: Int) {
                     val active = selectedDays.contains(day)
                     view.alpha = if (active) 1f else 0.4f
-                    view.text = (if (active) "✓" else "") + dayLabel(day)
+                    view.text = (if (active) "\u2713" else "") + dayLabel(day)
                 }
                 DAY_ORDER.forEach { day ->
                     dayRow.addView(OutlinedTextView(context).apply {
@@ -438,7 +415,7 @@ private fun Fragment.showAddDepartureDialog() {
                     gravity = android.view.Gravity.CENTER_VERTICAL
                 }
                 timeRowLayout.addView(OutlinedTextView(context).apply {
-                    text = "◀"
+                    text = "\u25c0"
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                     setOnClickListener {
                         val times = timesForDay(currentDay)
@@ -452,7 +429,7 @@ private fun Fragment.showAddDepartureDialog() {
                 }
                 timeRowLayout.addView(timeLabel!!)
                 timeRowLayout.addView(OutlinedTextView(context).apply {
-                    text = "▶"
+                    text = "\u25b6"
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                     setOnClickListener {
                         val times = timesForDay(currentDay)

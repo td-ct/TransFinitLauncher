@@ -316,6 +316,5 @@
     <string name="alarm_days_short">MTWTFSS</string>
     <string name="alarm_load_failed">Loading failed: %1$s</string>
     <string name="alarm_loading">loading…</string>
-    <string name="alarm_progress">Lines: %1$d · Directions: %2$d · Days loaded: %3$d/7</string>
     <string name="wallpaper_result_count">%1$d images found</string>
 </resources>
