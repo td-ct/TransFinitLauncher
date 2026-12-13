@@ -315,4 +315,5 @@ Esperamos que te guste. Cuéntanos qué te parece.</string>
         <item quantity="one">Cada minuto</item>
         <item quantity="other">Cada %1$d minutos</item>
     </plurals>
+    <string name="keyboard_message">Hola, el teclado es la forma más rápida de encontrar y abrir apps en TransFinitLauncher. ¿Podemos pedirte que lo mantengas activado unos días más y luego decidas?\n\nLa elección siempre es tuya.</string>
 </resources>

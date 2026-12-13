@@ -313,4 +313,5 @@ Google Play 要求每个应用提供数据安全声明；本应用完全不收�
     <plurals name="wallpaper_interval_minutes">
         <item quantity="other">每 %1$d 分钟</item>
     </plurals>
+    <string name="keyboard_message">你好，键盘是在 TransFinitLauncher 中查找和启动应用最快的方式。能否请你将它再保持开启几天，然后再决定？\n\n选择权始终在你。</string>
 </resources>

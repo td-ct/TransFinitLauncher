@@ -315,4 +315,5 @@ Nous espérons que vous l\'appréciez. Dites-nous ce que vous en pensez.</string
         <item quantity="one">Toutes les minutes</item>
         <item quantity="other">Toutes les %1$d minutes</item>
     </plurals>
+    <string name="keyboard_message">Bonjour, le clavier est le moyen le plus rapide de trouver et lancer des applis dans TransFinitLauncher. Pouvons-nous te demander de le laisser activé encore quelques jours, puis de décider ?\n\nLe choix t\'appartient toujours.</string>
 </resources>

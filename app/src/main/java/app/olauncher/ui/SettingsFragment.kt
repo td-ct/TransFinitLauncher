@@ -811,6 +811,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         "fr" to "Français",
         "es" to "Español",
         "zh-CN" to "中文",
+        "hi" to "हिन्दी",
+        "ar" to "العربية",
+        "bn" to "বাংলা",
+        "pt" to "Português",
+        "ru" to "Русский",
     )
 
     private fun populateLanguageText() {
