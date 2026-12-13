@@ -59,7 +59,7 @@ fun View.showPopupMenu(
         listPopup.setBackgroundDrawable(GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 12 * density
-            setColor(context.themeColor(R.attr.primaryShadeDarkColor))
+            setColor(context.getColorFromAttr(R.attr.primaryShadeDarkColor))
             setStroke(density.toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(textColor, 0xCC))
         })
         if (menuHeight > available) listPopup.showPermanentScrollBar()
