@@ -143,6 +143,7 @@ private fun Fragment.showAddDepartureDialog() {
     var onClearSearch: (() -> Unit)? = null
     var refreshDaysHook: (() -> Unit)? = null
     var lastPickedTime: String? = null
+    var platformLabel: OutlinedTextView? = null
     val loadedDays = mutableSetOf<String>()
     val dayRetries = mutableMapOf<String, Int>()
     var onDayLoaded: (() -> Unit)? = null
@@ -226,7 +227,9 @@ private fun Fragment.showAddDepartureDialog() {
             val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
                 selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
                 .filter { it > 0 }.distinct()
-            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, nrs, 7)
+            val names = near.flatMap { it.platformNames.entries } +
+                selected.platformNames.entries + (selected.stopNr.takeIf { it > 0 }?.let { mapOf(it to selected.name) } ?: emptyMap())
+            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, nrs, 7, names.toMap())
             launch(Dispatchers.Main) {
                 if (catalog.isNotEmpty()) {
                     catalog.forEach { (day, passages) ->
@@ -423,6 +426,11 @@ private fun Fragment.showAddDepartureDialog() {
                         dayTimes[currentDay] = closestTo(times, reference) ?: times.first()
                     }
                     timeLabel?.text = dayTimes[currentDay].orEmpty()
+                    val sel = dayTimes[currentDay].orEmpty()
+                    val plat = if (sel.isEmpty()) null else dayPassageCache[dayParam(currentDay)]?.firstOrNull {
+                        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == sel
+                    }?.platform?.takeIf { it.isNotBlank() }
+                    platformLabel?.text = plat?.let { "Steig $it" }.orEmpty()
                 }
                 lineRow = pickerRow(R.string.alarm_line).apply {
                     setOnClickListener { _ ->
@@ -570,6 +578,9 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                 })
                 addView(timeRowLayout)
+                addView(OutlinedTextView(context).apply {
+                    setPadding(12.dpToPx(), 0, 12.dpToPx(), 8.dpToPx())
+                }.also { platformLabel = it })
                 sourceRow = pickerRow(R.string.alarm_source).apply {
                     setText(R.string.alarm_source_gtfsde)
                     setOnClickListener { anchor ->

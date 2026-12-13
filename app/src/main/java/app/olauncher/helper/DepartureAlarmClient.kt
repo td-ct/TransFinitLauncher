@@ -55,6 +55,7 @@ object DepartureAlarmClient {
         val points: List<Pair<Double, Double>> = emptyList(),
         val stopNr: Long = 0,
         val platformNrs: List<Long> = emptyList(),
+        val platformNames: Map<Long, String> = emptyMap(),
     ) {
         fun allPoints(): List<Pair<Double, Double>> = (listOf(lat to lon) + points).distinct()
     }
@@ -249,7 +250,8 @@ object DepartureAlarmClient {
             .distinct()
             .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
         val nrs = entries.flatMap { it.second.platformNrs + it.second.stopNr }.filter { it > 0 }.distinct()
-        return rep.copy(points = points, platformNrs = nrs)
+        val names = entries.flatMap { it.second.platformNames.entries }.toMap()
+        return rep.copy(points = points, platformNrs = nrs, platformNames = names)
     }
 
     private fun namesRelated(a: String, b: String): Boolean {
@@ -278,6 +280,7 @@ object DepartureAlarmClient {
                     name = if (entry.name.length < existing.name.length) entry.name else existing.name,
                     points = (existing.points + entry.points + listOf(entry.lat to entry.lon)).distinct(),
                     platformNrs = (existing.platformNrs + entry.platformNrs).distinct(),
+                    platformNames = existing.platformNames + entry.platformNames,
                 )
             } else merged.add(entry)
         }
@@ -329,6 +332,7 @@ object DepartureAlarmClient {
         val platforms = o.optJSONArray("platforms")
         val points = mutableListOf<Pair<Double, Double>>()
         val nrs = mutableListOf<Long>()
+        val names = mutableMapOf<Long, String>()
         if (platforms != null) {
             for (i in 0 until platforms.length()) {
                 val pl = platforms.optJSONObject(i) ?: continue
@@ -336,7 +340,11 @@ object DepartureAlarmClient {
                 val lo = pl.optDouble("lon")
                 if (la != 0.0 && lo != 0.0) points.add(la to lo)
                 val nr = pl.optLong("nr", 0)
-                if (nr > 0) nrs.add(nr)
+                if (nr > 0) {
+                    nrs.add(nr)
+                    val pn = pl.optString("name")
+                    if (pn.isNotBlank()) names[nr] = pn
+                }
             }
         }
         return StopInfo(
@@ -347,10 +355,11 @@ object DepartureAlarmClient {
             points = points,
             stopNr = nrs.firstOrNull() ?: o.optString("id").toLongOrNull() ?: 0,
             platformNrs = nrs,
+            platformNames = names,
         )
     }
 
-    data class Passage(val line: String, val direction: String, val time: String)
+    data class Passage(val line: String, val direction: String, val time: String, val platform: String = "")
 
     /**
      * Planned (timetable) departures of the stop nearest to [lat]/[lon] for one day
@@ -429,6 +438,7 @@ object DepartureAlarmClient {
         stopNr: Long = 0,
         platformNrs: List<Long> = emptyList(),
         days: Int = 7,
+        platformNames: Map<Long, String> = emptyMap(),
     ): Map<String, List<Passage>> {
         lastBoardError = null
         val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
@@ -450,7 +460,11 @@ object DepartureAlarmClient {
                     if (json == null || json.optBoolean("ok", true) == false) {
                         lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
                         emptyMap()
-                    } else parseCatalogDays(json)
+                    } else {
+                        val nr = entry.removePrefix("stopnr=").toLongOrNull()
+                        val label = nr?.let { platformNames[it] } ?: (if (nr != null) nr.toString() else "")
+                        parseCatalogDays(json, label)
+                    }
                 }
             }.awaitAll()
         }
@@ -461,7 +475,7 @@ object DepartureAlarmClient {
         return out.mapValues { it.value.distinct().sortedBy { p -> p.time } }
     }
 
-    private fun parseCatalogDays(json: JSONObject): Map<String, List<Passage>> {
+    private fun parseCatalogDays(json: JSONObject, platform: String = ""): Map<String, List<Passage>> {
         val daysArr = json.optJSONArray("days") ?: return emptyMap()
         val out = mutableMapOf<String, MutableList<Passage>>()
         for (i in 0 until daysArr.length()) {
@@ -477,10 +491,10 @@ object DepartureAlarmClient {
                     val nextDay = daysArr.optJSONObject(i + 1)?.optString("day") ?: continue
                     if (nextDay.length != 8) continue
                     val p = parsePassage(e, true) ?: continue
-                    out.getOrPut(nextDay) { mutableListOf() }.add(p)
+                    out.getOrPut(nextDay) { mutableListOf() }.add(p.copy(platform = platform))
                 } else {
                     val p = parsePassage(e, false) ?: continue
-                    out.getOrPut(day) { mutableListOf() }.add(p)
+                    out.getOrPut(day) { mutableListOf() }.add(p.copy(platform = platform))
                 }
             }
         }
