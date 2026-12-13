@@ -270,6 +270,31 @@ private fun Fragment.showAddDepartureDialog() {
         }
     }
 
+    fun sourceOptions(): List<Pair<String, Int>> {
+        val sel = stop
+        val opts = mutableListOf<Pair<String, Int>>()
+        if (sel != null) {
+            when (DepartureAlarmClient.regionSourceFor(sel.lat, sel.lon, sel.id)) {
+                Constants.ALARM_SOURCE_KVG -> opts.add(Constants.ALARM_SOURCE_KVG to R.string.alarm_source_kvg)
+                Constants.ALARM_SOURCE_VBB -> opts.add(Constants.ALARM_SOURCE_VBB to R.string.alarm_source_vbb)
+            }
+        }
+        opts.add(Constants.ALARM_SOURCE_GTFSDE to R.string.alarm_source_gtfsde)
+        opts.add(Constants.ALARM_SOURCE_NAHSH to R.string.alarm_source_nahsh)
+        return opts
+    }
+
+    fun defaultSourceFor(sel: DepartureAlarmClient.StopInfo?): String =
+        sel?.let { DepartureAlarmClient.regionSourceFor(it.lat, it.lon, it.id) }.orEmpty()
+            .ifEmpty { Constants.ALARM_SOURCE_GTFSDE }
+
+    fun sourceLabelRes(s: String): Int = when (s) {
+        Constants.ALARM_SOURCE_KVG -> R.string.alarm_source_kvg
+        Constants.ALARM_SOURCE_VBB -> R.string.alarm_source_vbb
+        Constants.ALARM_SOURCE_NAHSH -> R.string.alarm_source_nahsh
+        else -> R.string.alarm_source_gtfsde
+    }
+
     fun timesForDay(day: Int): List<String> {
         val key = dayParam(day)
         val cached = dayPassageCache[key]
@@ -399,6 +424,8 @@ private fun Fragment.showAddDepartureDialog() {
                                                     boardLoading = true
                                                     lineSpinner?.visibility = View.VISIBLE
                                                     directionSpinner?.visibility = View.VISIBLE
+                                                    source = defaultSourceFor(match)
+                                                    sourceRow.setText(sourceLabelRes(source))
                                                     refreshLineRows()
                                                     loadAllDays()
                                                 }
@@ -607,9 +634,11 @@ private fun Fragment.showAddDepartureDialog() {
                 sourceRow = pickerRow(R.string.alarm_source).apply {
                     setText(R.string.alarm_source_gtfsde)
                     setOnClickListener { anchor ->
-                        showPicker(anchor, listOf(getString(R.string.alarm_source_nahsh), getString(R.string.alarm_source_gtfsde))) { index ->
-                            source = if (index == 1) Constants.ALARM_SOURCE_GTFSDE else Constants.ALARM_SOURCE_NAHSH
-                            setText(if (index == 1) R.string.alarm_source_gtfsde else R.string.alarm_source_nahsh)
+                        val opts = sourceOptions()
+                        showPicker(anchor, opts.map { getString(it.second) }) { index ->
+                            val picked = opts.getOrNull(index) ?: return@showPicker
+                            source = picked.first
+                            setText(picked.second)
                         }
                     }
                 }
@@ -628,6 +657,8 @@ private fun Fragment.showAddDepartureDialog() {
                     boardLoading = false
                     lineSpinner?.visibility = View.GONE
                     directionSpinner?.visibility = View.GONE
+                    source = Constants.ALARM_SOURCE_GTFSDE
+                    sourceRow.setText(R.string.alarm_source_gtfsde)
                     stopListContainer.removeAllViews()
                     stopListScroll.visibility = View.GONE
                     stopListHeader.text = ""
@@ -649,6 +680,7 @@ private fun Fragment.showAddDepartureDialog() {
                     id = UUID.randomUUID().toString(),
                     source = source,
                     stopName = selected.name,
+                    stopId = selected.id,
                     lat = if (selected.lat.isNaN()) 0.0 else selected.lat,
                     lon = if (selected.lon.isNaN()) 0.0 else selected.lon,
                     line = line,

@@ -172,9 +172,11 @@
     <string name="alarm_dialog_title">Abfahrts-Alarme</string>
     <string name="alarm_add">Verbindung hinzufügen</string>
     <string name="alarm_empty">Noch keine Verbindungen beobachtet</string>
-    <string name="alarm_source">Quelle</string>
+    <string name="alarm_source">Echtzeit-Quelle (Status)</string>
     <string name="alarm_source_nahsh">nah.sh / DELFI-Pool (Schleswig-Holstein)</string>
     <string name="alarm_source_gtfsde">gtfs.de free (bundesweit)</string>
+    <string name="alarm_source_kvg">KVG Echtzeit (Kiel)</string>
+    <string name="alarm_source_vbb">BVG/VBB Echtzeit (Berlin)</string>
     <string name="alarm_stop">Haltestelle</string>
     <string name="alarm_lat">Breitengrad</string>
     <string name="alarm_lon">Längengrad</string>

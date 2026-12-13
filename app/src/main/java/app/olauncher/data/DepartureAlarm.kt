@@ -16,6 +16,7 @@ data class WatchedDeparture(
     val id: String,
     val source: String,
     val stopName: String,
+    val stopId: String = "",
     val lat: Double,
     val lon: Double,
     val line: String,
@@ -79,6 +80,7 @@ object DepartureAlarmCodec {
     private const val KEY_ID = "id"
     private const val KEY_SOURCE = "source"
     private const val KEY_STOP = "stop"
+    private const val KEY_STOPID = "stopid"
     private const val KEY_LAT = "lat"
     private const val KEY_LON = "lon"
     private const val KEY_LINE = "line"
@@ -93,6 +95,7 @@ object DepartureAlarmCodec {
                 put(KEY_ID, watched.id)
                 put(KEY_SOURCE, watched.source)
                 put(KEY_STOP, watched.stopName)
+                put(KEY_STOPID, watched.stopId)
                 put(KEY_LAT, watched.lat)
                 put(KEY_LON, watched.lon)
                 put(KEY_LINE, watched.line)
@@ -117,6 +120,7 @@ object DepartureAlarmCodec {
                     id = json.optString(KEY_ID),
                     source = json.optString(KEY_SOURCE),
                     stopName = json.optString(KEY_STOP),
+                    stopId = json.optString(KEY_STOPID),
                     lat = json.optDouble(KEY_LAT),
                     lon = json.optDouble(KEY_LON),
                     line = json.optString(KEY_LINE),
