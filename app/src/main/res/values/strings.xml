@@ -59,6 +59,7 @@
     <string name="tile_rename_reset">Reset name</string>
     <string name="tile_rename_reset_failed">The original app name is not available</string>
     <string name="tile_name_hint">Name shown on the home screen</string>
+    <string name="tile_app_info">App info</string>
     <string name="tile_delete">Delete tile</string>
     <string name="picker_hint_app_or_group">Choose an app, or create a group</string>
     <string name="picker_hint_group_or_rename">Choose an app, or rename the group</string>

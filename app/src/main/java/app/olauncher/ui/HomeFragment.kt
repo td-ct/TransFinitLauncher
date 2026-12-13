@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
+import android.net.Uri
+import android.provider.Settings
 import android.content.res.Configuration
 import android.os.BatteryManager
 import android.os.Build
@@ -102,6 +105,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         private const val MENU_TILE_RENAME = 5
         private const val MENU_TILE_RESET = 6
         private const val MENU_TILE_GROUP = 7
+        private const val MENU_TILE_APP_INFO = 8
+        private const val MENU_SHORTCUT_BASE = 1000
         private const val WALLPAPER_TICK_MS = 20_000L
     }
 
@@ -746,21 +751,27 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val appTile = tile as? HomeTile.App
         val groupTile = tile as? HomeTile.Group
         val customName = appTile != null && hasCustomName(appTile)
+        val shortcuts = if (appTile != null) appShortcuts(appTile) else emptyList()
         view.showPopupMenu(
             configure = { menu ->
-                menu.add(Menu.NONE, MENU_TILE_APP, 0, R.string.tile_choose_app_or_group)
+                var order = if (appTile != null) addAppSpecificEntries(menu, appTile, shortcuts) else 0
+                menu.add(Menu.NONE, MENU_TILE_APP, order++, R.string.tile_choose_app_or_group)
                 if (appTile != null)
-                    menu.add(Menu.NONE, MENU_TILE_RENAME, 1, R.string.tile_rename_title)
+                    menu.add(Menu.NONE, MENU_TILE_RENAME, order++, R.string.tile_rename_title)
                 if (customName)
-                    menu.add(Menu.NONE, MENU_TILE_RESET, 2, R.string.tile_rename_reset)
+                    menu.add(Menu.NONE, MENU_TILE_RESET, order++, R.string.tile_rename_reset)
                 if (groupTile != null)
-                    menu.add(Menu.NONE, MENU_TILE_GROUP, 3, R.string.group_rename_title)
-                menu.add(Menu.NONE, MENU_TILE_MOVE, 4, R.string.tile_move)
-                menu.add(Menu.NONE, MENU_TILE_ADD, 5, R.string.tile_add)
-                menu.add(Menu.NONE, MENU_TILE_DELETE, 6, R.string.tile_delete)
+                    menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
+                menu.add(Menu.NONE, MENU_TILE_MOVE, order++, R.string.tile_move)
+                menu.add(Menu.NONE, MENU_TILE_ADD, order++, R.string.tile_add)
+                menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
             },
         ) { item ->
-            when (item.itemId) {
+            when {
+                item.itemId == MENU_TILE_APP_INFO && appTile != null -> openAppInfo(appTile)
+                item.itemId >= MENU_SHORTCUT_BASE && appTile != null ->
+                    launchAppShortcut(appTile, shortcuts.getOrNull(item.itemId - MENU_SHORTCUT_BASE) ?: return@showPopupMenu)
+                else -> when (item.itemId) {
                 MENU_TILE_APP -> requestAppForTile(index)
                 MENU_TILE_RENAME -> renameGroupAppTile(index)
                 MENU_TILE_RESET -> resetGroupAppName(index)
@@ -768,6 +779,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 MENU_TILE_MOVE -> showMoveMenu(view, index)
                 MENU_TILE_ADD -> addEmptyTile()
                 MENU_TILE_DELETE -> mutateCurrentGroup { it.removeAt(index) }
+                }
             }
         }
     }
@@ -782,20 +794,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val appTile = tile as? HomeTile.App
         val groupTile = tile as? HomeTile.Group
         val customName = appTile != null && hasCustomName(appTile)
+        val shortcuts = if (appTile != null) appShortcuts(appTile) else emptyList()
         anchor.showPopupMenu(
             configure = { menu ->
-                menu.add(Menu.NONE, MENU_TILE_APP, 0, R.string.tile_choose_app_or_group)
+                var order = if (appTile != null) addAppSpecificEntries(menu, appTile, shortcuts) else 0
+                menu.add(Menu.NONE, MENU_TILE_APP, order++, R.string.tile_choose_app_or_group)
                 if (appTile != null)
-                    menu.add(Menu.NONE, MENU_TILE_RENAME, 1, R.string.tile_rename_title)
+                    menu.add(Menu.NONE, MENU_TILE_RENAME, order++, R.string.tile_rename_title)
                 if (customName)
-                    menu.add(Menu.NONE, MENU_TILE_RESET, 2, R.string.tile_rename_reset)
+                    menu.add(Menu.NONE, MENU_TILE_RESET, order++, R.string.tile_rename_reset)
                 if (groupTile != null)
-                    menu.add(Menu.NONE, MENU_TILE_GROUP, 3, R.string.group_rename_title)
-                menu.add(Menu.NONE, MENU_TILE_MOVE, 4, R.string.tile_move)
-                menu.add(Menu.NONE, MENU_TILE_DELETE, 5, R.string.tile_delete)
+                    menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
+                menu.add(Menu.NONE, MENU_TILE_MOVE, order++, R.string.tile_move)
+                menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
             },
         ) { item ->
-            when (item.itemId) {
+            when {
+                item.itemId == MENU_TILE_APP_INFO && appTile != null -> openAppInfo(appTile)
+                item.itemId >= MENU_SHORTCUT_BASE && appTile != null ->
+                    launchAppShortcut(appTile, shortcuts.getOrNull(item.itemId - MENU_SHORTCUT_BASE) ?: return@showPopupMenu)
+                else -> when (item.itemId) {
                 MENU_TILE_APP -> showAppList(
                     Constants.FLAG_SET_HOME_APP_1 + slot - 1,
                     appTile != null,
@@ -810,7 +828,60 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     prefs.setSlotTile(slot, HomeTile.Empty)
                     populateHomeScreen(false)
                 }
+                }
             }
+        }
+    }
+
+    private fun appShortcuts(tile: HomeTile.App): List<ShortcutInfo> = try {
+        val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val user = getUserHandleFromString(requireContext(), tile.user)
+        launcherApps.getShortcuts(tile.packageName, user)
+            ?.sortedBy { (it.shortLabel ?: it.longLabel ?: it.id).toString().lowercase() }
+            ?: emptyList()
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun addDivider(menu: Menu, order: Int): Int {
+        menu.add(Menu.NONE, Menu.NONE, order, "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500").isEnabled = false
+        return order + 1
+    }
+
+    private fun addAppSpecificEntries(menu: Menu, appTile: HomeTile.App, shortcuts: List<ShortcutInfo>): Int {
+        var order = 0
+        val infoItem = menu.add(Menu.NONE, MENU_TILE_APP_INFO, order++, R.string.tile_app_info)
+        try {
+            infoItem.icon = requireContext().packageManager.getApplicationIcon(appTile.packageName)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        order = addDivider(menu, order)
+        shortcuts.forEachIndexed { i, sc ->
+            menu.add(Menu.NONE, MENU_SHORTCUT_BASE + i, order++,
+                sc.shortLabel?.toString()?.ifBlank { null } ?: sc.longLabel?.toString() ?: sc.id)
+        }
+        if (shortcuts.isNotEmpty()) order = addDivider(menu, order)
+        return order
+    }
+
+    private fun openAppInfo(tile: HomeTile.App) {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${tile.packageName}")))
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun launchAppShortcut(tile: HomeTile.App, shortcut: ShortcutInfo) {
+        try {
+            val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            launcherApps.startShortcut(
+                tile.packageName, shortcut.id, null, null,
+                getUserHandleFromString(requireContext(), tile.user),
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
