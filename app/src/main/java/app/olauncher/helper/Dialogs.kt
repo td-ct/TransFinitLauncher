@@ -145,8 +145,10 @@ fun Context.createDialog(
             val maxHeight = (resources.displayMetrics.heightPixels * 0.85f).toInt()
             val current = dialog.window?.decorView?.height ?: 0
             if (current > maxHeight) {
-                binding.root.layoutParams =
-                    ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxHeight)
+                binding.root.layoutParams?.let { lp ->
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    lp.height = maxHeight
+                }
                 dialog.window?.setLayout(WindowManager.LayoutParams.WRAP_CONTENT, maxHeight)
             }
         }

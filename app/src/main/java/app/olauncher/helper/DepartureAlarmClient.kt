@@ -389,6 +389,40 @@ object DepartureAlarmClient {
         )
     }
 
+    /**
+     * Steig/Gleis labels (e.g. "A1", "C2", "6a") from the KVG geoservice stopPoints:
+     * the parenthetical suffix of each stopPoint name is matched to the nearest DELFI
+     * platform coordinate (pointNrs) within ~55 m.
+     */
+    suspend fun kvgPlatformLabels(
+        lat: Double,
+        lon: Double,
+        pointNrs: Map<Long, Pair<Double, Double>>,
+    ): Map<Long, String> {
+        if (pointNrs.isEmpty() || lat == 0.0) return emptyMap()
+        val dLat = 0.0016
+        val dLon = 0.0028
+        val bbox = "top=${((lat + dLat) * 3600000).toInt()}&bottom=${((lat - dLat) * 3600000).toInt()}" +
+            "&left=${((lon - dLon) * 3600000).toInt()}&right=${((lon + dLon) * 3600000).toInt()}"
+        val json = getJson("${Constants.ALARM_KVG_BASE}/geoserviceDispatcher/services/stopinfo/stopPoints?$bbox")
+            ?: return emptyMap()
+        val arr = json.optJSONArray("stopPoints") ?: return emptyMap()
+        val points = mutableListOf<Triple<Double, Double, String>>()
+        for (i in 0 until arr.length()) {
+            val sp = arr.optJSONObject(i) ?: continue
+            val la = normalizeCoord(sp.optDouble("latitude"), sp.optDouble("lat"))
+            val lo = normalizeCoord(sp.optDouble("longitude"), sp.optDouble("lon"))
+            val label = Regex("""\(([^)]+)\)\s*$""").find(sp.optString("name"))?.groupValues?.get(1)?.trim().orEmpty()
+            if (label.isNotEmpty() && la != 0.0 && lo != 0.0) points.add(Triple(la, lo, label))
+        }
+        if (points.isEmpty()) return emptyMap()
+        return pointNrs.mapNotNull { (nr, coord) ->
+            val best = points.minByOrNull { kotlin.math.hypot(it.first - coord.first, it.second - coord.second) }
+            if (best != null && kotlin.math.hypot(best.first - coord.first, best.second - coord.second) < 0.0005)
+                nr to best.third else null
+        }.toMap()
+    }
+
     data class Passage(val line: String, val direction: String, val time: String, val platform: String = "")
 
     /**
@@ -470,6 +504,7 @@ object DepartureAlarmClient {
         days: Int = 7,
         platformNames: Map<Long, String> = emptyMap(),
         pointNrs: Map<Long, Pair<Double, Double>> = emptyMap(),
+        stationCenters: List<Pair<Double, Double>> = emptyList(),
     ): Map<String, List<Passage>> {
         lastBoardError = null
         if (lat == 0.0 && lon == 0.0) {
@@ -484,17 +519,24 @@ object DepartureAlarmClient {
         }
         fun finish(out: MutableMap<String, MutableList<Passage>>) =
             out.mapValues { it.value.distinct().sortedBy { p -> p.time } }
-        // delfirouting v0.2.24+: ONE coordinate query aggregates ALL platforms of the
-        // nearest stop (stop.platforms[], per-dep stop_nr/stop_name) - no per-platform fan-out
-        val mainJson = getJson("${Constants.ALARM_BOARD_URL}?stopcatalog=$lat,$lon&days=$days")
-        if (mainJson == null || mainJson.optBoolean("ok", true) == false) {
-            lastBoardError = mainJson?.optString("msg")?.ifBlank { mainJson.optString("code") } ?: "catalog failed"
-            return emptyMap()
-        }
-        val aggregated = mainJson.optJSONObject("stop")?.optJSONArray("platforms") != null
+        // delfirouting v0.2.24+: ONE coordinate query per station center aggregates ALL
+        // platforms of that station (stop.platforms[], per-dep stop_nr/stop_name).
+        // At big stations (Kiel Hbf) train and bus halves are separate parent stations,
+        // so every station center found via ?stopnear=250m gets its own request.
+        val centers = (listOf(lat to lon) + stationCenters)
+            .filter { (la, lo) -> la != 0.0 || lo != 0.0 }.distinct().take(8)
         val out = mutableMapOf<String, MutableList<Passage>>()
-        mergeInto(out, parseCatalogDays(mainJson, nameByNr))
-        if (aggregated) return finish(out)
+        var anyAggregated = false
+        centers.forEach { (cla, clo) ->
+            val json = getJson("${Constants.ALARM_BOARD_URL}?stopcatalog=$cla,$clo&days=$days") ?: return@forEach
+            if (json.optBoolean("ok", true) == false) {
+                lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+                return@forEach
+            }
+            if (json.optJSONObject("stop")?.optJSONArray("platforms") != null) anyAggregated = true
+            mergeInto(out, parseCatalogDays(json, nameByNr))
+        }
+        if (anyAggregated) return finish(out)
         // legacy server without platform aggregation: one query per platform coordinate
         val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
         val entries = nrs.mapNotNull { nr ->

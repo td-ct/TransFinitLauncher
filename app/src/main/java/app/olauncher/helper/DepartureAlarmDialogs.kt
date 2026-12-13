@@ -139,6 +139,7 @@ private fun Fragment.showAddDepartureDialog() {
     var daysHeader: OutlinedTextView? = null
     var searchJob: Job? = null
     var catalogJob: Job? = null
+    var searchSpinner: ProgressBar? = null
     var pickingStop = false
     var boardLoading = false
     var lineSpinner: ProgressBar? = null
@@ -166,11 +167,6 @@ private fun Fragment.showAddDepartureDialog() {
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         }
 
-    fun dayCountLabel(): String {
-        val n = DAY_ORDER.count { loadedDays.contains(dayParam(it)) }.coerceAtMost(7)
-        return "($n/7)" + if (n >= 7) " \u2713" else ""
-    }
-
     fun allPassages(): List<DepartureAlarmClient.Passage> =
         dayPassageCache.values.flatten().distinct()
 
@@ -184,7 +180,7 @@ private fun Fragment.showAddDepartureDialog() {
             directionRow.setText(getString(R.string.alarm_direction) +
                 if (boardLoading || line.isBlank() || dirCount == 0) "" else " ($dirCount)")
         }
-        daysHeader?.text = getString(R.string.alarm_days) + " " + dayCountLabel()
+        daysHeader?.text = getString(R.string.alarm_days)
     }
 
     fun loadDayPassages(day: Int, onLoaded: (() -> Unit)? = null) {
@@ -238,7 +234,14 @@ private fun Fragment.showAddDepartureDialog() {
             val pointNrs = (near.flatMap { it.pointNrs.entries.map { e -> e.key to e.value } } +
                 selected.pointNrs.entries.map { e -> e.key to e.value })
                 .toMap()
-            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, nrs, 7, names, pointNrs)
+            val kvgLabels = try {
+                DepartureAlarmClient.kvgPlatformLabels(selected.lat, selected.lon, pointNrs)
+            } catch (e: Exception) { emptyMap() }
+            val namesWithLabels = names + kvgLabels
+            val catalog = DepartureAlarmClient.fetchStopCatalog(
+                selected.lat, selected.lon, selected.stopNr, nrs, 7, namesWithLabels, pointNrs,
+                stationCenters = near.map { it.lat to it.lon },
+            )
             launch(Dispatchers.Main) {
                 if (catalog.isNotEmpty()) {
                     catalog.forEach { (day, passages) ->
@@ -386,6 +389,7 @@ private fun Fragment.showAddDepartureDialog() {
                             if (query == lastQuery) return
                             lastQuery = query
                             if (query.isEmpty()) {
+                                searchSpinner?.visibility = View.GONE
                                 stopListContainer.removeAllViews()
                                 stopListScroll.visibility = View.GONE
                                 stopListHeader.text = ""
@@ -393,12 +397,14 @@ private fun Fragment.showAddDepartureDialog() {
                             }
                             var lastMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
                             searchJob?.cancel()
+                            searchSpinner?.visibility = View.VISIBLE
                             searchJob = GlobalScope.launch(Dispatchers.IO) {
                                 delay(300)
                                 if (!isActive) return@launch
                                 fun renderStopList(matches: List<DepartureAlarmClient.StopInfo>) {
                                     lastMatches = matches
                                     launch(Dispatchers.Main) {
+                                        searchSpinner?.visibility = View.GONE
                                         stopListContainer.removeAllViews()
                                         matches.forEach { match ->
                                             val selected = stop?.id == match.id && stop?.name == match.name
@@ -456,6 +462,12 @@ private fun Fragment.showAddDepartureDialog() {
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener { onClearSearch?.invoke() }
                     })
+                    searchSpinner = ProgressBar(context).apply {
+                        visibility = View.GONE
+                        layoutParams = LinearLayout.LayoutParams(24.dpToPx(), 24.dpToPx()).apply {
+                            marginStart = 8.dpToPx()
+                        }
+                    }.also { addView(it) }
                 })
                 addView(stopListHeader)
                 addView(stopListScroll)
@@ -645,6 +657,7 @@ private fun Fragment.showAddDepartureDialog() {
                 addView(sourceRow)
                 onClearSearch = {
                     pickingStop = true
+                    searchSpinner?.visibility = View.GONE
                     stopSearch.setText("")
                     stop = null
                     line = ""
