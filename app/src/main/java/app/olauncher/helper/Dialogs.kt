@@ -47,14 +47,29 @@ fun View.showPopupMenu(
         val spaceAbove = location[1]
         val itemHeight = context.listPreferredItemHeight()
         val menuHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
-        val available = maxOf(spaceBelow, spaceAbove).coerceAtLeast(itemHeight)
+        val openUp = menuHeight > spaceBelow && spaceAbove > spaceBelow
+        val available = (if (openUp) spaceAbove else spaceBelow).coerceAtLeast(itemHeight)
         listPopup.setHeight(minOf(menuHeight, available))
-        if (menuHeight > spaceBelow && spaceAbove > spaceBelow)
+        if (openUp)
             listPopup.setDropDownGravity(Gravity.TOP or Gravity.END)
         listPopup.setBackgroundDrawable(context.menuPanel(spec))
+        if (menuHeight > available) listPopup.showPermanentScrollBar()
     }
     popup.show()
     return popup
+}
+
+private fun ListPopupWindow.showPermanentScrollBar() = try {
+    val field = ListPopupWindow::class.java.getDeclaredField("mDropDownList")
+    field.isAccessible = true
+    (field.get(this) as? android.widget.ListView)?.isScrollbarFadingEnabled = false
+} catch (ignored: Exception) {
+    try {
+        val field = ListPopupWindow::class.java.getDeclaredField("mList")
+        field.isAccessible = true
+        (field.get(this) as? android.widget.ListView)?.isScrollbarFadingEnabled = false
+    } catch (ignored2: Exception) {
+    }
 }
 
 private fun Context.listPreferredItemHeight(): Int {
