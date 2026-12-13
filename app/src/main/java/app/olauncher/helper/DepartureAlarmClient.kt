@@ -11,6 +11,7 @@ import app.olauncher.data.evaluateDeparture
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.data.worstStatus
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
