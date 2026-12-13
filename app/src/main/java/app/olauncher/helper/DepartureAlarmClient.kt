@@ -10,6 +10,8 @@ import app.olauncher.data.WatchedDeparture
 import app.olauncher.data.evaluateDeparture
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.data.worstStatus
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -24,10 +26,10 @@ object DepartureAlarmClient {
         else -> Constants.ALARM_URL_NAHSH
     }
 
-    private fun getJson(url: String): JSONObject? {
+    private fun getJson(url: String, connectMs: Int = 10000, readMs: Int = 12000): JSONObject? {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000
-            readTimeout = 15000
+            connectTimeout = connectMs
+            readTimeout = readMs
             requestMethod = "GET"
         }
         return try {
@@ -58,39 +60,60 @@ object DepartureAlarmClient {
         return dbStopsCache!!
     }
 
-    /**
-     * Online stop search: one request per query against the KVG geoservice stop AND
-     * stopPoint lists, merged with the bundled DB station list (the geoservice lists
-     * do not contain the DB stations), filtered client-side; nothing is cached.
-     */
-    fun searchStopsOnline(context: Context, query: String): List<StopInfo> {
+    private fun stopMergeKey(name: String): String =
+        name.lowercase().replace(Regex("[^a-z\u00e0-\u00f6\u00f8-\u00ff]"), "")
+
+    /** Bundled DB stations matching [query]; instant, no network. */
+    fun searchStopsLocal(context: Context, query: String): List<StopInfo> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
-        val all = dbStops(context).filter { it.name.lowercase().contains(needle) }.toMutableList()
-        val byName = all.associateBy { it.name.lowercase() }.toMutableMap()
-        for (url in listOf(Constants.ALARM_STOPS_URL, Constants.ALARM_STOPPOINTS_URL)) {
-            val json = getJson(url) ?: continue
-            for (key in listOf("stops", "stopPoints")) {
-                val array = json.optJSONArray(key) ?: continue
-                val isStopList = key == "stops"
-                for (index in 0 until array.length()) {
-                    val stop = array.optJSONObject(index) ?: continue
-                    var name = stop.optString("name")
-                    if (name.isBlank()) continue
-                    name = name.replace(Regex("""[\\s\\u00A0]*\\([^)]*\\)[\\s\\u00A0]*$"""), "")
-                    if (!name.lowercase().contains(needle)) continue
-                    val entry = StopInfo(
-                        id = stop.optString("shortName").ifBlank { stop.optString("id") },
-                        name = name,
-                        lat = normalizeCoord(stop.optDouble("latitude"), stop.optDouble("lat")),
-                        lon = normalizeCoord(stop.optDouble("longitude"), stop.optDouble("lon")),
-                    )
-                    val key = name.lowercase().replace(Regex("[^a-zà-öø-ÿ]"), "")
-                    val existing = byName[key]
-                    if (existing == null || (isStopList && !existing.id.startsWith("DB:") && entry.id.isNotBlank()))
-                        byName[key] = entry
+        return dbStops(context).filter { it.name.lowercase().contains(needle) }
+    }
+
+    /**
+     * Online stop search: the KVG geoservice stop AND stopPoint lists are queried
+     * in parallel (one request each), merged with the bundled DB station list (the
+     * geoservice lists do not contain the DB stations), filtered client-side.
+     */
+    suspend fun searchStopsOnline(context: Context, query: String): List<StopInfo> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return emptyList()
+        val byName = searchStopsLocal(context, query)
+            .associateBy { stopMergeKey(it.name) }
+            .toMutableMap()
+        val collected = coroutineScope {
+            listOf(Constants.ALARM_STOPS_URL to true, Constants.ALARM_STOPPOINTS_URL to false)
+                .map { (url, isStopList) ->
+                    async {
+                        val json = getJson(url) ?: return@async emptyList<Pair<Boolean, StopInfo>>()
+                        val out = mutableListOf<Pair<Boolean, StopInfo>>()
+                        for (key in listOf("stops", "stopPoints")) {
+                            val array = json.optJSONArray(key) ?: continue
+                            for (index in 0 until array.length()) {
+                                val stop = array.optJSONObject(index) ?: continue
+                                var name = stop.optString("name")
+                                if (name.isBlank()) continue
+                                name = name.replace(Regex("""[\\s\\u00A0]*\\([^)]*\\)[\\s\\u00A0]*$"""), "")
+                                if (!name.lowercase().contains(needle)) continue
+                                val entry = StopInfo(
+                                    id = stop.optString("shortName").ifBlank { stop.optString("id") },
+                                    name = name,
+                                    lat = normalizeCoord(stop.optDouble("latitude"), stop.optDouble("lat")),
+                                    lon = normalizeCoord(stop.optDouble("longitude"), stop.optDouble("lon")),
+                                )
+                                out.add(isStopList to entry)
+                            }
+                        }
+                        out
+                    }.await()
                 }
-            }
+                .flatten()
+        }
+        collected.forEach { (isStopList, entry) ->
+            val key = stopMergeKey(entry.name)
+            val existing = byName[key]
+            if (existing == null || (isStopList && !existing.id.startsWith("DB:") && entry.id.isNotBlank()))
+                byName[key] = entry
         }
         return byName.values.sortedBy { it.name.lowercase() }.take(50)
     }
@@ -102,9 +125,10 @@ object DepartureAlarmClient {
      * (`day` as YYYYMMDD, today when null): the whole day via t=00:00&dur=1440.
      * Board endpoint of delfirouting.php, response deps[]: line, dir, dep (HH:MM).
      */
+    @Volatile
     var lastBoardError: String? = null
 
-    fun fetchPlannedDepartures(lat: Double, lon: Double, day: String? = null): List<Passage> {
+    suspend fun fetchPlannedDepartures(lat: Double, lon: Double, day: String? = null): List<Passage> {
         lastBoardError = null
         if (lat == 0.0 && lon == 0.0) {
             lastBoardError = "no coordinates"
@@ -115,14 +139,18 @@ object DepartureAlarmClient {
             "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
         }
         val dayParam = "&day=$effectiveDay"
-        val result = mutableListOf<Passage>()
-        for (window in listOf("00:00" to 720, "12:00" to 720)) {
-            val url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=${window.first}&dur=${window.second}&limit=200$dayParam"
-            val json = getJson(url)
-            if (json != null && json.optBoolean("ok", true) == false && result.isEmpty())
-                lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
-            result.addAll(parseBoard(json))
-        }
+        val windows = coroutineScope {
+            listOf("00:00" to 720, "12:00" to 720).map { window ->
+                async {
+                    val url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=${window.first}&dur=${window.second}&limit=200$dayParam"
+                    val json = getJson(url)
+                    if (json != null && json.optBoolean("ok", true) == false)
+                        lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+                    parseBoard(json)
+                }
+            }.awaitAll()
+        }.flatten()
+        val result = windows.toMutableList()
         if (result.isEmpty()) {
             val swapped = getJson("${Constants.ALARM_BOARD_URL}?dep=$lon,$lat&t=00:00&dur=1440&limit=200$dayParam")
             result.addAll(parseBoard(swapped))

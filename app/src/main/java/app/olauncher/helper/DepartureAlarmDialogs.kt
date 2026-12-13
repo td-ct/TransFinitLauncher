@@ -253,10 +253,11 @@ private fun Fragment.showAddDepartureDialog() {
                                 stopListHeader.text = ""
                                 return
                             }
+                            var lastMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
                             GlobalScope.launch(Dispatchers.IO) {
-                                val matches = DepartureAlarmClient.searchStopsOnline(requireContext(), query)
-                                launch(Dispatchers.Main) {
-                                    fun renderStopList() {
+                                fun renderStopList(matches: List<DepartureAlarmClient.StopInfo>) {
+                                    lastMatches = matches
+                                    launch(Dispatchers.Main) {
                                         stopListContainer.removeAllViews()
                                         matches.forEach { match ->
                                             val selected = stop?.id == match.id && stop?.name == match.name
@@ -267,7 +268,7 @@ private fun Fragment.showAddDepartureDialog() {
                                                 setOnClickListener {
                                                     stop = match
                                                     setText(match.name)
-                                                    renderStopList()
+                                                    renderStopList(lastMatches)
                                                     line = ""
                                                     direction = ""
                                                     dayTimes.clear()
@@ -282,8 +283,11 @@ private fun Fragment.showAddDepartureDialog() {
                                         stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
                                         stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
                                     }
-                                    renderStopList()
                                 }
+                                val local = DepartureAlarmClient.searchStopsLocal(requireContext(), query)
+                                renderStopList(local)
+                                val matches = DepartureAlarmClient.searchStopsOnline(requireContext(), query)
+                                renderStopList(matches)
                             }
                         }
                         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
