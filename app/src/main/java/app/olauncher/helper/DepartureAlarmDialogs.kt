@@ -141,6 +141,8 @@ private fun Fragment.showAddDepartureDialog() {
     var lineSpinner: ProgressBar? = null
     var directionSpinner: ProgressBar? = null
     var onClearSearch: (() -> Unit)? = null
+    var refreshDaysHook: (() -> Unit)? = null
+    var lastPickedTime: String? = null
     val loadedDays = mutableSetOf<String>()
     val dayRetries = mutableMapOf<String, Int>()
     var onDayLoaded: (() -> Unit)? = null
@@ -342,6 +344,8 @@ private fun Fragment.showAddDepartureDialog() {
                                                     line = ""
                                                     direction = ""
                                                     dayTimes.clear()
+                                                    selectedDays.clear()
+                                                    refreshDaysHook?.invoke()
                                                     dayPassageCache.clear()
                                                     loadedDays.clear()
                                                     dayRetries.clear()
@@ -403,6 +407,8 @@ private fun Fragment.showAddDepartureDialog() {
                             setText(line)
                             direction = ""
                             dayTimes.clear()
+                            selectedDays.clear()
+                            refreshDaysHook?.invoke()
                             directionRow.setText(R.string.alarm_direction)
                         }
                     }
@@ -433,6 +439,8 @@ private fun Fragment.showAddDepartureDialog() {
                             direction = dirs.getOrNull(index).orEmpty()
                             setText(direction)
                             dayTimes.clear()
+                            selectedDays.clear()
+                            refreshDaysHook?.invoke()
                             refreshTimeRow()
                         }
                     }
@@ -463,13 +471,15 @@ private fun Fragment.showAddDepartureDialog() {
                     view.alpha = if (active) 1f else 0.4f
                     view.text = (if (active) "\u2713" else "") + dayLabel(day)
                 }
+                refreshDaysHook = { dayViews.forEach { (d, v) -> refreshDayView(v, d) } }
                 DAY_ORDER.forEach { day ->
                     dayRow.addView(OutlinedTextView(context).apply {
                         dayViews[day] = this
                         refreshDayView(this, day)
                         setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 4.dpToPx())
                         setOnClickListener {
-                            val reference = dayTimes[currentDay]
+                            val reference = lastPickedTime
+                                ?: dayTimes[currentDay]
                                 ?: dayTimes.values.firstOrNull()
                             currentDay = day
                             if (selectedDays.contains(day)) {
@@ -502,12 +512,21 @@ private fun Fragment.showAddDepartureDialog() {
                         val times = timesForDay(currentDay)
                         val idx = times.indexOf(dayTimes[currentDay].orEmpty())
                         if (idx > 0) dayTimes[currentDay] = times[idx - 1]
+                        lastPickedTime = dayTimes[currentDay]
                         refreshTimeRow()
                     }
                 })
                 onDayLoaded = { refreshTimeRow() }
                 timeLabel = OutlinedTextView(context).apply {
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                    setOnClickListener {
+                        val times = timesForDay(currentDay)
+                        showListDialog(R.string.alarm_time, times) { index ->
+                            dayTimes[currentDay] = times.getOrNull(index).orEmpty()
+                            lastPickedTime = dayTimes[currentDay]
+                            refreshTimeRow()
+                        }
+                    }
                 }
                 timeRowLayout.addView(timeLabel!!)
                 timeRowLayout.addView(OutlinedTextView(context).apply {
@@ -517,6 +536,7 @@ private fun Fragment.showAddDepartureDialog() {
                         val times = timesForDay(currentDay)
                         val idx = times.indexOf(dayTimes[currentDay].orEmpty())
                         if (idx >= 0 && idx < times.size - 1) dayTimes[currentDay] = times[idx + 1]
+                        lastPickedTime = dayTimes[currentDay]
                         refreshTimeRow()
                     }
                 })
