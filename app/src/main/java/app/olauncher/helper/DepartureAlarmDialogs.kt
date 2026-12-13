@@ -138,6 +138,7 @@ private fun Fragment.showAddDepartureDialog() {
     lateinit var directionRow: OutlinedTextView
     var daysHeader: OutlinedTextView? = null
     var searchJob: Job? = null
+    var catalogJob: Job? = null
     var pickingStop = false
     var boardLoading = false
     var lineSpinner: ProgressBar? = null
@@ -196,7 +197,7 @@ private fun Fragment.showAddDepartureDialog() {
         }
         loadedDays.add(key)
         GlobalScope.launch(Dispatchers.IO) {
-            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key, selected.allPoints())
+            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key)
             if (result.isNotEmpty()) dayPassageCache[key] = result
             val error = DepartureAlarmClient.lastBoardError
             launch(Dispatchers.Main) {
@@ -223,7 +224,8 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun loadAllDays() {
         val selected = stop ?: return
-        GlobalScope.launch(Dispatchers.IO) {
+        catalogJob?.cancel()
+        catalogJob = GlobalScope.launch(Dispatchers.IO) {
           try {
             val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 250)
             val nrs = (near.flatMap { it.platformNrs + it.stopNr } +

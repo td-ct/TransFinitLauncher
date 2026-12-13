@@ -455,40 +455,55 @@ object DepartureAlarmClient {
         pointNrs: Map<Long, Pair<Double, Double>> = emptyMap(),
     ): Map<String, List<Passage>> {
         lastBoardError = null
-        val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
-        val coordEntry = if (lat != 0.0 || lon != 0.0) "stopcatalog=$lat,$lon" to "" else null
-        val platformEntries = nrs.mapNotNull { nr ->
-            val coord = pointNrs[nr] ?: (if (nr == stopNr && lat != 0.0 && lon != 0.0) lat to lon else null)
-            coord?.let { "stopcatalog=${it.first},${it.second}" to (platformNames[nr] ?: nr.toString()) }
-        }
-        val entries = (platformEntries + listOfNotNull(coordEntry)).distinctBy { it.first }
-        if (entries.isEmpty()) {
+        if (lat == 0.0 && lon == 0.0) {
             lastBoardError = "no coordinates"
             return emptyMap()
         }
-        val labelByUrl = entries.toMap()
+        val nameByNr = platformNames.toMutableMap().apply {
+            pointNrs.keys.forEach { nr -> if (!containsKey(nr)) put(nr, nr.toString()) }
+        }
+        fun mergeInto(out: MutableMap<String, MutableList<Passage>>, map: Map<String, List<Passage>>) {
+            map.forEach { (day, passages) -> out.getOrPut(day) { mutableListOf() }.addAll(passages) }
+        }
+        fun finish(out: MutableMap<String, MutableList<Passage>>) =
+            out.mapValues { it.value.distinct().sortedBy { p -> p.time } }
+        // delfirouting v0.2.24+: ONE coordinate query aggregates ALL platforms of the
+        // nearest stop (stop.platforms[], per-dep stop_nr/stop_name) - no per-platform fan-out
+        val mainJson = getJson("${Constants.ALARM_BOARD_URL}?stopcatalog=$lat,$lon&days=$days")
+        if (mainJson == null || mainJson.optBoolean("ok", true) == false) {
+            lastBoardError = mainJson?.optString("msg")?.ifBlank { mainJson.optString("code") } ?: "catalog failed"
+            return emptyMap()
+        }
+        val aggregated = mainJson.optJSONObject("stop")?.optJSONArray("platforms") != null
+        val out = mutableMapOf<String, MutableList<Passage>>()
+        mergeInto(out, parseCatalogDays(mainJson, nameByNr))
+        if (aggregated) return finish(out)
+        // legacy server without platform aggregation: one query per platform coordinate
+        val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
+        val entries = nrs.mapNotNull { nr ->
+            val coord = pointNrs[nr] ?: (if (nr == stopNr) lat to lon else null)
+            coord?.let { "stopcatalog=${it.first},${it.second}" to (platformNames[nr] ?: nr.toString()) }
+        }.distinctBy { it.first }
         val results = coroutineScope {
-            entries.map { (entry, _) ->
+            entries.map { (entry, label) ->
                 async {
-                    val url = "${Constants.ALARM_BOARD_URL}?$entry&days=$days"
-                    val json = getJson(url)
+                    val json = getJson("${Constants.ALARM_BOARD_URL}?$entry&days=$days")
                     if (json == null || json.optBoolean("ok", true) == false) {
                         lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
                         emptyMap()
                     } else {
-                        parseCatalogDays(json, labelByUrl[entry] ?: "")
+                        parseCatalogDays(json, nameByNr).mapValues { (_, ps) ->
+                            ps.map { it.copy(platform = it.platform.ifBlank { label }) }
+                        }
                     }
                 }
             }.awaitAll()
         }
-        val out = mutableMapOf<String, MutableList<Passage>>()
-        results.forEach { map ->
-            map.forEach { (day, passages) -> out.getOrPut(day) { mutableListOf() }.addAll(passages) }
-        }
-        return out.mapValues { it.value.distinct().sortedBy { p -> p.time } }
+        results.forEach { mergeInto(out, it) }
+        return finish(out)
     }
 
-    private fun parseCatalogDays(json: JSONObject, platform: String = ""): Map<String, List<Passage>> {
+    private fun parseCatalogDays(json: JSONObject, nameByNr: Map<Long, String> = emptyMap()): Map<String, List<Passage>> {
         val daysArr = json.optJSONArray("days") ?: return emptyMap()
         val out = mutableMapOf<String, MutableList<Passage>>()
         for (i in 0 until daysArr.length()) {
@@ -503,18 +518,18 @@ object DepartureAlarmClient {
                     if (i + 1 >= daysArr.length()) continue
                     val nextDay = daysArr.optJSONObject(i + 1)?.optString("day") ?: continue
                     if (nextDay.length != 8) continue
-                    val p = parsePassage(e, true) ?: continue
-                    out.getOrPut(nextDay) { mutableListOf() }.add(p.copy(platform = platform))
+                    val p = parsePassage(e, true, nameByNr) ?: continue
+                    out.getOrPut(nextDay) { mutableListOf() }.add(p)
                 } else {
-                    val p = parsePassage(e, false) ?: continue
-                    out.getOrPut(day) { mutableListOf() }.add(p.copy(platform = platform))
+                    val p = parsePassage(e, false, nameByNr) ?: continue
+                    out.getOrPut(day) { mutableListOf() }.add(p)
                 }
             }
         }
         return out.mapValues { it.value.distinct().sortedBy { p -> p.time } }
     }
 
-    private fun parsePassage(d: JSONObject, afterMidnight: Boolean): Passage? {
+    private fun parsePassage(d: JSONObject, afterMidnight: Boolean, nameByNr: Map<Long, String> = emptyMap()): Passage? {
         val line = d.optString("line")
         val depMin = d.optInt("depMin", -1)
         val time = when {
@@ -524,7 +539,9 @@ object DepartureAlarmClient {
             else -> normalizeHhMm(d.optString("dep"))
         }
         if (line.isBlank() || time.isBlank()) return null
-        return Passage(line, d.optString("dir"), time)
+        val stopNr = d.optLong("stop_nr", 0)
+        val platform = if (stopNr > 0) nameByNr[stopNr]?.takeIf { it.isNotBlank() } ?: "" else ""
+        return Passage(line, d.optString("dir"), time, platform)
     }
 
     private fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
