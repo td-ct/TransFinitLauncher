@@ -1,18 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">Ứng dụng</string>
-    <string name="set_as_default_launcher">Đặt làm trình khởi chạy mặc định</string>
-    <string name="set_as_default_launcher_u"><u>Đặt làm trình khởi chạy mặc định</u></string>
-    <string name="set_as_default_launcher_first">Vui lòng đặt TransFinitLauncher làm mặc định trước</string>
+    <string name="set_as_default_launcher">Đặt làm trình chạy mặc định</string>
+    <string name="set_as_default_launcher_u">&lt;u&gt;Đặt làm trình chạy mặc định&lt;/u&gt;</string>
+    <string name="set_as_default_launcher_first">Hãy đặt TransFinitLauncher làm mặc định trước</string>
     <string name="app_text_color">Màu chữ</string>
-    <string name="double_tap_to_lock_screen">Chạm hai lần để khóa</string>
-    <string name="home_button_show_recents">Nút Home cho ứng dụng gần đây</string>
-    <string name="admin_permission_message">TransFinitLauncher cam kết sử dụng quyền trợ năng một cách có trách nhiệm. TransFinitLauncher không thu thập hoặc chia sẻ bất kỳ dữ liệu nào.</string>
+    <string name="double_tap_to_lock_screen">Nhấn đúp để khóa</string>
+    <string name="home_button_show_recents">Nút trang chủ cho ứng dụng gần đây</string>
+    <string name="admin_permission_message">TransFinitLauncher chỉ dùng quyền quản trị thiết bị cho một tính năng: khóa màn hình bằng nhấn đúp. TransFinitLauncher không thu thập hay chia sẻ bất kỳ dữ liệu nào.</string>
+    <string name="admin_permission_removed">Đã xóa quyền quản trị thiết bị.</string>
+    <string name="group_create_short">Nhóm</string>
+    <string name="group_create_title">Tạo nhóm</string>
+    <string name="group_name_hint">Tên nhóm</string>
+    <string name="group_name_required">Hãy nhập tên nhóm trước</string>
+    <string name="group_create_action">Tạo</string>
+    <string name="group_rename_title">Đổi tên nhóm</string>
+    <string name="group_rename_action">Đổi tên</string>
+    <string name="group_rename_short">Đổi tên</string>
+    <string name="group_level_full">Cấp này đã đầy</string>
+    <string name="tile_choose_app">Chọn ứng dụng</string>
+    <string name="tile_choose_app_or_group">Chọn ứng dụng hoặc nhóm</string>
+    <string name="tile_move">Di chuyển</string>
+    <string name="tile_add">Thêm ô</string>
+    <string name="tile_move_up">Lên một cấp</string>
+    <string name="tile_move_into">Vào %1$s</string>
+    <string name="tile_move_nowhere">Không có chỗ để chuyển ô này</string>
+    <string name="move_title">Di chuyển hoặc hoán đổi</string>
+    <string name="move_explanation">Trước tiên chọn một cấp: cấp 1, cấp này hoặc bất kỳ nhóm nào. Sau đó chọn vị trí: một ô hiện có sẽ được hoán đổi với ô này, một vị trí trống hoặc cuối cấp sẽ nhận nó. Không có gì bị mất và một ô có thể đổi cấp.</string>
+    <string name="move_choose_level">Chọn cấp</string>
+    <string name="move_level_one">Cấp 1 (ô 1-%1$d)</string>
+    <string name="move_level_group">%1$s%2$s</string>
+    <string name="move_level_current_suffix"> (cấp này)</string>
+    <string name="move_position_swap">Hoán đổi với %1$s</string>
+    <string name="move_position_empty">Ô %1$d (trống)</string>
+    <string name="move_position_end">Cuối cấp này</string>
+    <string name="move_empty_tile">ô trống</string>
+    <string name="tile_rename_title">Đổi tên ứng dụng</string>
+    <string name="tile_rename_reset">Đặt lại tên</string>
+    <string name="tile_rename_reset_failed">Tên gốc của ứng dụng không có sẵn</string>
+    <string name="tile_name_hint">Tên hiển thị trên màn hình chính</string>
+    <string name="tile_app_info">Thông tin ứng dụng</string>
+    <string name="tile_delete">Xóa ô</string>
+    <string name="picker_hint_app_or_group">Chọn một ứng dụng hoặc tạo nhóm</string>
+    <string name="picker_hint_group_or_rename">Chọn một ứng dụng hoặc đổi tên nhóm</string>
     <string name="about">Giới thiệu</string>
     <string name="off">Tắt</string>
     <string name="on">Bật</string>
     <string name="black">Đen</string>
     <string name="white">Trắng</string>
-    <string name="change_default_launcher">Đổi trình khởi chạy mặc định</string>
+    <string name="wallpaper">Hình nền</string>
+    <string name="keep_current">Giữ hiện tại</string>
+    <string name="theme_wallpaper_message">Giữ hình nền hiện tại hay chuyển sang hình nền đơn giản hợp với chủ đề mới?</string>
+    <string name="change_default_launcher">Đổi trình chạy mặc định</string>
+    <string name="backup_export">Xuất cài đặt và màn hình chính</string>
+    <string name="backup_import">Nhập cài đặt và màn hình chính</string>
+    <string name="backup_exported">Đã ghi bản sao lưu</string>
+    <string name="backup_imported">Đã khôi phục bản sao lưu</string>
+    <string name="backup_failed">Không thể đọc hoặc ghi tệp</string>
+    <string name="backup_import_message">Thao tác này sẽ thay thế mọi cài đặt hiện tại và toàn bộ màn hình chính bằng nội dung của tệp. Tiếp tục?</string>
+    <string name="backup_import_action">Nhập</string>
+    <string name="backup_file_name">olauncher-spinoff-backup.json</string>
+    <string name="custom_color">Màu tùy chỉnh</string>
+    <string name="custom_color_red">Đỏ</string>
+    <string name="custom_color_green">Xanh lá</string>
+    <string name="custom_color_blue">Xanh dương</string>
+    <string name="text_color_custom">Tùy chỉnh</string>
+    <string name="text_outline_custom">Viền chữ tùy chỉnh</string>
+    <string name="spinoff_footer">TransFinitLauncher by Pixcaelium</string>
+    <string name="legal_original_title">Olauncher gốc của tanujnotes</string>
+    <string name="legal_license">Giấy phép: GNU GPLv3</string>
+    <string name="legal_readme">README gốc trên GitHub</string>
+    <string name="legal_spinoff_title">TransFinitLauncher by Pixcaelium</string>
+    <string name="legal_origin">Xây dựng trên Olauncher của tanujnotes</string>
+    <string name="legal_origin_note">Bản gốc gọn gàng, tối giản của anh ấy là nền tảng - fork này chỉ thêm một vài thứ lên trên.</string>
+    <string name="legal_origin_github">Olauncher trên GitHub</string>
+    <string name="legal_origin_twitter">@tanujnotes</string>
+    <string name="legal_origin_site">tanujnotes.github.io</string>
+    <string name="legal_origin_coffee">Mua cho tôi một cà phê</string>
+    <string name="legal_origin_play">Olauncher trên Google Play</string>
+    <string name="legal_site">pixcaelium.de</string>
+    <string name="legal_privacy">Chính sách quyền riêng tư</string>
+    <string name="legal_imprint">Thông báo pháp lý (Impressum)</string>
+    <string name="legal_data_safety">An toàn dữ liệu (Google Play)</string>
+    <string name="legal_data_safety_message">TransFinitLauncher lưu mọi thứ trên thiết bị: cài đặt, nhóm màn hình chính, ứng dụng ẩn và thông tin hình nền. Không có gì được tải lên, không có tài khoản, nên cũng không có gì để xóa.
+
+Tìm kiếm ứng dụng chạy hoàn toàn trên thiết bị và không bao giờ gửi gì đi - nó chỉ lọc các ứng dụng đã cài. Khi tìm kiếm không ra ứng dụng nào, hoàn toàn không có gì được gửi: không tìm web, không yêu cầu, không ứng dụng khác. Lưu lượng mạng duy nhất của chính ứng dụng là tải ảnh hình nền từ Openverse và Metropolitan Museum of Art - không có định danh, tài khoản hay theo dõi. Nếu bạn dùng báo khởi hành, kết nối được theo dõi (điểm dừng, tuyến, hướng và giờ khởi hành) sẽ được truy vấn trực tuyến từ các dịch vụ giao thông bên ngoài (geoservice KVG, nah.sh DELFI-Pool hoặc gtfs.de qua proxy) khi báo động đang hoạt động: tìm điểm dừng gửi văn bản đã gõ, và mỗi lần kiểm tra gửi điểm dừng và giờ khởi hành để đánh giá đúng giờ.
+
+Không ứng dụng nào tự động khởi động, kể cả khi chỉ còn một kết quả tìm kiếm. Ứng dụng chỉ mở khi bạn chạm vào nó.
+
+Google Play yêu cầu mọi ứng dụng có tuyên bố an toàn dữ liệu; ứng dụng này không thu thập dữ liệu người dùng nào. Sắp xếp tùy chọn "theo mức dùng" chỉ đọc thống kê sử dụng mà chính Android lưu trên thiết bị (sau khi bạn cấp quyền truy cập mức dùng trong cài đặt hệ thống); ứng dụng không lưu hay gửi bất kỳ phần nào trong số đó.</string>
     <string name="privacy">Quyền riêng tư</string>
     <string name="share">Chia sẻ</string>
     <string name="share_now">Chia sẻ ngay</string>
@@ -21,122 +97,225 @@
     <string name="follow">Theo dõi</string>
     <string name="email">Email</string>
     <string name="donate">Ủng hộ</string>
-    <string name="swipe_up_for_apps">1. Vuốt lên để xem tất cả ứng dụng\n2. Nhấn giữ ở bất kỳ đâu để mở cài đặt</string>
+    <string name="swipe_up_for_apps">1. Vuốt lên để xem tất cả ứng dụng
+2. Nhấn giữ bất kỳ đâu để mở cài đặt</string>
     <string name="apps_on_home_screen">Ứng dụng trên màn hình chính</string>
     <string name="daily_wallpaper_update">Hình nền mới mỗi ngày</string>
     <string name="left">Trái</string>
     <string name="right">Phải</string>
     <string name="center">Giữa</string>
     <string name="home_layout_alignment">Căn chỉnh ứng dụng</string>
-    <string name="swipe_left_app">Ứng dụng khi vuốt trái</string>
-    <string name="swipe_right_app">Ứng dụng khi vuốt phải</string>
-    <string name="_0">0</string>
-    <string name="_1">1</string>
-    <string name="_2">2</string>
-    <string name="_3">3</string>
-    <string name="_4">4</string>
-    <string name="_5">5</string>
-    <string name="_6">6</string>
-    <string name="_7">7</string>
-    <string name="_8">8</string>
-    <string name="app_drawer_tips">Mẹo: Bắt đầu gõ tên ứng dụng để tự động mở ứng dụng đó</string>
-    <string name="okay">Đồng ý</string>
+    <string name="swipe_left_app">Ứng dụng vuốt trái</string>
+    <string name="swipe_right_app">Ứng dụng vuốt phải</string>
+    <string name="app_drawer_tips">Mẹo: Bắt đầu gõ tên ứng dụng để tự động mở</string>
+    <string name="okay">OK</string>
     <string name="cool">Tuyệt!</string>
     <string name="auto_show_keyboard">Tự động hiện bàn phím</string>
     <string name="hide">Ẩn</string>
     <string name="status_bar">Thanh trạng thái ở trên</string>
     <string name="rename">Đổi tên</string>
-    <string name="show_date_time">Hiện ngày giờ</string>
+    <string name="sort_alphabetical">A–Z</string>
+    <string name="sort_by_usage">Theo mức dùng</string>
+    <string name="show_date_time">Hiện ngày và giờ</string>
     <string name="appearance">Giao diện</string>
     <string name="gestures">Cử chỉ</string>
-    <string name="theme_mode">Chế độ giao diện</string>
+    <string name="theme_mode">Chế độ chủ đề</string>
     <string name="system_default">Hệ thống</string>
     <string name="dark">Tối</string>
     <string name="light">Sáng</string>
-    <string name="welcome_to_olauncher_settings">Chào mừng bạn đến với phần cài đặt!
-        \n\nHãy nhớ rằng, nếu bạn có bất kỳ câu hỏi nào, trang Giới thiệu sẽ có câu trả lời.</string>
-    <string name="rate_us_message">Xin chào, bạn sẽ không thấy lại thông báo này nữa.
-        \n\nNếu bạn thấy TransFinitLauncher hữu ích, bạn có thể để lại đánh giá 5 sao không? Điều đó thực sự có ý nghĩa rất lớn với chúng tôi. Cảm ơn bạn!</string>
-    <string name="share_message">Chúng tôi cần sự giúp đỡ của bạn! Chúng tôi tin rằng mọi người nên biết về TransFinitLauncher và những lợi ích của nó, nhưng chúng tôi không thể tự làm một mình.
-        \n\nBạn có thể chia sẻ TransFinitLauncher với bạn bè, gia đình và người theo dõi của bạn không? Cảm ơn bạn đã ủng hộ! ❤</string>
-    <string name="keyboard_message">Xin chào, bàn phím là cách nhanh nhất để tìm và mở ứng dụng trong TransFinitLauncher. Chúng tôi có thể xin bạn giữ tính năng này bật thêm vài ngày rồi quyết định sau không?
-        \n\nLựa chọn luôn là của bạn.</string>
-    <string name="digital_wellbeing_message">Nếu bạn muốn đặt giới hạn thời gian cho một số ứng dụng nhất định, tính năng Digital Wellbeing của Android có thể giúp bạn. Vui lòng tìm Digital Wellbeing trong cài đặt điện thoại của bạn và bật tính năng này.</string>
-    <string name="app_usage_message">Để hiện/ẩn thời gian sử dụng màn hình trên màn hình chính, vui lòng cho phép hoặc từ chối quyền sử dụng ứng dụng.
-        \n\nLưu ý: Không có dữ liệu sử dụng ứng dụng nào được thu thập. Mọi thứ đều được xử lý trên thiết bị của bạn.</string>
-    <string name="wallpaper_message">TransFinitLauncher cung cấp những hình nền mới đẹp mắt mỗi ngày, hoàn toàn miễn phí. Hãy cho màn hình chính của bạn một diện mạo mới mỗi ngày, miễn phí!
-        \n\nBạn có muốn thử không?</string>
-    <string name="support_olauncher_message">Mỗi khi bạn mua thứ gì đó bằng liên kết của chúng tôi, chúng tôi sẽ nhận được một khoản hoa hồng nhỏ. Vui lòng lưu liên kết này và sử dụng bất cứ khi nào bạn mua sắm trực tuyến.\nCảm ơn bạn!</string>
-    <string name="open">Mở liên kết</string>
+    <string name="welcome_to_olauncher_settings">Chào mừng bạn đến với cài đặt!
+
+Nhớ rằng, nếu bạn có câu hỏi, trang Giới thiệu của chúng tôi có câu trả lời.</string>
+    <string name="rate_us_message">Xin chào, bạn sẽ không thấy thông báo này lần nữa.
+
+Nếu bạn thấy TransFinitLauncher hữu ích, bạn có thể để lại đánh giá 5 sao không? Điều đó có ý nghĩa rất lớn với chúng tôi. Cảm ơn!</string>
+    <string name="share_message">Chúng tôi cần sự giúp đỡ của bạn! Chúng tôi tin rằng mọi người nên biết về TransFinitLauncher và lợi ích của nó, nhưng chúng tôi không thể làm điều đó một mình.
+
+Bạn có thể chia sẻ TransFinitLauncher với bạn bè, gia đình và người theo dõi không? Cảm ơn sự ủng hộ của bạn! ❤</string>
+    <string name="digital_wellbeing_message">Nếu bạn muốn đặt giới hạn thời gian cho một số ứng dụng, tính năng Sức khỏe số của Android có thể giúp. Vui lòng tìm Digital Wellbeing trong cài đặt điện thoại và bật nó.</string>
+    <string name="app_usage_message">Để hiện/ẩn thời gian màn hình trên màn hình chính, vui lòng cho phép hoặc từ chối quyền sử dụng ứng dụng.
+
+Lưu ý: Không có dữ liệu sử dụng ứng dụng nào được thu thập. Mọi thứ đều được xử lý trên thiết bị của bạn.</string>
+    <string name="wallpaper_message">TransFinitLauncher cung cấp hình nền mới đẹp mỗi ngày. Hãy làm mới màn hình chính của bạn mỗi ngày, miễn phí!
+
+Bạn có muốn thử không?</string>
+    <string name="support_olauncher_message">Mỗi khi bạn mua gì đó bằng liên kết của chúng tôi, chúng tôi nhận được một khoản hoa hồng nhỏ. Vui lòng lưu liên kết và dùng nó mỗi khi mua sắm trực tuyến.
+Cảm ơn!</string>
+    <string name="open">Mở</string>
     <string name="copy">Sao chép</string>
     <string name="close">Đóng</string>
-    <string name="not_now">Để sau</string>
+    <string name="not_now">Không phải bây giờ</string>
     <string name="roadmap">Lộ trình</string>
     <string name="date">Ngày</string>
     <string name="date_only">Chỉ ngày</string>
-    <string name="bottom_on">Dưới cùng: Bật</string>
-    <string name="bottom_off">Dưới cùng: Tắt</string>
+    <string name="bottom_on">Dưới: Bật</string>
+    <string name="bottom_off">Dưới: Tắt</string>
     <string name="please_set_olauncher_as_default_first">Vui lòng đặt TransFinitLauncher làm mặc định trước</string>
     <string name="affiliate">Tiếp thị liên kết</string>
-    <string name="tip_start_typing_for_rename">Mẹo: Bắt đầu gõ để có tùy chọn ĐỔI TÊN ứng dụng</string>
-    <string name="hidden_apps_message">Lưu ý: Nhấn vào \'TransFinitLauncher\' ở đầu trang Cài đặt này để tìm các ứng dụng ẩn của bạn.\n\nCó thêm chi tiết trên trang Giới thiệu của chúng tôi.</string>
-    <string name="accept">Đồng ý</string>
+    <string name="tip_start_typing_for_rename">Mẹo: Bắt đầu gõ để dùng tùy chọn ĐỔI TÊN ứng dụng</string>
+    <string name="hidden_apps_message">Lưu ý: Nhấn vào \'TransFinitLauncher\' ở đầu trang Cài đặt này để tìm các ứng dụng đã ẩn.
+
+Chi tiết thêm có trên trang Giới thiệu của chúng tôi.</string>
+    <string name="accept">Chấp nhận</string>
     <string name="permission">Quyền</string>
-    <string name="double_tap_lock">Chạm hai lần để khóa</string>
+    <string name="double_tap_lock">Nhấn đúp để khóa</string>
     <string name="enable">Bật</string>
     <string name="disable">Tắt</string>
-    <string name="not_working"><u>Không hoạt động?</u></string>
+    <string name="not_working">&lt;u&gt;Không hoạt động?&lt;/u&gt;</string>
     <string name="info">Thông tin</string>
     <string name="delete">Gỡ cài đặt</string>
     <string name="remove">Xóa</string>
     <string name="text_size">Cỡ chữ</string>
+    <string name="bold_font">Chữ đậm</string>
     <string name="enabled">Đã bật</string>
     <string name="disabled">Đã tắt</string>
-    <string name="please_turn_on_double_tap_to_unlock">Vui lòng bật chạm hai lần để khóa</string>
-    <string name="launcher_failed_to_lock_device">TransFinitLauncher không thể khóa thiết bị.\nVui lòng kiểm tra cài đặt ứng dụng của bạn.</string>
+    <string name="please_turn_on_double_tap_to_unlock">Vui lòng bật nhấn đúp để khóa</string>
+    <string name="launcher_failed_to_lock_device">TransFinitLauncher không khóa được thiết bị.
+Vui lòng kiểm tra cài đặt ứng dụng.</string>
     <string name="long_press_to_select_app">Nhấn giữ để chọn ứng dụng</string>
     <string name="unable_to_open_app">Không thể mở ứng dụng</string>
     <string name="unable_to_open_app_info">Không thể mở thông tin ứng dụng</string>
     <string name="copied">Đã sao chép</string>
-    <string name="system_app_cannot_delete">Ứng dụng hệ thống, không thể gỡ cài đặt</string>
-    <string name="type_a_new_app_name_first">Vui lòng nhập tên ứng dụng mới trước</string>
+    <string name="system_app_cannot_delete">Ứng dụng hệ thống, không thể xóa</string>
+    <string name="type_a_new_app_name_first">Hãy nhập tên ứng dụng mới trước</string>
     <string name="app_not_found">Không tìm thấy ứng dụng</string>
-    <string name="unable_to_launch_app">Không thể khởi chạy ứng dụng</string>
-    <string name="search_for_Launcher_or_home_app">Tìm ứng dụng Launcher hoặc Home</string>
-    <string name="swipe_left_app_enabled">Đã bật ứng dụng khi vuốt trái</string>
-    <string name="swipe_right_app_enabled">Đã bật ứng dụng khi vuốt phải</string>
-    <string name="swipe_left_app_disabled">Đã tắt ứng dụng khi vuốt trái</string>
-    <string name="swipe_right_app_disabled">Đã tắt ứng dụng khi vuốt phải</string>
+    <string name="unable_to_launch_app">Không thể mở ứng dụng</string>
+    <string name="search_for_Launcher_or_home_app">Tìm trình chạy hoặc ứng dụng màn hình chính</string>
+    <string name="swipe_left_app_enabled">Đã bật ứng dụng vuốt trái</string>
+    <string name="swipe_right_app_enabled">Đã bật ứng dụng vuốt phải</string>
+    <string name="swipe_left_app_disabled">Đã tắt ứng dụng vuốt trái</string>
+    <string name="swipe_right_app_disabled">Đã tắt ứng dụng vuốt phải</string>
     <string name="your_wallpaper_will_update_shortly">Hình nền của bạn sẽ sớm được cập nhật</string>
-    <string name="olauncher_is_not_default_launcher">TransFinitLauncher không phải là mặc định. Việc cập nhật hình nền sẽ thất bại.</string>
+    <string name="olauncher_is_not_default_launcher">TransFinitLauncher không phải mặc định. Cập nhật hình nền sẽ thất bại.</string>
     <string name="long_press_to_enable">Nhấn giữ để bật</string>
     <string name="no_hidden_apps">Không có ứng dụng ẩn</string>
-    <string name="hidden_apps">Ứng dụng ẩn</string>
+    <string name="hidden_apps">Ứng dụng đã ẩn</string>
     <string name="adapter_show">Hiện</string>
     <string name="adapter_hide">Ẩn</string>
-    <string name="are_you_using_your_phone_or_is_your_phone_using_you">Bạn đang sử dụng điện thoại của mình, hay điện thoại đang sử dụng bạn?</string>
-    <string name="about_olauncher">Giới thiệu và câu hỏi thường gặp</string>
-    <string name="screen_time">Thời gian sử dụng màn hình</string>
+    <string name="are_you_using_your_phone_or_is_your_phone_using_you">Bạn đang dùng điện thoại, hay điện thoại đang dùng bạn?</string>
+    <string name="about_olauncher">FAQ gốc của tanujnotes</string>
+    <string name="screen_time">Thời gian màn hình</string>
     <string name="learn_more">Tìm hiểu thêm</string>
     <string name="did_you_know">Bạn có biết?</string>
     <string name="leave_a_review">Để lại đánh giá</string>
-    <string name="review_message">TransFinitLauncher miễn phí và sẽ luôn miễn phí. Ứng dụng không có quảng cáo, không thu thập dữ liệu và giúp giảm thời gian sử dụng màn hình, mang lại cuộc sống lành mạnh hơn.
-        \n\nChúng tôi hy vọng bạn thích nó. Hãy cho chúng tôi biết bạn nghĩ gì.</string>
-    <string name="alignment_changed">Đã thay đổi căn chỉnh ✅</string>
+    <string name="review_message">TransFinitLauncher miễn phí và sẽ luôn miễn phí. Không quảng cáo, không thu thập dữ liệu và giảm thời gian màn hình của bạn, giúp cuộc sống lành mạnh hơn.
+
+Chúng tôi mong bạn thích nó. Hãy cho chúng tôi biết bạn nghĩ gì.</string>
+    <string name="alignment_changed">Đã đổi căn chỉnh ✅</string>
     <string name="home_screen">Màn hình chính</string>
-    <string name="hey">Này</string>
-    <string name="new_year_wish">Chúc một năm tốt đẹp hơn bất kỳ năm nào trước đây. Chúc mừng năm mới!</string>
-    <string name="new_year_wish_1">Tháng Một đã trôi qua như thế nào không quan trọng. Bạn vẫn còn cả năm phía trước để làm tốt hơn bao giờ hết.</string>
-    <string name="cheers">Cạn ly!</string>
+    <string name="hey">Chào</string>
+    <string name="new_year_wish">Một năm tốt hơn mọi năm trước. Chúc mừng năm mới!</string>
+    <string name="new_year_wish_1">Tháng Một có ra sao cũng không sao. Bạn vẫn còn cả phần còn lại của năm để làm tốt hơn bao giờ hết.</string>
+    <string name="cheers">Chúc mừng!</string>
     <string name="notification_bar">Thanh thông báo</string>
     <string name="private_space">Không gian riêng tư</string>
-    <string name="invalid_pin_request">Yêu cầu ghim không hợp lệ</string>
+    <string name="invalid_pin_request">Yêu cầu PIN không hợp lệ</string>
     <string name="widgets_not_supported">Không hỗ trợ widget</string>
-    <string name="pin_action_not_supported">Thao tác ghim này không được hỗ trợ</string>
+    <string name="pin_action_not_supported">Hành động ghim này không được hỗ trợ</string>
     <string name="shortcut_pinned">Đã thêm lối tắt</string>
     <string name="shortcut_pin_failed">Không thể thêm lối tắt</string>
     <string name="invalid_shortcut">Lối tắt không hợp lệ</string>
     <string name="shortcut_not_found">Không tìm thấy lối tắt</string>
     <string name="unable_to_open_shortcut">Không thể mở lối tắt</string>
-    <string name="bold_font">Phông chữ đậm</string>
+    <string name="wallpaper_source">Nguồn hình nền</string>
+    <string name="wallpaper_source_openverse">Openverse</string>
+    <string name="wallpaper_source_met">The Met</string>
+    <string name="wallpaper_category">Danh mục hình nền</string>
+    <string name="wallpaper_any">Bất kỳ</string>
+    <string name="wallpaper_category_photographs">Ảnh chụp</string>
+    <string name="wallpaper_category_illustrations">Minh họa</string>
+    <string name="wallpaper_category_digitized_artwork">Tác phẩm số hóa</string>
+    <string name="wallpaper_category_european_paintings">Tranh châu Âu</string>
+    <string name="wallpaper_category_modern_art">Nghệ thuật hiện đại</string>
+    <string name="wallpaper_category_drawings_and_prints">Bản vẽ và bản in</string>
+    <string name="wallpaper_category_asian_art">Nghệ thuật châu Á</string>
+    <string name="wallpaper_category_greek_and_roman_art">Nghệ thuật Hy Lạp và La Mã</string>
+    <string name="wallpaper_category_egyptian_art">Nghệ thuật Ai Cập</string>
+    <string name="wallpaper_category_islamic_art">Nghệ thuật Hồi giáo</string>
+    <string name="wallpaper_category_medieval_art">Nghệ thuật trung cổ</string>
+    <string name="wallpaper_category_arms_and_armor">Vũ khí và áo giáp</string>
+    <string name="wallpaper_category_musical_instruments">Nhạc cụ</string>
+    <string name="wallpaper_category_american_decorative_arts">Nghệ thuật trang trí Mỹ</string>
+    <string name="wallpaper_category_european_sculpture_decorative">Điêu khắc &amp; trang trí châu Âu</string>
+    <string name="wallpaper_category_ancient_near_eastern">Nghệ thuật Cận Đông cổ đại</string>
+    <string name="wallpaper_category_costume_institute">Costume Institute</string>
+    <string name="wallpaper_category_arts_africa_oceania_americas">Nghệ thuật châu Phi, châu Đại Dương &amp; châu Mỹ</string>
+    <string name="wallpaper_keyword">Từ khóa hình nền</string>
+    <string name="wallpaper_keyword_message">Hình nền mới được tìm bằng từ khóa này. Để trống để nhận bất kỳ ảnh thuộc phạm vi công cộng nào.</string>
+    <string name="wallpaper_interval">Hình nền mới mỗi</string>
+    <string name="text_color">Màu chữ</string>
+    <string name="text_color_auto">Tự động</string>
+    <string name="text_color_white">Trắng</string>
+    <string name="text_color_black">Đen</string>
+    <string name="text_color_light_grey">Xám nhạt</string>
+    <string name="text_color_dark_grey">Xám đậm</string>
+    <string name="text_color_yellow">Vàng</string>
+    <string name="text_color_red">Đỏ</string>
+    <string name="text_color_green">Xanh lá</string>
+    <string name="text_color_light_green">Xanh lá nhạt</string>
+    <string name="text_color_dark_green">Xanh lá đậm</string>
+    <string name="text_color_blue">Xanh dương</string>
+    <string name="text_outline">Viền chữ</string>
+    <string name="text_outline_off">Tắt</string>
+    <string name="text_outline_white_thin">Trắng mảnh</string>
+    <string name="text_outline_white_thick">Trắng đậm</string>
+    <string name="text_outline_black_thin">Đen mảnh</string>
+    <string name="text_outline_black_thick">Đen đậm</string>
+    <string name="text_outline_light_green_thin">Xanh lá nhạt mảnh</string>
+    <string name="text_outline_light_green_thick">Xanh lá nhạt đậm</string>
+    <string name="text_outline_dark_green_thin">Xanh lá đậm mảnh</string>
+    <string name="text_outline_dark_green_thick">Xanh lá đậm đậm</string>
+    <string name="wallpaper_frame">Màu khung</string>
+    <string name="wallpaper_frame_auto">Tự động</string>
+    <string name="wallpaper_frame_black">Đen</string>
+    <string name="wallpaper_frame_white">Trắng</string>
+    <string name="wallpaper_frame_dark_grey">Xám đậm</string>
+    <string name="wallpaper_frame_light_grey">Xám nhạt</string>
+    <string name="wallpaper_info_title">Hình nền</string>
+    <string name="wallpaper_info_open">Mở nguồn</string>
+    <string name="wallpaper_info_next">Ảnh tiếp theo</string>
+    <string name="wallpaper_info_loading">Đang lấy thông tin ảnh…</string>
+    <string name="app_language">Ngôn ngữ</string>
+    <string name="alarm_lamp_title">Báo khởi hành</string>
+    <string name="alarm_dialog_title">Báo khởi hành</string>
+    <string name="alarm_add">Thêm kết nối</string>
+    <string name="alarm_empty">Chưa theo dõi kết nối nào</string>
+    <string name="alarm_source">Nguồn trực tiếp (trạng thái)</string>
+    <string name="alarm_source_nahsh">nah.sh / DELFI-Pool (Schleswig-Holstein)</string>
+    <string name="alarm_source_gtfsde">gtfs.de miễn phí (toàn nước Đức)</string>
+    <string name="alarm_source_kvg">KVG thời gian thực (Kiel)</string>
+    <string name="alarm_source_vbb">BVG/VBB thời gian thực (Berlin)</string>
+    <string name="alarm_stop">Điểm dừng</string>
+    <string name="alarm_lat">Vĩ độ</string>
+    <string name="alarm_lon">Kinh độ</string>
+    <string name="alarm_line">Tuyến</string>
+    <string name="alarm_direction">Hướng</string>
+    <string name="alarm_time">Khởi hành (HH:MM)</string>
+    <string name="alarm_days">Ngày</string>
+    <string name="alarm_confirm_title">Xác nhận kết nối</string>
+    <string name="alarm_confirm">Theo dõi</string>
+    <string name="alarm_delete">Xóa</string>
+    <string name="routing_log">Nhật ký định tuyến</string>
+    <string name="routing_log_share">Chia sẻ nhật ký định tuyến</string>
+    <string name="alarm_section">Báo động</string>
+    <string name="alarm_need_line_direction">Trước tiên chọn tuyến và hướng</string>
+    <string name="alarm_horizon">Cửa sổ kiểm tra (phút)</string>
+    <string name="alarm_status_on_time">đúng giờ</string>
+    <string name="alarm_status_minor">trễ nhẹ / đổi điểm dừng</string>
+    <string name="alarm_status_severe">hủy / trễ nhiều</string>
+    <string name="alarm_days_short">MTWTFSS</string>
+    <string name="alarm_load_failed">Tải thất bại: %1$s</string>
+    <string name="alarm_loading">đang tải…</string>
+    <string name="wallpaper_result_count">Đã tìm thấy %1$d ảnh</string>
+    <string name="keyboard_message">Xin chào, bàn phím là cách nhanh nhất để tìm và mở ứng dụng trong TransFinitLauncher. Chúng tôi có thể đề nghị bạn để nó bật thêm vài ngày rồi tự quyết định không?
+
+Quyền chọn luôn thuộc về bạn.</string>
+    <plurals name="wallpaper_interval_hours">
+        <item quantity="one">Mỗi giờ</item>
+        <item quantity="other">Mỗi %1$d giờ</item>
+    </plurals>
+    <plurals name="wallpaper_interval_minutes">
+        <item quantity="one">Mỗi phút</item>
+        <item quantity="other">Mỗi %1$d phút</item>
+    </plurals>
 </resources>

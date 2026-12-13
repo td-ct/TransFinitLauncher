@@ -816,6 +816,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         "bn" to "বাংলা",
         "pt" to "Português",
         "ru" to "Русский",
+        "id" to "Bahasa Indonesia",
+        "ur" to "اردو",
+        "pa" to "ਪੰਜਾਬੀ",
+        "ja" to "日本語",
+        "mr" to "मराठी",
+        "te" to "తెలుగు",
+        "ta" to "தமிழ்",
+        "tr" to "Türkçe",
+        "vi" to "Tiếng Việt",
+        "ko" to "한국어",
     )
 
     private fun populateLanguageText() {

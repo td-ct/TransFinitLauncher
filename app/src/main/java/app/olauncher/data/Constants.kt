@@ -42,11 +42,6 @@ object Constants {
         }
     }
 
-    object CharacterIndicator {
-        const val SHOW = 102
-        const val HIDE = 101
-    }
-
     val CLOCK_APP_PACKAGES = arrayOf(
         "com.google.android.deskclock", //Google Clock
         "com.sec.android.app.clockpackage", //Samsung Clock
