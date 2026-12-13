@@ -3,7 +3,6 @@ package app.olauncher.helper
 import android.app.WallpaperManager
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import kotlinx.coroutines.Dispatchers
@@ -39,9 +38,11 @@ suspend fun rotateWallpaper(context: Context): Boolean {
 suspend fun setSolidWallpaper(context: Context, color: Int): Boolean = withContext(Dispatchers.IO) {
     try {
         val wallpaperManager = WallpaperManager.getInstance(context)
-        wallpaperManager.setColor(color)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1)
-            wallpaperManager.setColor(color, WallpaperManager.FLAG_LOCK)
+        val bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(color)
+        wallpaperManager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+        wallpaperManager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+        bitmap.recycle()
         true
     } catch (e: Exception) {
         e.printStackTrace()
