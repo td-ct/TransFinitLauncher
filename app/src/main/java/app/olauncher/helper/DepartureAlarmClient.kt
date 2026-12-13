@@ -20,7 +20,15 @@ import java.net.URL
 
 object DepartureAlarmClient {
 
-    data class StopInfo(val id: String, val name: String, val lat: Double, val lon: Double)
+    data class StopInfo(
+        val id: String,
+        val name: String,
+        val lat: Double,
+        val lon: Double,
+        val points: List<Pair<Double, Double>> = emptyList(),
+    ) {
+        fun allPoints(): List<Pair<Double, Double>> = (listOf(lat to lon) + points).distinct()
+    }
 
     fun urlFor(source: String): String = when (source) {
         Constants.ALARM_SOURCE_GTFSDE -> Constants.ALARM_URL_GTFSDE
@@ -79,9 +87,11 @@ object DepartureAlarmClient {
     suspend fun searchStopsOnline(context: Context, query: String): List<StopInfo> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
-        val byName = searchStopsLocal(context, query)
-            .associateBy { stopMergeKey(it.name) }
-            .toMutableMap()
+        val grouped = mutableMapOf<String, MutableList<Pair<Boolean, StopInfo>>>()
+        fun addEntry(isStopList: Boolean, entry: StopInfo) {
+            grouped.getOrPut(stopMergeKey(entry.name)) { mutableListOf() }.add(isStopList to entry)
+        }
+        searchStopsLocal(context, query).forEach { addEntry(true, it) }
         val collected = coroutineScope {
             listOf(Constants.ALARM_STOPS_URL to true, Constants.ALARM_STOPPOINTS_URL to false)
                 .map { (url, isStopList) ->
@@ -110,13 +120,16 @@ object DepartureAlarmClient {
                 }
                 .flatten()
         }
-        collected.forEach { (isStopList, entry) ->
-            val key = stopMergeKey(entry.name)
-            val existing = byName[key]
-            if (existing == null || (isStopList && !existing.id.startsWith("DB:") && entry.id.isNotBlank()))
-                byName[key] = entry
-        }
-        return byName.values.sortedBy { it.name.lowercase() }.take(50)
+        collected.forEach { (isStopList, entry) -> addEntry(isStopList, entry) }
+        return grouped.values.map { entries ->
+            val rep = entries.firstOrNull { it.second.id.startsWith("DB:") }?.second
+                ?: entries.firstOrNull { it.first }?.second
+                ?: entries.first().second
+            val points = entries.map { it.second.lat to it.second.lon }.distinct()
+                .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
+                .take(3)
+            rep.copy(points = points)
+        }.sortedBy { it.name.lowercase() }.take(50)
     }
 
     data class Passage(val line: String, val direction: String, val time: String)
@@ -129,7 +142,12 @@ object DepartureAlarmClient {
     @Volatile
     var lastBoardError: String? = null
 
-    suspend fun fetchPlannedDepartures(lat: Double, lon: Double, day: String? = null): List<Passage> {
+    suspend fun fetchPlannedDepartures(
+        lat: Double,
+        lon: Double,
+        day: String? = null,
+        extraPoints: List<Pair<Double, Double>> = emptyList(),
+    ): List<Passage> {
         lastBoardError = null
         if (lat == 0.0 && lon == 0.0) {
             lastBoardError = "no coordinates"
@@ -140,14 +158,17 @@ object DepartureAlarmClient {
             "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
         }
         val dayParam = "&day=$effectiveDay"
+        val coords = (listOf(lat to lon) + extraPoints).distinct().take(3)
         val windows = coroutineScope {
-            listOf("00:00" to 720, "12:00" to 720).map { window ->
-                async {
-                    val url = "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=${window.first}&dur=${window.second}&limit=200$dayParam"
-                    val json = getJson(url)
-                    if (json != null && json.optBoolean("ok", true) == false)
-                        lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
-                    parseBoard(json)
+            coords.flatMap { (la, lo) ->
+                listOf("00:00" to 720, "12:00" to 720).map { window ->
+                    async {
+                        val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=${window.first}&dur=${window.second}&limit=200$dayParam"
+                        val json = getJson(url)
+                        if (json != null && json.optBoolean("ok", true) == false)
+                            lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+                        parseBoard(json)
+                    }
                 }
             }.awaitAll()
         }.flatten()

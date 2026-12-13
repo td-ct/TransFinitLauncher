@@ -170,7 +170,7 @@ private fun Fragment.showAddDepartureDialog() {
             return
         }
         GlobalScope.launch(Dispatchers.IO) {
-            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key)
+            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key, selected.allPoints())
             if (result.isNotEmpty()) dayPassageCache[key] = result
             val error = DepartureAlarmClient.lastBoardError
             launch(Dispatchers.Main) {
