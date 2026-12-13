@@ -23,16 +23,16 @@
     <string name="tile_move">ਸੋਰਾਨ</string>
     <string name="tile_add">ਤੈਲ ਜੋਗ ਕੋਰੁਨ</string>
     <string name="tile_move_up">ਏਕ੍-ਤਿ ਧਪ ਉਪੋਰੇ</string>
-    <string name="tile_move_into">%1$ਸ੍-ਏਰ ਮੋਦ੍ਧੇ</string>
+    <string name="tile_move_into">%1$s-ਏਰ ਮੋਦ੍ਧੇ</string>
     <string name="tile_move_nowhere">ਏਇ ਤੈਲ੍-ਤਿ ਸੋਰਨੋਰ ਜੋਞੋ ਕੋਨੋ ਜਾਯ੍ਗਾ ਨੇਇ</string>
     <string name="move_title">ਸੋਰਾਨ ਬ ਬੋਦ੍ਲਾਨ</string>
     <string name="move_explanation">ਪ੍ਰੋਥੋਮੇ ਏਕ੍ਤਿ ਲੇਵੇਲ ਬਚਿਨੇ ਨਿਨ: ਲੇਵੇਲ 1, ਏਇ ਲੇਵੇਲ ਬ ਕੋਨੋ ਗ੍ਰੁਂਪ ਤਰ੍ਪੋਰ ਸ੍ਥਾਨ ਬਚਿਨੇ ਨਿਨ: ਏਕ੍ਤਿ ਓਬੋਸ੍ਥਿਤੋ ਤੈਲ ਏਇ ਤੈਲ੍-ਏਰ ਸ਼ਥੇ ਬੋਦੋਲ ਹੋਯ, ਖਾਲਿ ਸ੍ਲੋਤ ਬ ਲੇਵੇਲ੍-ਏਰ ਸ਼ੇਸ਼ੇ ਸੇਤ ਨਿਯੇ ਨੇਂਯ ਕੋਨੋ ਕਿਛੁ ਹਰਯ ਜਾਯ ਨਾ, ਏਬੋਙ ਤੈਲ ਤਰ ਲੇਵੇਲ ਬੋਦ੍ਲੇ ਨਿਤੇ ਪਰੇਂ</string>
     <string name="move_choose_level">ਲੇਵੇਲ ਬਚਿਨੇ ਨਿਨ</string>
-    <string name="move_level_one">ਲੇਵੇਲ 1 (ਸ੍ਲੋਤ੍ਸ 1-%1$ਦ)</string>
-    <string name="move_level_group">%1$ਸ੍%2$ਸ</string>
+    <string name="move_level_one">ਲੇਵੇਲ 1 (ਸ੍ਲੋਤ੍ਸ 1-%1$d)</string>
+    <string name="move_level_group">%1$s%2$s</string>
     <string name="move_level_current_suffix"> (ਏਇ ਲੇਵੇਲ)</string>
-    <string name="move_position_swap">%1$ਸ੍-ਏਰ ਸ਼ਥੇ ਬੋਦ੍ਲਾਨ</string>
-    <string name="move_position_empty">ਸ੍ਲੋਤ %1$ਦ (ਖਾਲਿ)</string>
+    <string name="move_position_swap">%1$s-ਏਰ ਸ਼ਥੇ ਬੋਦ੍ਲਾਨ</string>
+    <string name="move_position_empty">ਸ੍ਲੋਤ %1$d (ਖਾਲਿ)</string>
     <string name="move_position_end">ਏਇ ਲੇਵੇਲ੍-ਏਰ ਸ਼ੇਸ਼ੇ</string>
     <string name="move_empty_tile">ਖਾਲਿ ਤੈਲ</string>
     <string name="tile_rename_title">ਅਪ੍ਪ੍-ਏਰ ਨਾਮ ਬੋਦ੍ਲਾਨ</string>
@@ -281,16 +281,16 @@
     <string name="alarm_status_minor">ਸਮਨ੍ਜੋ ਦੁਇ ਬ ਸ੍ਥਾਨ ਬੋਦੋਲ</string>
     <string name="alarm_status_severe">ਬੋਰ੍ਤਿਤੋ ਬ ਬਿਸ਼ੇਸ਼ ਦੁਇ</string>
     <string name="alarm_days_short">ਮ੍ਤ੍ਵ੍ਤ੍Fਸ੍ਸ</string>
-    <string name="alarm_load_failed">ਲੋਅਦ ਬ੍ਯਰ੍ਥੋ: %1$ਸ</string>
+    <string name="alarm_load_failed">ਲੋਅਦ ਬ੍ਯਰ੍ਥੋ: %1$s</string>
     <string name="alarm_loading">ਲੋਅਦ ਹੋcਚੇ…</string>
-    <string name="wallpaper_result_count">%1$ਦ੍-ਤਿ ਚੋਬਿ ਪਓਅ ਗੇਲੋ</string>
+    <string name="wallpaper_result_count">%1$d-ਤਿ ਚੋਬਿ ਪਓਅ ਗੇਲੋ</string>
     <string name="keyboard_message">ਹਿ, ਤ੍ਰਨ੍ਸ੍Fਇਨਿਤ੍ਲੌਨ੍ਚੇਰ੍-ਏ ਅਪ੍ਪ ਖੋਜ ਓ ਲੌਨ੍ਚ ਕੋਰਰ ਸ਼ੋਬ੍ਚੇਯੇ ਤੇਜ ਉਪਾਯ ਹੋcਚੇ ਕੇਯ੍ਬੋਅਰ੍ਂਦ ਅਮ੍ਰ ਕਿ ਅਪ੍ਨਕੇ ਰੇqਉਏਸ੍ਤ ਕੋਰ੍ਤੇ ਪਰਿ ਜੇ ਾਪ ਕੇਯ੍ਬੋਅਰ੍ਦ੍-ਤ ਅਰੋ ਕਿਛੁਦਿਨ ਓਨ ਰਖੁਨ ਏਬੋਙ ਤਰ੍ਪੋਰ ਸਿਦ੍ਧਨ੍ਤੋ ਨਿਨ?\ਨ੍\ਨ੍ਚੋਇcਏ-ਤ ਸ਼ੋਬ ਸੋਮੋਯ ਅਪ੍ਨਂਰ</string>
     <plurals name="wallpaper_interval_hours">
         <item quantity="one">ਹਰ੍ ਘਨ੍ਤ</item>
-        <item quantity="other">ਹਰ੍ %1$ਦ੍ ਘਨ੍ਤੇ</item>
+        <item quantity="other">ਹਰ੍ %1$d ਘਨ੍ਤੇ</item>
     </plurals>
     <plurals name="wallpaper_interval_minutes">
         <item quantity="one">ਹਰ੍ ਮਿਨ੍ਤ੍</item>
-        <item quantity="other">ਹਰ੍ %1$ਦ੍ ਮਿਨ੍ਤ੍</item>
+        <item quantity="other">ਹਰ੍ %1$d ਮਿਨ੍ਤ੍</item>
     </plurals>
 </resources>

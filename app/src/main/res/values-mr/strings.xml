@@ -23,16 +23,16 @@
     <string name="tile_move">हिलाएम</string>
     <string name="tile_add">ताइल जोदेम</string>
     <string name="tile_move_up">एक स्थर उपर</string>
-    <string name="tile_move_into">मेन %1$स</string>
+    <string name="tile_move_into">मेन %1$s</string>
     <string name="tile_move_nowhere">इस ताइल को हिलाने की कोई जगह नहीम</string>
     <string name="move_title">हिलाएम या बद्लेम</string>
     <string name="move_explanation">पह्ले एक स्थर चुनेम: स्थर 1, यह स्थर या कोई ग्रुंप फिर स्थान चुनेम: मौजूद ताइल इससे बदल जाती है, खाली स्लोत या स्थर का अन्त उसे ले लेता हैं कुच खोत नहीम होता, और ताइल अप्ना स्थर बदल सक्ती हैं</string>
     <string name="move_choose_level">स्थर चुनेम</string>
-    <string name="move_level_one">स्थर 1 (स्लोत्स 1-%1$द)</string>
-    <string name="move_level_group">%1$स्%2$स</string>
+    <string name="move_level_one">स्थर 1 (स्लोत्स 1-%1$d)</string>
+    <string name="move_level_group">%1$s%2$s</string>
     <string name="move_level_current_suffix"> (यह स्थर)</string>
-    <string name="move_position_swap">%1$स के साथ बद्लेम</string>
-    <string name="move_position_empty">स्लोत %1$द (खाली)</string>
+    <string name="move_position_swap">%1$s के साथ बद्लेम</string>
+    <string name="move_position_empty">स्लोत %1$d (खाली)</string>
     <string name="move_position_end">इस स्थर का अन्त</string>
     <string name="move_empty_tile">खाली ताइल</string>
     <string name="tile_rename_title">अप्प का नाम बद्लेम</string>
@@ -281,16 +281,16 @@
     <string name="alarm_status_minor">थोदा देर / स्थान बद्लाव</string>
     <string name="alarm_status_severe">रद्द / भारी देर</string>
     <string name="alarm_days_short">म्त्व्त्Fस्स</string>
-    <string name="alarm_load_failed">लोद विफल: %1$स</string>
+    <string name="alarm_load_failed">लोद विफल: %1$s</string>
     <string name="alarm_loading">लोद हो रहा है…</string>
-    <string name="wallpaper_result_count">%1$द चित्र मिले</string>
+    <string name="wallpaper_result_count">%1$d चित्र मिले</string>
     <string name="keyboard_message">नमस्ते, त्रन्स्Fइनित्लौन्चेर मेन आप्स खोज्ने और लोन्च कर्ने का सब्से तेज तरीका कीबोर्द हैं क्या हम आप्से निवेदन कर सकते हैन कि इसे कुछ और दिन ओन रखेम और फिर fऐस्ल करेम?\न्\न्विकल्प हमेशा आपका हैं</string>
     <plurals name="wallpaper_interval_hours">
         <item quantity="one">हर् तस्</item>
-        <item quantity="other">हर् %1$द् तस्</item>
+        <item quantity="other">हर् %1$d तस्</item>
     </plurals>
     <plurals name="wallpaper_interval_minutes">
         <item quantity="one">हर् मिनित्</item>
-        <item quantity="other">हर् %1$द् मिनिता</item>
+        <item quantity="other">हर् %1$d मिनिता</item>
     </plurals>
 </resources>

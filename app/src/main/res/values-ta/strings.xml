@@ -23,16 +23,16 @@
     <string name="tile_move">ஸோராந</string>
     <string name="tile_add">தைல ஜோ஗ கோருந</string>
     <string name="tile_move_up">எக்-தி ஧ப உபோரே</string>
-    <string name="tile_move_into">%1$ஸ்-எர மோ஦்஧ே</string>
+    <string name="tile_move_into">%1$s-எர மோ஦்஧ே</string>
     <string name="tile_move_nowhere">எஇ தைல்-தி ஸோரநோர ஜோஞோ கோநோ ஜாய்஗ா நேஇ</string>
     <string name="move_title">ஸோராந ப போ஦்லாந</string>
     <string name="move_explanation">ப்ரோ஥ோமே எக்தி லேவேல பசிநே நிந: லேவேல 1, எஇ லேவேல ப கோநோ ஗்ருஂப தர்போர ஸ்஥ாந பசிநே நிந: எக்தி ஒபோஸ்஥ிதோ தைல எஇ தைல்-எர ஶ஥ே போ஦ோல ஹோய, ஖ாலி ஸ்லோத ப லேவேல்-எர ஶேஶே ஸேத நியே நேஂய கோநோ கி஛ு ஹரய ஜாய நா, எபோங தைல தர லேவேல போ஦்லே நிதே பரேஂ</string>
     <string name="move_choose_level">லேவேல பசிநே நிந</string>
-    <string name="move_level_one">லேவேல 1 (ஸ்லோத்ஸ 1-%1$஦)</string>
-    <string name="move_level_group">%1$ஸ்%2$ஸ</string>
+    <string name="move_level_one">லேவேல 1 (ஸ்லோத்ஸ 1-%1$d)</string>
+    <string name="move_level_group">%1$s%2$s</string>
     <string name="move_level_current_suffix"> (எஇ லேவேல)</string>
-    <string name="move_position_swap">%1$ஸ்-எர ஶ஥ே போ஦்லாந</string>
-    <string name="move_position_empty">ஸ்லோத %1$஦ (஖ாலி)</string>
+    <string name="move_position_swap">%1$s-எர ஶ஥ே போ஦்லாந</string>
+    <string name="move_position_empty">ஸ்லோத %1$d (஖ாலி)</string>
     <string name="move_position_end">எஇ லேவேல்-எர ஶேஶே</string>
     <string name="move_empty_tile">஖ாலி தைல</string>
     <string name="tile_rename_title">அப்ப்-எர நாம போ஦்லாந</string>
@@ -281,16 +281,16 @@
     <string name="alarm_status_minor">ஸமந்ஜோ ஦ுஇ ப ஸ்஥ாந போ஦ோல</string>
     <string name="alarm_status_severe">போர்திதோ ப பிஶேஶ ஦ுஇ</string>
     <string name="alarm_days_short">ம்த்வ்த்Fஸ்ஸ</string>
-    <string name="alarm_load_failed">லோஅ஦ ப்யர்஥ோ: %1$ஸ</string>
+    <string name="alarm_load_failed">லோஅ஦ ப்யர்஥ோ: %1$s</string>
     <string name="alarm_loading">லோஅ஦ ஹோcசே…</string>
-    <string name="wallpaper_result_count">%1$஦்-தி சோபி பஒஅ ஗ேலோ</string>
+    <string name="wallpaper_result_count">%1$d-தி சோபி பஒஅ ஗ேலோ</string>
     <string name="keyboard_message">ஹி, த்ரந்ஸ்Fஇநித்லௌந்சேர்-எ அப்ப ஖ோஜ ஒ லௌந்ச கோரர ஶோப்சேயே தேஜ உபாய ஹோcசே கேய்போஅர்ஂ஦ அம்ர கி அப்நகே ரேqஉஎஸ்த கோர்தே பரி ஜே ஆப கேய்போஅர்஦்-த அரோ கி஛ு஦ிந ஒந ர஖ுந எபோங தர்போர ஸி஦்஧ந்தோ நிந?\ந்\ந்சோஇcஎ-த ஶோப ஸோமோய அப்நஂர</string>
     <plurals name="wallpaper_interval_hours">
         <item quantity="one">யோர மநி</item>
-        <item quantity="other">யோர %1$஦் மநி</item>
+        <item quantity="other">யோர %1$d மநி</item>
     </plurals>
     <plurals name="wallpaper_interval_minutes">
         <item quantity="one">யோர நிமி஦ம்</item>
-        <item quantity="other">யோர %1$஦் நிமி஦ம்</item>
+        <item quantity="other">யோர %1$d நிமி஦ம்</item>
     </plurals>
 </resources>

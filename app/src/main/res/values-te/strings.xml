@@ -23,16 +23,16 @@
     <string name="tile_move">సోరాన</string>
     <string name="tile_add">తైల జోగ కోరున</string>
     <string name="tile_move_up">ఏక్-తి ధప ఉపోరే</string>
-    <string name="tile_move_into">%1$స్-ఏర మోద్ధే</string>
+    <string name="tile_move_into">%1$s-ఏర మోద్ధే</string>
     <string name="tile_move_nowhere">ఏఇ తైల్-తి సోరనోర జోఞో కోనో జాయ్గా నేఇ</string>
     <string name="move_title">సోరాన బ బోద్లాన</string>
     <string name="move_explanation">ప్రోథోమే ఏక్తి లేవేల బచినే నిన: లేవేల 1, ఏఇ లేవేల బ కోనో గ్రుంప తర్పోర స్థాన బచినే నిన: ఏక్తి ఓబోస్థితో తైల ఏఇ తైల్-ఏర శథే బోదోల హోయ, ఖాలి స్లోత బ లేవేల్-ఏర శేశే సేత నియే నేంయ కోనో కిఛు హరయ జాయ నా, ఏబోఙ తైల తర లేవేల బోద్లే నితే పరేం</string>
     <string name="move_choose_level">లేవేల బచినే నిన</string>
-    <string name="move_level_one">లేవేల 1 (స్లోత్స 1-%1$ద)</string>
-    <string name="move_level_group">%1$స్%2$స</string>
+    <string name="move_level_one">లేవేల 1 (స్లోత్స 1-%1$d)</string>
+    <string name="move_level_group">%1$s%2$s</string>
     <string name="move_level_current_suffix"> (ఏఇ లేవేల)</string>
-    <string name="move_position_swap">%1$స్-ఏర శథే బోద్లాన</string>
-    <string name="move_position_empty">స్లోత %1$ద (ఖాలి)</string>
+    <string name="move_position_swap">%1$s-ఏర శథే బోద్లాన</string>
+    <string name="move_position_empty">స్లోత %1$d (ఖాలి)</string>
     <string name="move_position_end">ఏఇ లేవేల్-ఏర శేశే</string>
     <string name="move_empty_tile">ఖాలి తైల</string>
     <string name="tile_rename_title">అప్ప్-ఏర నామ బోద్లాన</string>
@@ -281,16 +281,16 @@
     <string name="alarm_status_minor">సమన్జో దుఇ బ స్థాన బోదోల</string>
     <string name="alarm_status_severe">బోర్తితో బ బిశేశ దుఇ</string>
     <string name="alarm_days_short">మ్త్వ్త్Fస్స</string>
-    <string name="alarm_load_failed">లోఅద బ్యర్థో: %1$స</string>
+    <string name="alarm_load_failed">లోఅద బ్యర్థో: %1$s</string>
     <string name="alarm_loading">లోఅద హోcచే…</string>
-    <string name="wallpaper_result_count">%1$ద్-తి చోబి పఓఅ గేలో</string>
+    <string name="wallpaper_result_count">%1$d-తి చోబి పఓఅ గేలో</string>
     <string name="keyboard_message">హి, త్రన్స్Fఇనిత్లౌన్చేర్-ఏ అప్ప ఖోజ ఓ లౌన్చ కోరర శోబ్చేయే తేజ ఉపాయ హోcచే కేయ్బోఅర్ంద అమ్ర కి అప్నకే రేqఉఏస్త కోర్తే పరి జే ఆప కేయ్బోఅర్ద్-త అరో కిఛుదిన ఓన రఖున ఏబోఙ తర్పోర సిద్ధన్తో నిన?\న్\న్చోఇcఏ-త శోబ సోమోయ అప్నంర</string>
     <plurals name="wallpaper_interval_hours">
         <item quantity="one">ప్రత్యే ఘన్త</item>
-        <item quantity="other">ప్రత్యే %1$ద్ గన్తులు</item>
+        <item quantity="other">ప్రత్యే %1$d గన్తులు</item>
     </plurals>
     <plurals name="wallpaper_interval_minutes">
         <item quantity="one">ప్రత్యే నిమిశమ్</item>
-        <item quantity="other">ప్రత్యే %1$ద్ నిమిశలు</item>
+        <item quantity="other">ప్రత్యే %1$d నిమిశలు</item>
     </plurals>
 </resources>
