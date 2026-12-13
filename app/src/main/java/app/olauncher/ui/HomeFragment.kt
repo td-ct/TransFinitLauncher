@@ -840,7 +840,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             setPackage(tile.packageName)
             setQueryFlags(
                 LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
-                    LauncherApps.ShortcutQuery.FLAG_MATCH_STATIC or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
                     LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
             )
         }
