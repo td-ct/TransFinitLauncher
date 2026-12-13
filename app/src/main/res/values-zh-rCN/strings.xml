@@ -131,9 +131,6 @@ Google Play 要求每个应用提供数据安全声明；本应用完全不收�
     <string name="share_message">我们需要你的帮助！我们相信大家都应该了解 TransFinitLauncher 和它的优点，但我们无法独自做到。
 
 能否请你把 TransFinitLauncher 分享给朋友、家人和粉丝？感谢你的支持！❤</string>
-    <string name="share_message">我们需要你的帮助！我们相信大家都应该了解 TransFinitLauncher 和它的优点，但我们无法独自做到。
-
-能否请你把 TransFinitLauncher 分享给朋友、家人和粉丝？感谢你的支持！❤</string>
     <string name="digital_wellbeing_message">如果你想为某些应用设置时间限制，Android 的「数字健康「功能可以帮忙。请在手机设置中搜索「数字健康」并启用它。</string>
     <string name="app_usage_message">要在主屏幕显示/隐藏你的屏幕使用时间，请允许或拒绝应用使用权限。
 
