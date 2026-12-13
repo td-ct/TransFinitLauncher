@@ -21,6 +21,9 @@ import app.olauncher.data.todayCalendarDay
 import app.olauncher.ui.widget.OutlinedTextView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.UUID
@@ -130,6 +133,19 @@ private fun Fragment.showAddDepartureDialog() {
     lateinit var stopSearch: EditText
     lateinit var lineRow: OutlinedTextView
     lateinit var directionRow: OutlinedTextView
+    lateinit var progressRow: OutlinedTextView
+    var searchJob: Job? = null
+    val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
+
+    fun dayParam(calendarDay: Int): String {
+        val calendar = Calendar.getInstance()
+        val today = calendar.get(Calendar.DAY_OF_WEEK)
+        calendar.add(Calendar.DAY_OF_YEAR, (calendarDay - today + 7) % 7)
+        return "%04d%02d%02d".format(
+            calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
 
     fun pickerRow(label: Int): OutlinedTextView =
         OutlinedTextView(requireContext()).apply {
@@ -143,27 +159,26 @@ private fun Fragment.showAddDepartureDialog() {
         directionRow.setText(R.string.alarm_direction)
     }
 
+    fun refreshProgress() {
+        if (!::progressRow.isInitialized) return
+        val lines = passages.map { normLine(it.line) }.distinct().size
+        val dirs = if (line.isBlank()) 0 else passages
+            .filter { normLine(it.line) == normLine(line) }
+            .map { it.direction }.distinct().size
+        progressRow.text = getString(R.string.alarm_progress, lines, dirs, dayPassageCache.size)
+    }
+
     fun loadPassages(day: String? = null) {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
-            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
-            if (day == null) {
-                passages = result
-                launch(Dispatchers.Main) { refreshLineRows() }
+            val key = day ?: dayParam(currentDay)
+            if (!dayPassageCache.containsKey(key)) {
+                dayPassageCache[key] = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, day)
             }
+            passages = dayPassageCache[key].orEmpty()
+            launch(Dispatchers.Main) { refreshLineRows(); refreshProgress() }
         }
     }
-
-    fun dayParam(calendarDay: Int): String {
-        val calendar = Calendar.getInstance()
-        val today = calendar.get(Calendar.DAY_OF_WEEK)
-        calendar.add(Calendar.DAY_OF_YEAR, (calendarDay - today + 7) % 7)
-        return "%04d%02d%02d".format(
-            calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DAY_OF_MONTH)
-        )
-    }
-
-    val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
 
     fun timesForDay(day: Int): List<String> {
         val key = dayParam(day)
@@ -189,6 +204,7 @@ private fun Fragment.showAddDepartureDialog() {
             launch(Dispatchers.Main) {
                 if (result.isEmpty() && error != null)
                     requireContext().showToast(getString(R.string.alarm_load_failed, error))
+                refreshProgress()
                 onLoaded?.invoke()
             }
         }
@@ -254,7 +270,10 @@ private fun Fragment.showAddDepartureDialog() {
                                 return
                             }
                             var lastMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
-                            GlobalScope.launch(Dispatchers.IO) {
+                            searchJob?.cancel()
+                            searchJob = GlobalScope.launch(Dispatchers.IO) {
+                                delay(300)
+                                if (!isActive) return@launch
                                 fun renderStopList(matches: List<DepartureAlarmClient.StopInfo>) {
                                     lastMatches = matches
                                     launch(Dispatchers.Main) {
@@ -275,6 +294,7 @@ private fun Fragment.showAddDepartureDialog() {
                                                     dayPassageCache.clear()
                                                     lineRow.setText(R.string.alarm_loading)
                                                     directionRow.setText(R.string.alarm_loading)
+                                                    progressRow.setText(R.string.alarm_loading)
                                                     loadPassages()
                                                     loadDayPassages(currentDay) { refreshLineRows() }
                                                 }
@@ -305,6 +325,7 @@ private fun Fragment.showAddDepartureDialog() {
                             setText(line)
                             direction = ""
                             dayTimes.clear()
+                            refreshProgress()
                         }
                     }
                 }
@@ -316,10 +337,15 @@ private fun Fragment.showAddDepartureDialog() {
                             direction = dirs.getOrNull(index).orEmpty()
                             setText(direction)
                             dayTimes.clear()
+                            refreshProgress()
                         }
                     }
                 }
                 addView(directionRow)
+                progressRow = OutlinedTextView(context).apply {
+                    setPadding(12.dpToPx(), 4.dpToPx(), 12.dpToPx(), 4.dpToPx())
+                }
+                addView(progressRow)
                 addView(OutlinedTextView(context).apply {
                     setText(R.string.alarm_days)
                     setPadding(12.dpToPx(), 8.dpToPx(), 0, 0)
