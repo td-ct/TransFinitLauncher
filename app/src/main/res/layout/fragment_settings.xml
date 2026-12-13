@@ -449,12 +449,12 @@
                 </LinearLayout>
 
                 <app.olauncher.ui.widget.OutlinedTextView
-                    style="@style/TextSmallBold"
-                    android:layout_width="match_parent"
+                    style="@style/TextLarge"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="20dp"
-                    android:paddingVertical="8dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="4dp"
                     android:text="@string/alarm_section"
                     android:textColor="?attr/primaryColor" />
 
