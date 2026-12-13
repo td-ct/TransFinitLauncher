@@ -357,7 +357,7 @@ private fun Fragment.showAddDepartureDialog() {
                 addView(stopListScroll)
                 var timeLabel: OutlinedTextView? = null
                 fun refreshTimeRow() {
-                    loadDayPassages(currentDay)
+                    if (!loadedDays.contains(dayParam(currentDay))) loadDayPassages(currentDay)
                     val times = timesForDay(currentDay)
                     if (selectedDays.contains(currentDay) && dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
                         val reference = dayTimes.values.firstOrNull()
