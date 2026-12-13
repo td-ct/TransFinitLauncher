@@ -32,6 +32,9 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
 
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
+
       - name: Build debug APK and release AAB
         run: ./gradlew assembleDebug bundleRelease
 

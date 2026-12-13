@@ -53,4 +53,37 @@ class SettingsBackupTest {
     fun anEmptyBackupIsValid() {
         assertEquals(emptyMap<String, Any?>(), SettingsBackup.decode(SettingsBackup.encode(emptyMap())))
     }
+
+    @Test
+    fun alarmAndGroupPayloadsSurviveTheRoundTrip() {
+        val alarms = listOf(
+            app.olauncher.data.WatchedDeparture(
+                id = "1",
+                source = app.olauncher.data.Constants.ALARM_SOURCE_KVG,
+                stopName = "An der Au",
+                stopId = "de:01002:48969::1",
+                lat = 54.35518,
+                lon = 10.07141,
+                line = "22",
+                direction = "Kiel Rungholtplatz",
+                plannedTime = "08:11",
+                days = setOf(2, 3, 4, 5, 6),
+            )
+        )
+        val entries = mapOf(
+            "DEPARTURE_ALARMS" to app.olauncher.data.DepartureAlarmCodec.encode(alarms),
+            "HOME_GROUPS" to """{"1":{"type":"group","label":"Mail","children":[]}}""",
+        )
+        val decoded = SettingsBackup.decode(SettingsBackup.encode(entries))!!
+        assertEquals(alarms, app.olauncher.data.DepartureAlarmCodec.decode(decoded["DEPARTURE_ALARMS"] as String))
+        assertTrue((decoded["HOME_GROUPS"] as String).contains("Mail"))
+    }
+
+    @Test
+    fun brokenEntriesAreSkippedNotFatal() {
+        val mixed = SettingsBackup.decode(
+            """{"version":1,"entries":{"GOOD":{"t":"s","v":"yes"},"BAD":{"t":"x","v":1}}}"""
+        )
+        assertEquals(mapOf("GOOD" to "yes"), mixed)
+    }
 }

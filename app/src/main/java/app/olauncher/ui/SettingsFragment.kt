@@ -1026,17 +1026,34 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun applyImport(uri: Uri) {
         val entries = try {
             requireContext().contentResolver.openInputStream(uri)?.use { stream ->
-                SettingsBackup.decode(stream.readBytes().toString(Charsets.UTF_8))
+                val maxBytes = 8 * 1024 * 1024
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val n = stream.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > maxBytes) throw IllegalStateException("backup too large")
+                    out.write(buf, 0, n)
+                }
+                SettingsBackup.decode(out.toString(Charsets.UTF_8))
             }
         } catch (e: Exception) {
             e.printStackTrace()
             null
         }
-        if (entries == null) {
+        if (entries == null || entries.isEmpty()) {
             requireContext().showToast(R.string.backup_failed)
             return
         }
-        prefs.importEntries(entries)
+        try {
+            prefs.importEntries(entries)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            requireContext().showToast(R.string.backup_failed)
+            return
+        }
         requireContext().showToast(R.string.backup_imported)
         activity?.recreate()
     }
