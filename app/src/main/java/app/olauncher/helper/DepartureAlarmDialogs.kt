@@ -138,6 +138,7 @@ private fun Fragment.showAddDepartureDialog() {
     var pickingStop = false
     val loadedDays = mutableSetOf<String>()
     val dayRetries = mutableMapOf<String, Int>()
+    var onDayLoaded: (() -> Unit)? = null
 
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
@@ -183,6 +184,7 @@ private fun Fragment.showAddDepartureDialog() {
                     requireContext().showToast(getString(R.string.alarm_load_failed, error))
                 refreshLineRows()
                 onLoaded?.invoke()
+                onDayLoaded?.invoke()
                 if (result.isEmpty() && (dayRetries[key] ?: 0) < 3) {
                     dayRetries[key] = (dayRetries[key] ?: 0) + 1
                     loadedDays.remove(key)
@@ -201,12 +203,17 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun timesForDay(day: Int): List<String> {
         val key = dayParam(day)
-        val cached = dayPassageCache[key] ?: allPassages().ifEmpty { return emptyList() }
-        return cached.filter {
+        val cached = dayPassageCache[key]
+        val all = allPassages()
+        if (cached == null && all.isEmpty()) return emptyList()
+        fun List<DepartureAlarmClient.Passage>.byLineDir(): List<String> = filter {
             normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
-        }.map { it.time }.ifEmpty {
-            cached.filter { normLine(it.line) == normLine(line) }.map { it.time }
-        }.distinct().sorted()
+        }.map { it.time }
+        fun List<DepartureAlarmClient.Passage>.byLine(): List<String> = filter {
+            normLine(it.line) == normLine(line)
+        }.map { it.time }
+        return (cached?.byLineDir().orEmpty().ifEmpty { cached?.byLine().orEmpty() }
+            .ifEmpty { all.byLineDir() }.ifEmpty { all.byLine() }).distinct().sorted()
     }
 
     fun showPicker(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
@@ -438,6 +445,7 @@ private fun Fragment.showAddDepartureDialog() {
                         refreshTimeRow()
                     }
                 })
+                onDayLoaded = { refreshTimeRow() }
                 timeLabel = OutlinedTextView(context).apply {
                     setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                 }
