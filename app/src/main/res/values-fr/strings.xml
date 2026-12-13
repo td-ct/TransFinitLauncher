@@ -88,7 +88,7 @@ La recherche d\'applis s\'effectue entièrement sur l\'appareil et n\'envoie jam
 
 Aucune appli n\'est jamais démarrée automatiquement, même s\'il ne reste qu\'un seul résultat. Une appli ne démarre que lorsque vous appuyez dessus.
 
-Google Play demande à chaque appli une déclaration de sécurité des données ; cette appli ne collecte aucune donnée utilisateur.</string>
+Google Play demande à chaque appli une déclaration de sécurité des données ; cette appli ne collecte aucune donnée utilisateur. Le tri facultatif « Par utilisation » lit uniquement les statistiques d’utilisation conservées par Android lui-même sur l’appareil (après autorisation dans les réglages système) ; l’app n’en enregistre ni n’en envoie rien.</string>
     <string name="privacy">Confidentialité</string>
     <string name="share">Partager</string>
     <string name="share_now">Partager maintenant</string>

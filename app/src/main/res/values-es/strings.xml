@@ -88,7 +88,7 @@ La búsqueda de aplicaciones se ejecuta completamente en el dispositivo y nunca 
 
 Ninguna aplicación se inicia automáticamente, ni siquiera cuando solo queda un resultado. Una aplicación solo se inicia cuando tocas sobre ella.
 
-Google Play pide a cada aplicación una declaración de seguridad de datos; esta aplicación no recopila ningún dato de usuario.</string>
+Google Play pide a cada aplicación una declaración de seguridad de datos; esta aplicación no recopila ningún dato de usuario. La ordenación opcional «Por uso» solo lee las estadísticas de uso que Android guarda en el propio dispositivo (tras dar permiso en los ajustes del sistema); la app no guarda ni envía nada de ello.</string>
     <string name="privacy">Privacidad</string>
     <string name="share">Compartir</string>
     <string name="share_now">Compartir ahora</string>

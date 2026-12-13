@@ -118,8 +118,8 @@ class AppDrawerFragment : BaseFragment() {
         binding.search.applyTextStyleRecursively(spec)
         binding.createGroup.applyTextStyle(spec)
         binding.appRename.applyTextStyle(spec)
-        binding.sortAlphabetical.applyTextStyle(spec)
-        binding.sortUsage.applyTextStyle(spec)
+        binding.sortAlphabetical?.applyTextStyle(spec)
+        binding.sortUsage?.applyTextStyle(spec)
         binding.precisionScrollBar.applyTextColor(requireContext().menuTextColor(spec))
         binding.root.background?.mutate()?.alpha = DRAWER_PANEL_ALPHA
     }
@@ -141,12 +141,12 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateSortButtons() {
         val queryBlank = binding.search.query.isBlank()
-        binding.sortRow.isVisible = queryBlank
+        binding.sortRow?.isVisible = queryBlank
         if (!queryBlank) return
-        binding.sortUsage.isVisible = requireContext().hasUsageStatsAccess()
+        binding.sortUsage?.isVisible = requireContext().hasUsageStatsAccess()
         val usage = prefs.appSortOrder == Constants.SORT_USAGE
-        binding.sortAlphabetical.setTextAppearance(if (usage) R.style.TextSmall else R.style.TextSmallBold)
-        binding.sortUsage.setTextAppearance(if (usage) R.style.TextSmallBold else R.style.TextSmall)
+        binding.sortAlphabetical?.setTextAppearance(if (usage) R.style.TextSmall else R.style.TextSmallBold)
+        binding.sortUsage?.setTextAppearance(if (usage) R.style.TextSmallBold else R.style.TextSmall)
     }
 
     private fun sortedApps(apps: List<AppModel>): List<AppModel> {
@@ -497,8 +497,8 @@ class AppDrawerFragment : BaseFragment() {
             closeDrawer()
         }
 
-        binding.sortAlphabetical.setOnClickListener { setSortOrder(Constants.SORT_ALPHABETICAL) }
-        binding.sortUsage.setOnClickListener { setSortOrder(Constants.SORT_USAGE) }
+        binding.sortAlphabetical?.setOnClickListener { setSortOrder(Constants.SORT_ALPHABETICAL) }
+        binding.sortUsage?.setOnClickListener { setSortOrder(Constants.SORT_USAGE) }
     }
 
     private fun getRecyclerViewOnScrollListener(): RecyclerView.OnScrollListener {
