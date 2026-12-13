@@ -432,9 +432,11 @@ object DepartureAlarmClient {
     ): Map<String, List<Passage>> {
         lastBoardError = null
         val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
+        val coordEntry = if (lat != 0.0 || lon != 0.0) "stopcatalog=$lat,$lon" else null
         val entries = when {
+            nrs.isNotEmpty() && coordEntry != null -> nrs.map { "stopnr=$it" } + coordEntry
             nrs.isNotEmpty() -> nrs.map { "stopnr=$it" }
-            lat != 0.0 || lon != 0.0 -> listOf("stopcatalog=$lat,$lon")
+            coordEntry != null -> listOf(coordEntry)
             else -> {
                 lastBoardError = "no coordinates"
                 return emptyMap()
