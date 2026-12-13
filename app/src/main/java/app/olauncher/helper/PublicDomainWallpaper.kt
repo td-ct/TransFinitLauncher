@@ -230,10 +230,11 @@ object PublicDomainWallpaper {
             "isPublicDomain" to "true",
             "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
         )
-        if (category.apiValue.isNotEmpty()) params["departmentId"] = category.apiValue
+        if (category.apiValue.isNotEmpty()) params["departmentIds"] = category.apiValue
         return try {
             val search = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
-            search.optJSONArray("objectIDs")?.length() ?: 0
+            val total = search.optInt("total", -1)
+            if (total >= 0) total else search.optJSONArray("objectIDs")?.length() ?: 0
         } catch (e: Exception) {
             e.printStackTrace()
             0
@@ -257,7 +258,14 @@ object PublicDomainWallpaper {
             "isPublicDomain" to "true",
             "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
         )
-        if (category.apiValue.isNotEmpty()) params["departmentId"] = category.apiValue
+        if (category.apiValue.isNotEmpty()) params["departmentIds"] = category.apiValue
+        params["limit"] = "20"
+        val first = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
+        val total = first.optInt("total", -1).let { if (it >= 0) it else first.optJSONArray("objectIDs")?.length() ?: 0 }
+        if (total <= 0) return emptyList()
+        val maxOffset = minOf(total, 10000) - 1
+        val offset = if (maxOffset > 0) Random.Default.nextInt(0, maxOffset + 1) else 0
+        params["offset"] = offset.toString()
         val search = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
         val objectIds = search.optJSONArray("objectIDs") ?: return emptyList()
         val ids = (0 until objectIds.length())

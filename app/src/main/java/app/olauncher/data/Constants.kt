@@ -116,7 +116,7 @@ object Constants {
     const val URL_TANUJ_SITE = "https://tanujnotes.github.io"
     const val URL_TANUJ_COFFEE = "https://buymeacoffee.com/tanujnote"
     const val URL_OPENVERSE_IMAGES = "https://api.openverse.org/v1/images/"
-    const val URL_MET_SEARCH = "https://collectionapi.metmuseum.org/public/collection/v1/search"
+    const val URL_MET_SEARCH = "https://collectionapi.metmuseum.org/public/collection/v1.1/search"
     const val URL_MET_OBJECT = "https://collectionapi.metmuseum.org/public/collection/v1/objects/"
     const val URL_DUCK_SEARCH = "https://duck.co/?q="
 
