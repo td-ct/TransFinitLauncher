@@ -228,8 +228,8 @@ object PublicDomainWallpaper {
         val params = mutableMapOf(
             "hasImages" to "true",
             "isPublicDomain" to "true",
+            "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
         )
-        if (keyword.isNotBlank()) params["q"] = keyword.trim()
         if (category.apiValue.isNotEmpty()) params["departmentId"] = category.apiValue
         return try {
             val search = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
@@ -255,8 +255,8 @@ object PublicDomainWallpaper {
         val params = mutableMapOf(
             "hasImages" to "true",
             "isPublicDomain" to "true",
+            "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
         )
-        if (keyword.isNotBlank()) params["q"] = keyword.trim()
         if (category.apiValue.isNotEmpty()) params["departmentId"] = category.apiValue
         val search = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
         val objectIds = search.optJSONArray("objectIDs") ?: return emptyList()

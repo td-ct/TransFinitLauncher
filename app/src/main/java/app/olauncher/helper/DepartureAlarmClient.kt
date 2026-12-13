@@ -203,7 +203,7 @@ object DepartureAlarmClient {
             }
             searchStopsLocal(context, query).forEach { addEntry(true, it) }
             viaCatalog.forEach { addEntry(false, it) }
-            return mergeStations(grouped.values.map { mergeGroup(it) }).sortedBy { it.name.lowercase() }.take(50)
+            return mergeStations(grouped.values.map { mergeGroup(it) }, sortByName = false).take(50)
         }
         val grouped = mutableMapOf<String, MutableList<Pair<Boolean, StopInfo>>>()
         fun addEntry(isStopList: Boolean, entry: StopInfo) {
@@ -265,9 +265,9 @@ object DepartureAlarmClient {
     }
 
     /** Merge split station entries (e.g. "Kiel Schneiderkamp" + "Schneiderkamp") that are close and name-related. */
-    private fun mergeStations(list: List<StopInfo>): List<StopInfo> {
+    private fun mergeStations(list: List<StopInfo>, sortByName: Boolean = true): List<StopInfo> {
         val merged = mutableListOf<StopInfo>()
-        for (entry in list.sortedBy { it.name.lowercase() }) {
+        for (entry in if (sortByName) list.sortedBy { it.name.lowercase() } else list) {
             val key = stopMergeKey(entry.name)
             val existing = merged.firstOrNull { other ->
                 val ok = stopMergeKey(other.name)

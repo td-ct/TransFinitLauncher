@@ -1,6 +1,7 @@
 package app.olauncher.helper
 
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -129,6 +130,7 @@ private fun Fragment.showAddDepartureDialog() {
     val dayTimes = mutableMapOf<Int, String>()
     var currentDay: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
     val selectedDays = mutableSetOf<Int>()
+    var framedDay: Int? = null
     val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
     lateinit var sourceRow: OutlinedTextView
     lateinit var stopSearch: EditText
@@ -511,10 +513,16 @@ private fun Fragment.showAddDepartureDialog() {
                 val dayRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                 addView(dayRow)
                 val dayViews = mutableMapOf<Int, OutlinedTextView>()
+                val frameDrawable = GradientDrawable().apply {
+                    cornerRadius = 6.dpToPx().toFloat()
+                    setStroke(2.dpToPx(), requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext())))
+                }
                 fun refreshDayView(view: OutlinedTextView, day: Int) {
                     val active = selectedDays.contains(day)
-                    view.alpha = if (active) 1f else 0.4f
+                    val framed = framedDay == day
+                    view.alpha = if (active || framed) 1f else 0.4f
                     view.text = (if (active) "\u2713" else "") + dayLabel(day)
+                    view.background = if (framed) frameDrawable else null
                 }
                 refreshDaysHook = { dayViews.forEach { (d, v) -> refreshDayView(v, d) } }
                 DAY_ORDER.forEach { day ->
@@ -526,11 +534,13 @@ private fun Fragment.showAddDepartureDialog() {
                             val reference = lastPickedTime
                                 ?: dayTimes[currentDay]
                                 ?: dayTimes.values.firstOrNull()
-                            currentDay = day
-                            if (selectedDays.contains(day)) {
+                            if (selectedDays.contains(day) && framedDay == day) {
                                 selectedDays.remove(day)
                                 dayTimes.remove(day)
+                                framedDay = null
                             } else {
+                                currentDay = day
+                                framedDay = day
                                 selectedDays.add(day)
                             }
                             loadDayPassages(day) {
