@@ -168,7 +168,13 @@ object DepartureAlarmClient {
         }
         val dayParam = "&day=$effectiveDay"
         val prevParam = "&day=$prevDay"
-        val coords = (listOf(lat to lon) + extraPoints).distinct()
+        val coords = (listOf(lat to lon) + extraPoints).distinct().filter { (la, lo) ->
+            la in 47.0..55.6 && lo in 5.8..15.2
+        }
+        if (coords.isEmpty()) {
+            lastBoardError = "invalid coordinates"
+            return emptyList()
+        }
         val windows = coroutineScope {
             coords.flatMap { (la, lo) ->
                 listOf(
@@ -211,9 +217,17 @@ object DepartureAlarmClient {
     }
 
 
-    private fun normalizeCoord(scaled: Double, plain: Double): Double {
-        val value = if (scaled != 0.0) scaled / 3600000.0 else plain
-        return if (kotlin.math.abs(value) < 1.0 && scaled != 0.0) scaled else value
+    private fun normalizeCoord(a: Double, b: Double): Double {
+        fun norm(v: Double): Double =
+            if (v != 0.0 && kotlin.math.abs(v) > 180.0) v / 3600000.0 else v
+        val na = norm(a)
+        val nb = norm(b)
+        return when {
+            na in -90.0..90.0 && na != 0.0 -> na
+            nb in -90.0..90.0 && nb != 0.0 -> nb
+            na != 0.0 -> na
+            else -> nb
+        }
     }
 
     private fun normalizeHhMm(value: String): String {

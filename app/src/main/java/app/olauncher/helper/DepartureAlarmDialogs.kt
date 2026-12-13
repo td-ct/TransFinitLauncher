@@ -8,6 +8,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -136,6 +137,10 @@ private fun Fragment.showAddDepartureDialog() {
     var daysHeader: OutlinedTextView? = null
     var searchJob: Job? = null
     var pickingStop = false
+    var boardLoading = false
+    var lineSpinner: ProgressBar? = null
+    var directionSpinner: ProgressBar? = null
+    var onClearSearch: (() -> Unit)? = null
     val loadedDays = mutableSetOf<String>()
     val dayRetries = mutableMapOf<String, Int>()
     var onDayLoaded: (() -> Unit)? = null
@@ -182,6 +187,11 @@ private fun Fragment.showAddDepartureDialog() {
             launch(Dispatchers.Main) {
                 if (result.isEmpty() && error != null)
                     requireContext().showToast(getString(R.string.alarm_load_failed, error))
+                if (result.isNotEmpty()) {
+                    boardLoading = false
+                    lineSpinner?.visibility = View.GONE
+                    directionSpinner?.visibility = View.GONE
+                }
                 refreshLineRows()
                 onLoaded?.invoke()
                 onDayLoaded?.invoke()
@@ -333,6 +343,11 @@ private fun Fragment.showAddDepartureDialog() {
                                                     direction = ""
                                                     dayTimes.clear()
                                                     dayPassageCache.clear()
+                                                    loadedDays.clear()
+                                                    dayRetries.clear()
+                                                    boardLoading = true
+                                                    lineSpinner?.visibility = View.VISIBLE
+                                                    directionSpinner?.visibility = View.VISIBLE
                                                     refreshLineRows()
                                                     loadAllDays()
                                                 }
@@ -352,7 +367,18 @@ private fun Fragment.showAddDepartureDialog() {
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                     })
                 }
-                addView(stopSearch)
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(stopSearch.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    addView(OutlinedTextView(context).apply {
+                        text = "\u2715"
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                        setOnClickListener { onClearSearch?.invoke() }
+                    })
+                })
                 addView(stopListHeader)
                 addView(stopListScroll)
                 var timeLabel: OutlinedTextView? = null
@@ -367,6 +393,10 @@ private fun Fragment.showAddDepartureDialog() {
                 }
                 lineRow = pickerRow(R.string.alarm_line).apply {
                     setOnClickListener { _ ->
+                        if (boardLoading) {
+                            requireContext().showToast(R.string.alarm_loading)
+                            return@setOnClickListener
+                        }
                         val lines = allPassages().map { it.line }.distinct().sorted()
                         showListDialog(R.string.alarm_line, lines) { index ->
                             line = lines.getOrNull(index).orEmpty()
@@ -377,9 +407,26 @@ private fun Fragment.showAddDepartureDialog() {
                         }
                     }
                 }
-                addView(lineRow)
+                lineSpinner = ProgressBar(context).apply {
+                    visibility = View.GONE
+                    layoutParams = LinearLayout.LayoutParams(28.dpToPx(), 28.dpToPx()).apply {
+                        marginStart = 8.dpToPx()
+                    }
+                }
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(lineRow.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    addView(lineSpinner)
+                })
                 directionRow = pickerRow(R.string.alarm_direction).apply {
                     setOnClickListener { _ ->
+                        if (boardLoading) {
+                            requireContext().showToast(R.string.alarm_loading)
+                            return@setOnClickListener
+                        }
                         val dirs = allPassages().filter { normLine(it.line) == normLine(line) }
                             .map { it.direction }.distinct().sorted()
                         showListDialog(R.string.alarm_direction, dirs) { index ->
@@ -390,7 +437,20 @@ private fun Fragment.showAddDepartureDialog() {
                         }
                     }
                 }
-                addView(directionRow)
+                directionSpinner = ProgressBar(context).apply {
+                    visibility = View.GONE
+                    layoutParams = LinearLayout.LayoutParams(28.dpToPx(), 28.dpToPx()).apply {
+                        marginStart = 8.dpToPx()
+                    }
+                }
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(directionRow.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    addView(directionSpinner)
+                })
                 addView(OutlinedTextView(context).apply {
                     setText(R.string.alarm_days)
                     setPadding(12.dpToPx(), 8.dpToPx(), 0, 0)
@@ -461,6 +521,27 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                 })
                 addView(timeRowLayout)
+                onClearSearch = {
+                    pickingStop = true
+                    stopSearch.setText("")
+                    stop = null
+                    line = ""
+                    direction = ""
+                    dayTimes.clear()
+                    selectedDays.clear()
+                    dayPassageCache.clear()
+                    loadedDays.clear()
+                    dayRetries.clear()
+                    boardLoading = false
+                    lineSpinner?.visibility = View.GONE
+                    directionSpinner?.visibility = View.GONE
+                    stopListContainer.removeAllViews()
+                    stopListScroll.visibility = View.GONE
+                    stopListHeader.text = ""
+                    refreshLineRows()
+                    dayViews.forEach { (d, v) -> refreshDayView(v, d) }
+                    refreshTimeRow()
+                }
             }
         },
         onAction = {
