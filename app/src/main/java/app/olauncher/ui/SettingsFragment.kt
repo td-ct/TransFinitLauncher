@@ -7,7 +7,6 @@ import android.net.Uri
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -198,10 +197,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.legalSpinoffSite -> requireContext().openUrl(Constants.URL_PIXCAELIUM)
             R.id.licenseGpl -> requireContext().openUrl(Constants.URL_GPL3)
             R.id.licenseReadme -> requireContext().openUrl(Constants.URL_OLAUNCHER_README)
-            R.id.legalOriginGithub -> requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB)
-            R.id.legalOriginTwitter -> requireContext().openUrl(Constants.URL_TWITTER_TANUJ)
-            R.id.legalOriginSite -> requireContext().openUrl(Constants.URL_TANUJ_SITE)
-            R.id.legalOriginPlay -> requireContext().openUrl(Constants.URL_PLAY_STORE_DEV)
             R.id.legalSpinoffDataSafety -> showDataSafety()
         }
     }
@@ -219,15 +214,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             putExtra(Intent.EXTRA_TEXT, text)
         }
         startActivity(Intent.createChooser(intent, getString(R.string.routing_log_share)))
-    }
-
-    private fun withdrawLegalLinks() {
-        listOf(binding.legalSpinoffPrivacy, binding.legalSpinoffImprint).forEach { view ->
-            view.paintFlags = view.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-            view.alpha = 0.45f
-            view.isClickable = false
-            view.isFocusable = false
-        }
     }
 
     override fun onLongClick(view: View): Boolean {
@@ -258,12 +244,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.legalSpinoffSite.setOnClickListener(this)
         binding.licenseGpl.setOnClickListener(this)
         binding.licenseReadme.setOnClickListener(this)
-        binding.legalOriginGithub.setOnClickListener(this)
-        binding.legalOriginTwitter.setOnClickListener(this)
-        binding.legalOriginSite.setOnClickListener(this)
-        binding.legalOriginPlay.setOnClickListener(this)
         binding.legalSpinoffDataSafety.setOnClickListener(this)
-        withdrawLegalLinks()
         binding.autoShowKeyboard.setOnClickListener(this)
         binding.toggleLock.setOnClickListener(this)
         // Home button for recents feature disabled
