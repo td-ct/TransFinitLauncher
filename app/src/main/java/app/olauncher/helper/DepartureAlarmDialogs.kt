@@ -334,6 +334,16 @@ private fun Fragment.showAddDepartureDialog() {
                 addView(stopSearch)
                 addView(stopListHeader)
                 addView(stopListScroll)
+                var timeLabel: OutlinedTextView? = null
+                fun refreshTimeRow() {
+                    loadDayPassages(currentDay)
+                    val times = timesForDay(currentDay)
+                    if (selectedDays.contains(currentDay) && dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
+                        val reference = dayTimes.values.firstOrNull()
+                        dayTimes[currentDay] = closestTo(times, reference) ?: times.first()
+                    }
+                    timeLabel?.text = dayTimes[currentDay].orEmpty() + " " + dayCountLabel()
+                }
                 lineRow = pickerRow(R.string.alarm_line).apply {
                     setOnClickListener { _ ->
                         val lines = allPassages().map { it.line }.distinct().sorted()
@@ -367,16 +377,6 @@ private fun Fragment.showAddDepartureDialog() {
                 val dayRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                 addView(dayRow)
                 val dayViews = mutableMapOf<Int, OutlinedTextView>()
-                var timeLabel: OutlinedTextView? = null
-                fun refreshTimeRow() {
-                    loadDayPassages(currentDay)
-                    val times = timesForDay(currentDay)
-                    if (selectedDays.contains(currentDay) && dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
-                        val reference = dayTimes.values.firstOrNull()
-                        dayTimes[currentDay] = closestTo(times, reference) ?: times.first()
-                    }
-                    timeLabel?.text = dayTimes[currentDay].orEmpty() + " " + dayCountLabel()
-                }
                 fun refreshDayView(view: OutlinedTextView, day: Int) {
                     val active = selectedDays.contains(day)
                     view.alpha = if (active) 1f else 0.4f
