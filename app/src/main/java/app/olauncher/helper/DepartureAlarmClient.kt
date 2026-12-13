@@ -20,31 +20,21 @@ import java.net.URL
 
 object DepartureAlarmClient {
 
-    /** Ring buffer of the last routing requests with their response summaries (settings routing log). */
+    /** Ring buffer of the last routing requests WITH full (truncated) response bodies - shareable via settings. */
     val requestLog = ArrayDeque<String>()
 
-    private fun logRequest(url: String, method: String, summary: String) {
+    private fun logRequest(url: String, method: String, detail: String) {
         val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
         synchronized(requestLog) {
-            requestLog.addLast("$time $method $url -> $summary")
-            while (requestLog.size > 200) requestLog.removeFirst()
+            requestLog.addLast("$time $method $url\n$detail")
+            while (requestLog.size > 100) requestLog.removeFirst()
         }
     }
 
-    private fun responseSummary(json: JSONObject?): String {
-        if (json == null) return "no response"
-        if (!json.optBoolean("ok", true))
-            return "ok=false " + json.optString("code") + " " + json.optString("msg")
-        json.optJSONArray("deps")?.let { return "ok deps=${it.length()}" }
-        json.optJSONArray("days")?.let { return "ok days=${it.length()}" }
-        json.optJSONArray("stations")?.let { return "ok stations=${it.length()}" }
-        if (json.has("exact") || json.has("similar")) {
-            val e = json.optJSONArray("exact")?.length() ?: 0
-            val si = json.optJSONArray("similar")?.length() ?: 0
-            return "ok exact=$e similar=$si"
-        }
-        json.optJSONArray("at")?.let { return "ok at=${it.length()}" }
-        return "ok"
+    private fun responseDetail(code: Int, raw: String?): String {
+        if (raw == null) return "HTTP $code (no body)"
+        val body = raw.take(8000) + if (raw.length > 8000) "\n… [${raw.length} chars total]" else ""
+        return "HTTP $code\n$body"
     }
 
     data class StopInfo(
@@ -82,9 +72,9 @@ object DepartureAlarmClient {
         }
         return try {
             val code = connection.responseCode
-            val json = if (code != 200) null else JSONObject(connection.inputStream.bufferedReader().readText())
-            logRequest(url, "GET", if (code != 200) "HTTP $code" else responseSummary(json))
-            json
+            val raw = if (code != 200) null else connection.inputStream.bufferedReader().readText()
+            logRequest(url, "GET", responseDetail(code, raw))
+            if (raw != null) JSONObject(raw) else null
         } catch (e: Exception) {
             logRequest(url, "GET", "error ${e.javaClass.simpleName}")
             null
@@ -101,9 +91,9 @@ object DepartureAlarmClient {
         }
         return try {
             val code = connection.responseCode
-            val json = if (code != 200) null else JSONArray(connection.inputStream.bufferedReader().readText())
-            logRequest(url, "GET", if (code != 200) "HTTP $code" else "items=${json?.length() ?: 0}")
-            json
+            val raw = if (code != 200) null else connection.inputStream.bufferedReader().readText()
+            logRequest(url, "GET", responseDetail(code, raw))
+            if (raw != null) JSONArray(raw) else null
         } catch (e: Exception) {
             logRequest(url, "GET", "error ${e.javaClass.simpleName}")
             null
@@ -123,9 +113,9 @@ object DepartureAlarmClient {
         return try {
             connection.outputStream.bufferedWriter().use { it.write(body) }
             val code = connection.responseCode
-            val json = if (code != 200) null else JSONObject(connection.inputStream.bufferedReader().readText())
-            logRequest(url, "POST", if (code != 200) "HTTP $code" else responseSummary(json))
-            json
+            val raw = if (code != 200) null else connection.inputStream.bufferedReader().readText()
+            logRequest(url, "POST", responseDetail(code, raw))
+            if (raw != null) JSONObject(raw) else null
         } catch (e: Exception) {
             logRequest(url, "POST", "error ${e.javaClass.simpleName}")
             null

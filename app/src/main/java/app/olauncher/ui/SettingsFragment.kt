@@ -166,7 +166,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.wallpaperKeywordLayout -> showWallpaperKeywordDialog()
             R.id.wallpaperIntervalLayout -> showWallpaperIntervalMenu(view)
             R.id.alarmHorizonLayout -> showAlarmHorizonDialog()
-            R.id.routingLogHeader -> toggleRoutingLog()
+            R.id.routingLogHeader -> shareRoutingLog()
             R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
             R.id.textColorLayout -> showTextColorMenu(view)
             R.id.textOutlineLayout -> showTextOutlineMenu(view)
@@ -206,16 +206,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
-    private fun toggleRoutingLog() {
-        val scroll = binding.routingLogScroll ?: return
-        val show = scroll.visibility != View.VISIBLE
-        scroll.visibility = if (show) View.VISIBLE else View.GONE
-        binding.routingLogToggle?.text = if (show) "\u25bc" else "\u25b6"
-        if (show) {
-            val log = synchronized(DepartureAlarmClient.requestLog) { DepartureAlarmClient.requestLog.toList() }
-            binding.routingLogText?.text = if (log.isEmpty())
-                getString(R.string.alarm_empty) else log.joinToString("\n")
+    private fun shareRoutingLog() {
+        val log = synchronized(DepartureAlarmClient.requestLog) { DepartureAlarmClient.requestLog.toList() }
+        if (log.isEmpty()) {
+            requireContext().showToast(getString(R.string.alarm_empty))
+            return
         }
+        val text = log.joinToString("\n\n")
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.routing_log))
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.routing_log_share)))
     }
 
     private fun withdrawLegalLinks() {
@@ -832,15 +835,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         )
         binding.wallpaperKeyword.text =
             prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
-        viewLifecycleOwner.lifecycleScope.launch {
-            val count = PublicDomainWallpaper.resultCount(
-                prefs.wallpaperSource,
-                prefs.wallpaperCategory,
-                prefs.wallpaperKeyword,
-            )
-            binding.wallpaperResultCount?.text = if (count > 0)
-                getString(R.string.wallpaper_result_count, count) else ""
-        }
+        refreshWallpaperResultCount()
         binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
         binding.alarmHorizon?.text = prefs.alarmHorizonMinutes.toString()
         binding.alarmHorizonLayout?.visibility = View.VISIBLE
@@ -850,6 +845,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeywordLayout.visibility = View.VISIBLE
         binding.wallpaperIntervalLayout.visibility = View.VISIBLE
         binding.wallpaperFrameLayout.visibility = View.VISIBLE
+    }
+
+    private fun refreshWallpaperResultCount() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val count = PublicDomainWallpaper.resultCount(
+                prefs.wallpaperSource,
+                prefs.wallpaperCategory,
+                prefs.wallpaperKeyword,
+            )
+            if (!isAdded) return@launch
+            binding.wallpaperResultCount?.text = if (count > 0)
+                getString(R.string.wallpaper_result_count, count) else ""
+        }
     }
 
     private fun showAlarmHorizonDialog() {

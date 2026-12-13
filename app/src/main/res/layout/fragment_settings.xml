@@ -448,6 +448,16 @@
                         android:padding="8dp" />
                 </LinearLayout>
 
+                <app.olauncher.ui.widget.OutlinedTextView
+                    style="@style/TextSmallBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="20dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/alarm_section"
+                    android:textColor="?attr/primaryColor" />
+
                 <LinearLayout
                     android:id="@+id/alarmHorizonLayout"
                     android:layout_width="match_parent"
@@ -508,22 +518,6 @@
                         android:padding="8dp"
                         android:text="\u25b6" />
                 </LinearLayout>
-
-                <ScrollView
-                    android:id="@+id/routingLogScroll"
-                    android:layout_width="match_parent"
-                    android:layout_height="240dp"
-                    android:visibility="gone">
-
-                    <app.olauncher.ui.widget.OutlinedTextView
-                        android:id="@+id/routingLogText"
-                        style="@style/TextSmall"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:padding="8dp"
-                        android:textColor="?attr/primaryColor"
-                        android:textIsSelectable="true" />
-                </ScrollView>
 
                 <LinearLayout
                     android:id="@+id/wallpaperFrameLayout"
