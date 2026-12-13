@@ -225,7 +225,7 @@ private fun Fragment.showAddDepartureDialog() {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
           try {
-            val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 600)
+            val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 150)
             val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
                 selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
                 .filter { it > 0 }.distinct()
