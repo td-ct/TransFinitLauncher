@@ -93,13 +93,32 @@ object DepartureAlarmClient {
         }
     }
 
-    private fun postJson(url: String, body: String): JSONObject? {
+    private fun getJsonArray(url: String, connectMs: Int = 10000, readMs: Int = 12000): JSONArray? {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = connectMs
+            readTimeout = readMs
+            requestMethod = "GET"
+        }
+        return try {
+            val code = connection.responseCode
+            val json = if (code != 200) null else JSONArray(connection.inputStream.bufferedReader().readText())
+            logRequest(url, "GET", if (code != 200) "HTTP $code" else "items=${json?.length() ?: 0}")
+            json
+        } catch (e: Exception) {
+            logRequest(url, "GET", "error ${e.javaClass.simpleName}")
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun postJson(url: String, body: String, contentType: String = "application/json"): JSONObject? {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10000
             readTimeout = 12000
             requestMethod = "POST"
             doOutput = true
-            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Content-Type", contentType)
         }
         return try {
             connection.outputStream.bufferedWriter().use { it.write(body) }
@@ -605,7 +624,7 @@ object DepartureAlarmClient {
     private fun fetchKvgBoard(stopId: String): List<BoardEntry> {
         val shortName = stopId.substringAfter("de:01002:", "").substringBefore(":")
         if (shortName.isBlank()) return emptyList()
-        val json = postJson(Constants.ALARM_PASSAGES_URL, "stop=${java.net.URLEncoder.encode(shortName, "UTF-8")}")
+        val json = postJson(Constants.ALARM_PASSAGES_URL, "stop=${java.net.URLEncoder.encode(shortName, "UTF-8")}", "application/x-www-form-urlencoded")
             ?: return emptyList()
         val out = mutableListOf<BoardEntry>()
         for (key in listOf("actual", "oldActual")) {
@@ -627,7 +646,7 @@ object DepartureAlarmClient {
 
     /** VBB/BVG live board (Berlin/Brandenburg): stops/nearby by coordinate, then departures of the first stop. */
     private fun fetchVbbBoard(lat: Double, lon: Double): List<BoardEntry> {
-        val nearby = getJson("${Constants.ALARM_VBB_BASE}/stops/nearby?latitude=$lat&longitude=$lon&distance=400&results=5")
+        val nearby = getJsonArray("${Constants.ALARM_VBB_BASE}/stops/nearby?latitude=$lat&longitude=$lon&distance=400&results=5")
             ?: return emptyList()
         val stopId = (0 until (nearby.length())).mapNotNull { nearby.optJSONObject(it) }
             .firstOrNull { it.optString("type") == "stop" }?.optString("id")
