@@ -370,7 +370,7 @@ object DepartureAlarmClient {
         days: Int = 7,
     ): Map<String, List<Passage>> {
         lastBoardError = null
-        val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct().take(16)
+        val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
         val entries = when {
             nrs.isNotEmpty() -> nrs.map { "stopnr=$it" }
             lat != 0.0 || lon != 0.0 -> listOf("stopcatalog=$lat,$lon")
@@ -382,7 +382,7 @@ object DepartureAlarmClient {
         val results = coroutineScope {
             entries.map { entry ->
                 async {
-                    val url = "${Constants.ALARM_BOARD_URL}?$entry&days=${days + 1}"
+                    val url = "${Constants.ALARM_BOARD_URL}?$entry&days=$days"
                     val json = getJson(url)
                     if (json == null || json.optBoolean("ok", true) == false) {
                         lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
