@@ -64,6 +64,36 @@
 
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/sortRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <app.olauncher.ui.widget.OutlinedTextView
+            android:id="@+id/sortAlphabetical"
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="20dp"
+            android:paddingVertical="@dimen/app_padding_vertical"
+            android:text="@string/sort_alphabetical"
+            android:textAllCaps="true" />
+
+        <app.olauncher.ui.widget.OutlinedTextView
+            android:id="@+id/sortUsage"
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="20dp"
+            android:paddingVertical="@dimen/app_padding_vertical"
+            android:text="@string/sort_by_usage"
+            android:textAllCaps="true"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
     <Space
         android:layout_width="match_parent"
         android:layout_height="0dp"

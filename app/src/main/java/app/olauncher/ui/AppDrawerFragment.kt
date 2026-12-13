@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -27,6 +28,7 @@ import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.applyTextStyle
 import app.olauncher.helper.applyTextStyleRecursively
 import app.olauncher.helper.deletePinnedShortcut
+import app.olauncher.helper.hasUsageStatsAccess
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
@@ -39,7 +41,9 @@ import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
 import app.olauncher.helper.textStyle
+import app.olauncher.helper.loadUsageStats
 import app.olauncher.helper.uninstall
+import kotlinx.coroutines.launch
 
 class AppDrawerFragment : BaseFragment() {
 
@@ -60,6 +64,7 @@ class AppDrawerFragment : BaseFragment() {
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
     private var currentPrivateSpaceAvailable: Boolean = false
+    private var usageStats: Map<String, Long> = emptyMap()
 
     private val viewModel: MainViewModel by activityViewModels()
     private var _binding: FragmentAppDrawerBinding? = null
@@ -113,6 +118,8 @@ class AppDrawerFragment : BaseFragment() {
         binding.search.applyTextStyleRecursively(spec)
         binding.createGroup.applyTextStyle(spec)
         binding.appRename.applyTextStyle(spec)
+        binding.sortAlphabetical.applyTextStyle(spec)
+        binding.sortUsage.applyTextStyle(spec)
         binding.precisionScrollBar.applyTextColor(requireContext().menuTextColor(spec))
         binding.root.background?.mutate()?.alpha = DRAWER_PANEL_ALPHA
     }
@@ -129,6 +136,55 @@ class AppDrawerFragment : BaseFragment() {
             if (renaming) R.string.group_rename_short else R.string.group_create_short
         )
         binding.appRename.isVisible = renamingApp || (canRename && binding.search.query.isNotBlank())
+        updateSortButtons()
+    }
+
+    private fun updateSortButtons() {
+        val queryBlank = binding.search.query.isBlank()
+        binding.sortRow.isVisible = queryBlank
+        if (!queryBlank) return
+        binding.sortUsage.isVisible = requireContext().hasUsageStatsAccess()
+        val usage = prefs.appSortOrder == Constants.SORT_USAGE
+        binding.sortAlphabetical.setTextAppearance(if (usage) R.style.TextSmall else R.style.TextSmallBold)
+        binding.sortUsage.setTextAppearance(if (usage) R.style.TextSmallBold else R.style.TextSmall)
+    }
+
+    private fun sortedApps(apps: List<AppModel>): List<AppModel> {
+        if (prefs.appSortOrder != Constants.SORT_USAGE || binding.search.query.isNotBlank())
+            return apps
+        val stats = usageStats
+        return apps.sortedWith(
+            compareByDescending<AppModel> { stats[it.appPackage] ?: -1L }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.appLabel }
+        )
+    }
+
+    private fun refreshAppList() {
+        if (flag == Constants.FLAG_HIDDEN_APPS) {
+            viewModel.hiddenApps.value?.let { adapter.setAppList(sortedApps(it).toMutableList()) }
+        } else {
+            updateCombinedAppList()
+        }
+        adapter.filter.filter(binding.search.query)
+        binding.recyclerView.scrollToPosition(0)
+        updatePrecisionScrollBar()
+    }
+
+    private fun setSortOrder(order: Int) {
+        if (prefs.appSortOrder == order) return
+        prefs.appSortOrder = order
+        if (order == Constants.SORT_USAGE && usageStats.isEmpty() && requireContext().hasUsageStatsAccess())
+            loadUsageStatsAsync()
+        else
+            refreshAppList()
+        updateSortButtons()
+    }
+
+    private fun loadUsageStatsAsync() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            usageStats = requireContext().loadUsageStats()
+            if (prefs.appSortOrder == Constants.SORT_USAGE) refreshAppList()
+        }
     }
 
     private fun tileAtGroupPath(): HomeTile? {
@@ -290,7 +346,7 @@ class AppDrawerFragment : BaseFragment() {
         if (flag == Constants.FLAG_HIDDEN_APPS) {
             viewModel.hiddenApps.observe(viewLifecycleOwner) {
                 it?.let {
-                    adapter.setAppList(it.toMutableList())
+                    adapter.setAppList(sortedApps(it).toMutableList())
                 }
             }
         } else {
@@ -298,6 +354,8 @@ class AppDrawerFragment : BaseFragment() {
                 currentAppList = it
                 updateCombinedAppList()
             }
+            if (prefs.appSortOrder == Constants.SORT_USAGE && requireContext().hasUsageStatsAccess())
+                loadUsageStatsAsync()
             if (flag == Constants.FLAG_LAUNCH_APP) {
                 viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) {
                     currentPrivateSpaceAvailable = it
@@ -317,7 +375,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateCombinedAppList() {
         val apps = currentAppList ?: return
-        val combined = apps.toMutableList()
+        val combined = sortedApps(apps).toMutableList()
 
         if (flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable) {
             combined.add(AppModel.PrivateSpaceHeader(isLocked = currentPrivateSpaceLocked))
@@ -438,6 +496,9 @@ class AppDrawerFragment : BaseFragment() {
             }
             closeDrawer()
         }
+
+        binding.sortAlphabetical.setOnClickListener { setSortOrder(Constants.SORT_ALPHABETICAL) }
+        binding.sortUsage.setOnClickListener { setSortOrder(Constants.SORT_USAGE) }
     }
 
     private fun getRecyclerViewOnScrollListener(): RecyclerView.OnScrollListener {

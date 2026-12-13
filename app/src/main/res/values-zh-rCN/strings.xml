@@ -114,6 +114,8 @@ Google Play 要求每个应用提供数据安全声明；本应用完全不收�
     <string name="hide">隐藏</string>
     <string name="status_bar">顶部状态栏</string>
     <string name="rename">重命名</string>
+    <string name="sort_alphabetical">A–Z</string>
+    <string name="sort_by_usage">\u6309\u4f7f\u7528\u9891\u7387</string>
     <string name="show_date_time">显示日期时间</string>
     <string name="appearance">外观</string>
     <string name="gestures">手势</string>

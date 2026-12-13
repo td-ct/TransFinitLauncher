@@ -114,6 +114,8 @@ Google Play demande à chaque appli une déclaration de sécurité des données 
     <string name="hide">Masquer</string>
     <string name="status_bar">Barre de statut en haut</string>
     <string name="rename">Renommer</string>
+    <string name="sort_alphabetical">A–Z</string>
+    <string name="sort_by_usage">Par utilisation</string>
     <string name="show_date_time">Afficher date et heure</string>
     <string name="appearance">Apparence</string>
     <string name="gestures">Gestes</string>

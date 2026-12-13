@@ -76,6 +76,8 @@
     <string name="hide">Ausblenden</string>
     <string name="status_bar">Statusleiste oben</string>
     <string name="rename">Umbenennen</string>
+    <string name="sort_alphabetical">A–Z</string>
+    <string name="sort_by_usage">Nach Nutzung</string>
     <string name="show_date_time">Datum und Uhrzeit anzeigen</string>
     <string name="appearance">Aussehen</string>
     <string name="gestures">Gesten</string>

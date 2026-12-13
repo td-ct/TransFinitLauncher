@@ -48,6 +48,7 @@ class Prefs(context: Context) {
     private val WALLPAPER_MSG_SHOWN = "WALLPAPER_MSG_SHOWN"
     private val SHARE_SHOWN_TIME = "SHARE_SHOWN_TIME"
     private val APP_LANGUAGE = "APP_LANGUAGE"
+    private val APP_SORT_ORDER = "APP_SORT_ORDER"
     private val TEXT_SIZE_SCALE = "TEXT_SIZE_SCALE"
     private val TEXT_COLOR = "TEXT_COLOR"
     private val TEXT_OUTLINE_COLOR = "TEXT_OUTLINE_COLOR"
@@ -303,6 +304,10 @@ class Prefs(context: Context) {
     var appLanguage: String
         get() = prefs.getString(APP_LANGUAGE, "").toString()
         set(value) = prefs.edit { putString(APP_LANGUAGE, value).apply() }
+
+    var appSortOrder: Int
+        get() = prefs.getInt(APP_SORT_ORDER, Constants.SORT_ALPHABETICAL)
+        set(value) = prefs.edit { putInt(APP_SORT_ORDER, value).apply() }
 
     var textColor: Int
         get() = prefs.getInt(TEXT_COLOR, Constants.TEXT_COLOR_AUTO)
