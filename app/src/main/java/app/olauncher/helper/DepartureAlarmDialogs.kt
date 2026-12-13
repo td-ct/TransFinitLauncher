@@ -133,7 +133,7 @@ private fun Fragment.showAddDepartureDialog() {
     lateinit var stopSearch: EditText
     lateinit var lineRow: OutlinedTextView
     lateinit var directionRow: OutlinedTextView
-    lateinit var progressRow: OutlinedTextView
+    var progressRow: OutlinedTextView? = null
     var searchJob: Job? = null
     val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
 
@@ -160,12 +160,12 @@ private fun Fragment.showAddDepartureDialog() {
     }
 
     fun refreshProgress() {
-        if (!::progressRow.isInitialized) return
+        val row = progressRow ?: return
         val lines = passages.map { normLine(it.line) }.distinct().size
         val dirs = if (line.isBlank()) 0 else passages
             .filter { normLine(it.line) == normLine(line) }
             .map { it.direction }.distinct().size
-        progressRow.text = getString(R.string.alarm_progress, lines, dirs, dayPassageCache.size)
+        row.text = getString(R.string.alarm_progress, lines, dirs, dayPassageCache.size)
     }
 
     fun loadPassages(day: String? = null) {
@@ -294,7 +294,7 @@ private fun Fragment.showAddDepartureDialog() {
                                                     dayPassageCache.clear()
                                                     lineRow.setText(R.string.alarm_loading)
                                                     directionRow.setText(R.string.alarm_loading)
-                                                    progressRow.setText(R.string.alarm_loading)
+                                                    progressRow?.setText(R.string.alarm_loading)
                                                     loadPassages()
                                                     loadDayPassages(currentDay) { refreshLineRows() }
                                                 }
@@ -342,10 +342,9 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                 }
                 addView(directionRow)
-                progressRow = OutlinedTextView(context).apply {
+                addView(OutlinedTextView(context).apply {
                     setPadding(12.dpToPx(), 4.dpToPx(), 12.dpToPx(), 4.dpToPx())
-                }
-                addView(progressRow)
+                }.also { progressRow = it })
                 addView(OutlinedTextView(context).apply {
                     setText(R.string.alarm_days)
                     setPadding(12.dpToPx(), 8.dpToPx(), 0, 0)
