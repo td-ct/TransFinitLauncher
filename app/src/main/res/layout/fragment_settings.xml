@@ -449,6 +449,97 @@
 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/wallpaperBrightnessLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        style="@style/TextSmall"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="24dp"
+                        android:layout_weight="1"
+                        android:lines="1"
+                        android:paddingVertical="8dp"
+                        android:text="@string/wallpaper_brightness"
+                        android:textColor="?attr/primaryColor" />
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        android:id="@+id/wallpaperBrightness"
+                        style="@style/TextSmallBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="4dp"
+                        android:lines="1"
+                        android:padding="8dp"
+                        android:text="@string/wallpaper_brightness_any" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/wallpaperBrightnessAttemptsLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        style="@style/TextSmall"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="24dp"
+                        android:layout_weight="1"
+                        android:lines="1"
+                        android:paddingVertical="8dp"
+                        android:text="@string/wallpaper_brightness_attempts"
+                        android:textColor="?attr/primaryColor" />
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        android:id="@+id/wallpaperBrightnessAttempts"
+                        style="@style/TextSmallBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="4dp"
+                        android:lines="1"
+                        android:padding="8dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/wallpaperBrightnessThresholdLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        style="@style/TextSmall"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="24dp"
+                        android:layout_weight="1"
+                        android:lines="1"
+                        android:paddingVertical="8dp"
+                        android:text="@string/wallpaper_brightness_threshold"
+                        android:textColor="?attr/primaryColor" />
+
+                    <app.olauncher.ui.widget.OutlinedTextView
+                        android:id="@+id/wallpaperBrightnessThreshold"
+                        style="@style/TextSmallBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="4dp"
+                        android:lines="1"
+                        android:padding="8dp" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/wallpaperIntervalLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

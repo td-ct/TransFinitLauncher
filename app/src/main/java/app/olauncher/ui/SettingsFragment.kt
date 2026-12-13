@@ -163,9 +163,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
             R.id.wallpaperSourceLayout -> showWallpaperSourceMenu(view)
-            R.id.wallpaperCategoryLayout -> showWallpaperCategoryMenu(view)
-            R.id.wallpaperKeywordLayout -> showWallpaperKeywordDialog()
-            R.id.wallpaperIntervalLayout -> showWallpaperIntervalMenu(view)
+            R.id.wallpaperCategoryLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperCategoryMenu(view)
+            R.id.wallpaperKeywordLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperKeywordDialog()
+            R.id.wallpaperIntervalLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperIntervalMenu(view)
+            R.id.wallpaperBrightnessLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperBrightnessMenu(view)
+            R.id.wallpaperBrightnessAttemptsLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperBrightnessNumberDialog(R.string.wallpaper_brightness_attempts, prefs.wallpaperBrightnessAttempts) { updateWallpaperBrightnessAttempts(it) }
+            R.id.wallpaperBrightnessThresholdLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperBrightnessNumberDialog(R.string.wallpaper_brightness_threshold, prefs.wallpaperBrightnessThreshold) { updateWallpaperBrightnessThreshold(it) }
             R.id.alarmHorizonLayout -> showAlarmHorizonDialog()
             R.id.routingLogHeader -> shareRoutingLog()
             R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
@@ -261,6 +264,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeywordLayout.setOnClickListener(this)
         binding.routingLogHeader?.setOnClickListener(this)
         binding.wallpaperIntervalLayout.setOnClickListener(this)
+        binding.wallpaperBrightnessLayout?.setOnClickListener(this)
+        binding.wallpaperBrightnessAttemptsLayout?.setOnClickListener(this)
+        binding.wallpaperBrightnessThresholdLayout?.setOnClickListener(this)
         binding.alarmHorizonLayout?.setOnClickListener(this)
         binding.wallpaperFrameLayout.setOnClickListener(this)
         binding.textColorLayout.setOnClickListener(this)
@@ -357,10 +363,26 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
+    private val pickWallpaperImage =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri == null) return@registerForActivityResult
+            try {
+                requireContext().contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (ignored: Exception) {
+            }
+            prefs.wallpaperCustomUri = uri.toString()
+            populateWallpaperText()
+            viewModel.rotateWallpaperNow()
+        }
+
     private fun showWallpaperSourceMenu(anchor: View) {
         val sources = listOf(
             Constants.WALLPAPER_SOURCE_OPENVERSE,
             Constants.WALLPAPER_SOURCE_MET,
+            Constants.WALLPAPER_SOURCE_COLOR,
+            Constants.WALLPAPER_SOURCE_CUSTOM,
         )
         anchor.showPopupMenu(
             configure = { menu ->
@@ -368,7 +390,80 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     menu.add(Menu.NONE, index, index, getString(PublicDomainWallpaper.sourceLabel(source)))
                 }
             }
-        ) { item -> updateWallpaperSource(sources[item.itemId]) }
+        ) { item ->
+            when (sources[item.itemId]) {
+                Constants.WALLPAPER_SOURCE_COLOR -> {
+                    updateWallpaperSource(Constants.WALLPAPER_SOURCE_COLOR)
+                    showCustomColorDialog(prefs.wallpaperColor) { color ->
+                        prefs.wallpaperColor = color
+                        viewModel.rotateWallpaperNow()
+                    }
+                }
+                Constants.WALLPAPER_SOURCE_CUSTOM -> {
+                    updateWallpaperSource(Constants.WALLPAPER_SOURCE_CUSTOM)
+                    pickWallpaperImage.launch("image/*")
+                }
+                else -> updateWallpaperSource(sources[item.itemId])
+            }
+        }
+    }
+
+    private fun showWallpaperBrightnessMenu(anchor: View) {
+        val modes = listOf(
+            Constants.WALLPAPER_BRIGHTNESS_ANY,
+            Constants.WALLPAPER_BRIGHTNESS_LIGHT,
+            Constants.WALLPAPER_BRIGHTNESS_DARK,
+        )
+        anchor.showPopupMenu(
+            configure = { menu ->
+                modes.forEachIndexed { index, mode ->
+                    menu.add(Menu.NONE, index, index, getString(PublicDomainWallpaper.brightnessLabel(mode)))
+                }
+            }
+        ) { item -> updateWallpaperBrightness(modes[item.itemId]) }
+    }
+
+    private fun showWallpaperBrightnessNumberDialog(title: Int, current: Int, onSet: (Int) -> Unit) {
+        var input: EditText? = null
+        val dialog = requireContext().createDialog(
+            title = title,
+            action = R.string.okay,
+            content = { container ->
+                val view = layoutInflater.inflate(R.layout.dialog_group_name, container, false)
+                input = view.findViewById<EditText>(R.id.groupNameInput).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    setText(current.toString())
+                    setSelection(length())
+                }
+                view
+            },
+        )
+        dialog.setOnDismissListener {
+            val value = input?.text?.toString()?.toIntOrNull() ?: return@setOnDismissListener
+            onSet(value)
+        }
+        showDialog(dialog)
+    }
+
+    private fun updateWallpaperBrightness(mode: String) {
+        if (prefs.wallpaperBrightness == mode) return
+        prefs.wallpaperBrightness = mode
+        populateWallpaperText()
+        updateWallpaperWorker()
+    }
+
+    private fun updateWallpaperBrightnessAttempts(value: Int) {
+        if (prefs.wallpaperBrightnessAttempts == value.coerceIn(1, 20)) return
+        prefs.wallpaperBrightnessAttempts = value
+        populateWallpaperText()
+        updateWallpaperWorker()
+    }
+
+    private fun updateWallpaperBrightnessThreshold(value: Int) {
+        if (prefs.wallpaperBrightnessThreshold == value.coerceIn(0, 255)) return
+        prefs.wallpaperBrightnessThreshold = value
+        populateWallpaperText()
+        updateWallpaperWorker()
     }
 
     private fun showWallpaperCategoryMenu(anchor: View) {
@@ -871,6 +966,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             prefs.wallpaperKeyword.ifBlank { getString(R.string.wallpaper_any) }
         refreshWallpaperResultCount()
         binding.wallpaperInterval.text = intervalLabel(prefs.wallpaperIntervalMinutes)
+        binding.wallpaperBrightness?.text = getString(PublicDomainWallpaper.brightnessLabel(prefs.wallpaperBrightness))
+        binding.wallpaperBrightnessAttempts?.text = prefs.wallpaperBrightnessAttempts.toString()
+        binding.wallpaperBrightnessThreshold?.text = prefs.wallpaperBrightnessThreshold.toString()
         binding.alarmHorizon?.text = prefs.alarmHorizonMinutes.toString()
         binding.alarmHorizonLayout?.visibility = View.VISIBLE
         binding.wallpaperFrame.text = getString(wallpaperFrame(prefs.wallpaperFrame).label)
@@ -879,9 +977,22 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeywordLayout.visibility = View.VISIBLE
         binding.wallpaperIntervalLayout.visibility = View.VISIBLE
         binding.wallpaperFrameLayout.visibility = View.VISIBLE
+        val publicDomain = PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)
+        val dim = if (publicDomain) 1f else 0.4f
+        binding.wallpaperCategoryLayout.alpha = dim
+        binding.wallpaperKeywordLayout.alpha = dim
+        binding.wallpaperIntervalLayout.alpha = dim
+        binding.wallpaperResultCount?.alpha = dim
+        binding.wallpaperBrightnessLayout?.alpha = dim
+        binding.wallpaperBrightnessAttemptsLayout?.alpha = dim
+        binding.wallpaperBrightnessThresholdLayout?.alpha = dim
     }
 
     private fun refreshWallpaperResultCount() {
+        if (!PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) {
+            binding.wallpaperResultCount?.text = ""
+            return
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             val count = PublicDomainWallpaper.resultCount(
                 prefs.wallpaperSource,

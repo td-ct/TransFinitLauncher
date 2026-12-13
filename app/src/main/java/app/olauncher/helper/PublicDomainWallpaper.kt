@@ -78,8 +78,20 @@ object PublicDomainWallpaper {
     @StringRes
     fun sourceLabel(source: String): Int = when (source) {
         Constants.WALLPAPER_SOURCE_MET -> R.string.wallpaper_source_met
+        Constants.WALLPAPER_SOURCE_COLOR -> R.string.wallpaper_source_color
+        Constants.WALLPAPER_SOURCE_CUSTOM -> R.string.wallpaper_source_custom
         else -> R.string.wallpaper_source_openverse
     }
+
+    @StringRes
+    fun brightnessLabel(mode: String): Int = when (mode) {
+        Constants.WALLPAPER_BRIGHTNESS_LIGHT -> R.string.wallpaper_brightness_light
+        Constants.WALLPAPER_BRIGHTNESS_DARK -> R.string.wallpaper_brightness_dark
+        else -> R.string.wallpaper_brightness_any
+    }
+
+    fun isPublicDomainSource(source: String): Boolean =
+        source == Constants.WALLPAPER_SOURCE_OPENVERSE || source == Constants.WALLPAPER_SOURCE_MET
 
     fun categoriesFor(source: String): List<WallpaperCategory> = when (source) {
         Constants.WALLPAPER_SOURCE_OPENVERSE -> openverseCategories
@@ -99,11 +111,55 @@ object PublicDomainWallpaper {
         categoryId: String,
         keyword: String,
         skipImageUrl: String = "",
+        brightness: String = Constants.WALLPAPER_BRIGHTNESS_ANY,
+        brightnessAttempts: Int = 5,
+        brightnessThreshold: Int = 128,
     ): List<WallpaperCandidate> {
+        if (brightness == Constants.WALLPAPER_BRIGHTNESS_LIGHT ||
+            brightness == Constants.WALLPAPER_BRIGHTNESS_DARK
+        ) {
+            val wantLight = brightness == Constants.WALLPAPER_BRIGHTNESS_LIGHT
+            repeat(brightnessAttempts.coerceIn(1, 20)) {
+                val batch = requestCandidates(source, categoryFor(source, categoryId), keyword)
+                for (candidate in withoutCurrent(batch, skipImageUrl)) {
+                    val mean = meanBrightness(candidate.imageUrl) ?: continue
+                    val ok = if (wantLight) mean >= brightnessThreshold else mean <= brightnessThreshold
+                    if (ok) return listOf(candidate)
+                }
+                if (categoryId != ANY_CATEGORY) {
+                    val anyBatch = requestCandidates(source, categoryFor(source, ANY_CATEGORY), keyword)
+                    for (candidate in withoutCurrent(anyBatch, skipImageUrl)) {
+                        val mean = meanBrightness(candidate.imageUrl) ?: continue
+                        val ok = if (wantLight) mean >= brightnessThreshold else mean <= brightnessThreshold
+                        if (ok) return listOf(candidate)
+                    }
+                }
+            }
+            return emptyList()
+        }
         val candidates = requestCandidates(source, categoryFor(source, categoryId), keyword)
         if (candidates.isNotEmpty() || categoryId == ANY_CATEGORY)
             return withoutCurrent(candidates, skipImageUrl)
         return withoutCurrent(requestCandidates(source, categoryFor(source, ANY_CATEGORY), keyword), skipImageUrl)
+    }
+
+    internal suspend fun meanBrightness(url: String): Int? = try {
+        val bmp = getBitmapFromURL(url, 48) ?: return null
+        var sum = 0L
+        var n = 0
+        for (x in 0 until bmp.width step 2) {
+            for (y in 0 until bmp.height step 2) {
+                val p = bmp.getPixel(x, y)
+                sum += (0.299 * android.graphics.Color.red(p) +
+                    0.587 * android.graphics.Color.green(p) +
+                    0.114 * android.graphics.Color.blue(p)).toLong()
+                n++
+            }
+        }
+        bmp.recycle()
+        if (n == 0) null else (sum / n).toInt()
+    } catch (e: Exception) {
+        null
     }
 
     internal fun withoutCurrent(
@@ -228,7 +284,7 @@ object PublicDomainWallpaper {
         val params = mutableMapOf(
             "hasImages" to "true",
             "isPublicDomain" to "true",
-            "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
+            "q" to keyword.trim().ifBlank { "art" },
         )
         if (category.apiValue.isNotEmpty()) params["departmentIds"] = category.apiValue
         return try {

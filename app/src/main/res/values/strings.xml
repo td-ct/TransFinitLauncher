@@ -235,6 +235,15 @@
     <string name="wallpaper_source">Wallpaper source</string>
     <string name="wallpaper_source_openverse">Openverse</string>
     <string name="wallpaper_source_met">The Met</string>
+    <string name="wallpaper_source_color">Solid colour</string>
+    <string name="wallpaper_source_custom">Custom image</string>
+    <string name="wallpaper_color">Background colour</string>
+    <string name="wallpaper_brightness">Brightness filter</string>
+    <string name="wallpaper_brightness_any">Any</string>
+    <string name="wallpaper_brightness_light">Light images</string>
+    <string name="wallpaper_brightness_dark">Dark images</string>
+    <string name="wallpaper_brightness_attempts">Light/dark attempts</string>
+    <string name="wallpaper_brightness_threshold">Brightness threshold (0-255)</string>
     <string name="wallpaper_category">Wallpaper category</string>
     <string name="wallpaper_any">Any</string>
     <string name="wallpaper_category_photographs">Photographs</string>

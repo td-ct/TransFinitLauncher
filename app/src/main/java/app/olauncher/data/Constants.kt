@@ -60,6 +60,11 @@ object Constants {
     const val WALLPAPER_SOURCE_LEGACY_OLAUNCHER = "default"
     const val WALLPAPER_SOURCE_OPENVERSE = "openverse"
     const val WALLPAPER_SOURCE_MET = "met"
+    const val WALLPAPER_SOURCE_COLOR = "color"
+    const val WALLPAPER_SOURCE_CUSTOM = "custom"
+    const val WALLPAPER_BRIGHTNESS_ANY = "any"
+    const val WALLPAPER_BRIGHTNESS_LIGHT = "light"
+    const val WALLPAPER_BRIGHTNESS_DARK = "dark"
 
     val WALLPAPER_INTERVALS_MINUTES = listOf(5, 15, 30, 60, 180, 360, 720, 1440)
     const val DEFAULT_WALLPAPER_INTERVAL_MINUTES = 240

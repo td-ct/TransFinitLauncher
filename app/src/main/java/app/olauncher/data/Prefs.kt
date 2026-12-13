@@ -24,6 +24,11 @@ class Prefs(context: Context) {
     private val WALLPAPER_SOURCE = "WALLPAPER_SOURCE"
     private val WALLPAPER_CATEGORY = "WALLPAPER_CATEGORY"
     private val WALLPAPER_KEYWORD = "WALLPAPER_KEYWORD"
+    private val WALLPAPER_COLOR = "WALLPAPER_COLOR"
+    private val WALLPAPER_CUSTOM_URI = "WALLPAPER_CUSTOM_URI"
+    private val WALLPAPER_BRIGHTNESS = "WALLPAPER_BRIGHTNESS"
+    private val WALLPAPER_BRIGHTNESS_ATTEMPTS = "WALLPAPER_BRIGHTNESS_ATTEMPTS"
+    private val WALLPAPER_BRIGHTNESS_THRESHOLD = "WALLPAPER_BRIGHTNESS_THRESHOLD"
     private val WALLPAPER_INTERVAL_HOURS = "WALLPAPER_INTERVAL_HOURS"
     private val WALLPAPER_INTERVAL_MINUTES = "WALLPAPER_INTERVAL_MINUTES"
     private val WALLPAPER_INFO = "WALLPAPER_INFO"
@@ -212,6 +217,26 @@ class Prefs(context: Context) {
     var wallpaperFrame: Int
         get() = prefs.getInt(WALLPAPER_FRAME, Constants.WALLPAPER_FRAME_AUTO)
         set(value) = prefs.edit { putInt(WALLPAPER_FRAME, value).apply() }
+
+    var wallpaperColor: Int
+        get() = prefs.getInt(WALLPAPER_COLOR, android.graphics.Color.BLACK)
+        set(value) = prefs.edit { putInt(WALLPAPER_COLOR, value).apply() }
+
+    var wallpaperCustomUri: String
+        get() = prefs.getString(WALLPAPER_CUSTOM_URI, "").toString()
+        set(value) = prefs.edit { putString(WALLPAPER_CUSTOM_URI, value).apply() }
+
+    var wallpaperBrightness: String
+        get() = prefs.getString(WALLPAPER_BRIGHTNESS, Constants.WALLPAPER_BRIGHTNESS_ANY).toString()
+        set(value) = prefs.edit { putString(WALLPAPER_BRIGHTNESS, value).apply() }
+
+    var wallpaperBrightnessAttempts: Int
+        get() = prefs.getInt(WALLPAPER_BRIGHTNESS_ATTEMPTS, 5).coerceIn(1, 20)
+        set(value) = prefs.edit { putInt(WALLPAPER_BRIGHTNESS_ATTEMPTS, value.coerceIn(1, 20)).apply() }
+
+    var wallpaperBrightnessThreshold: Int
+        get() = prefs.getInt(WALLPAPER_BRIGHTNESS_THRESHOLD, 128).coerceIn(0, 255)
+        set(value) = prefs.edit { putInt(WALLPAPER_BRIGHTNESS_THRESHOLD, value.coerceIn(0, 255)).apply() }
 
     fun exportEntries(): Map<String, Any?> = prefs.all
 
