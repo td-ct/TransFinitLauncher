@@ -247,7 +247,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.licenseGpl.setOnClickListener(this)
         binding.licenseReadme.setOnClickListener(this)
         binding.legalSpinoffDataSafety.setOnClickListener(this)
-        binding.appLanguageLayout.setOnClickListener(this)
+        binding.appLanguageLayout?.setOnClickListener(this)
         binding.autoShowKeyboard.setOnClickListener(this)
         binding.toggleLock.setOnClickListener(this)
         // Home button for recents feature disabled
