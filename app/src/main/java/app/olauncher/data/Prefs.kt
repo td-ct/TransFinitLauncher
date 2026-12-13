@@ -47,6 +47,7 @@ class Prefs(context: Context) {
     private val RATE_CLICKED = "RATE_CLICKED"
     private val WALLPAPER_MSG_SHOWN = "WALLPAPER_MSG_SHOWN"
     private val SHARE_SHOWN_TIME = "SHARE_SHOWN_TIME"
+    private val APP_LANGUAGE = "APP_LANGUAGE"
     private val TEXT_SIZE_SCALE = "TEXT_SIZE_SCALE"
     private val TEXT_COLOR = "TEXT_COLOR"
     private val TEXT_OUTLINE_COLOR = "TEXT_OUTLINE_COLOR"
@@ -298,6 +299,10 @@ class Prefs(context: Context) {
     var textSizeScale: Float
         get() = prefs.getFloat(TEXT_SIZE_SCALE, 1.0f)
         set(value) = prefs.edit { putFloat(TEXT_SIZE_SCALE, value).apply() }
+
+    var appLanguage: String
+        get() = prefs.getString(APP_LANGUAGE, "").toString()
+        set(value) = prefs.edit { putString(APP_LANGUAGE, value).apply() }
 
     var textColor: Int
         get() = prefs.getInt(TEXT_COLOR, Constants.TEXT_COLOR_AUTO)

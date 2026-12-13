@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">应用</string>
+    <string name="set_as_default_launcher">设为默认启动器</string>
+    <string name="set_as_default_launcher_u">&lt;u&gt;设为默认启动器&lt;/u&gt;</string>
+    <string name="set_as_default_launcher_first">请先将 TransFinitLauncher 设为默认启动器</string>
+    <string name="app_text_color">文字颜色</string>
+    <string name="double_tap_to_lock_screen">双击锁屏</string>
+    <string name="home_button_show_recents">主页键显示最近应用</string>
+    <string name="admin_permission_message">TransFinitLauncher 仅将设备管理员权限用于一个功能：双击锁屏。TransFinitLauncher 不收集也不分享任何数据。</string>
+    <string name="admin_permission_removed">设备管理员权限已移除。</string>
+    <string name="group_create_short">分组</string>
+    <string name="group_create_title">创建分组</string>
+    <string name="group_name_hint">分组名称</string>
+    <string name="group_name_required">请先输入分组名称</string>
+    <string name="group_create_action">创建</string>
+    <string name="group_rename_title">重命名分组</string>
+    <string name="group_rename_action">重命名</string>
+    <string name="group_rename_short">重命名</string>
+    <string name="group_level_full">此层级已满</string>
+    <string name="tile_choose_app">选择应用</string>
+    <string name="tile_choose_app_or_group">选择应用或分组</string>
+    <string name="tile_move">移动</string>
+    <string name="tile_add">添加磁贴</string>
+    <string name="tile_move_up">上移一级</string>
+    <string name="tile_move_into">移入 %1$s</string>
+    <string name="tile_move_nowhere">没有可移动到的位置</string>
+    <string name="move_title">移动或交换</string>
+    <string name="move_explanation">请先选择层级：第 1 层、本层或任意分组。然后选择位置：与现有磁贴交换、空位或层级末尾。不会丢失任何内容，磁贴可以改变层级。</string>
+    <string name="move_choose_level">选择层级</string>
+    <string name="move_level_one">第 1 层（插槽 1-%1$d）</string>
+    <string name="move_level_group">%1$s%2$s</string>
+    <string name="move_level_current_suffix">（本层）</string>
+    <string name="move_position_swap">与 %1$s 交换</string>
+    <string name="move_position_empty">插槽 %1$d（空）</string>
+    <string name="move_position_end">本层末尾</string>
+    <string name="move_empty_tile">空磁贴</string>
+    <string name="tile_rename_title">重命名应用</string>
+    <string name="tile_rename_reset">恢复原名</string>
+    <string name="tile_rename_reset_failed">原应用名称不可用</string>
+    <string name="tile_name_hint">主屏幕上显示的名称</string>
+    <string name="tile_app_info">应用信息</string>
+    <string name="tile_delete">删除磁贴</string>
+    <string name="picker_hint_app_or_group">选择一个应用，或创建分组</string>
+    <string name="picker_hint_group_or_rename">选择一个应用，或重命名分组</string>
+    <string name="about">关于</string>
+    <string name="off">关</string>
+    <string name="on">开</string>
+    <string name="black">黑色</string>
+    <string name="white">白色</string>
+    <string name="wallpaper">壁纸</string>
+    <string name="keep_current">保留当前</string>
+    <string name="theme_wallpaper_message">保留当前壁纸，还是换成与新主题搭配的纯色壁纸？</string>
+    <string name="change_default_launcher">更改默认启动器</string>
+    <string name="backup_export">导出设置和主屏幕</string>
+    <string name="backup_import">导入设置和主屏幕</string>
+    <string name="backup_exported">备份已写入</string>
+    <string name="backup_imported">备份已恢复</string>
+    <string name="backup_failed">无法读写文件</string>
+    <string name="backup_import_message">这将用文件内容替换所有当前设置和整个主屏幕。继续？</string>
+    <string name="backup_import_action">导入</string>
+    <string name="backup_file_name">olauncher-spinoff-backup.json</string>
+    <string name="custom_color">自定义颜色</string>
+    <string name="custom_color_red">红色</string>
+    <string name="custom_color_green">绿色</string>
+    <string name="custom_color_blue">蓝色</string>
+    <string name="text_color_custom">自定义</string>
+    <string name="text_outline_custom">自定义轮廓</string>
+    <string name="spinoff_footer">TransFinitLauncher by Pixcaelium</string>
+    <string name="legal_original_title">tanujnotes 的原版 Olauncher</string>
+    <string name="legal_license">许可证：GNU GPLv3</string>
+    <string name="legal_readme">GitHub 上的原版 README</string>
+    <string name="legal_spinoff_title">TransFinitLauncher by Pixcaelium</string>
+    <string name="legal_origin">基于 tanujnotes 的 Olauncher</string>
+    <string name="legal_origin_note">他简洁、极简的原版是基础——这个分支只是在其上增加了一些功能。</string>
+    <string name="legal_origin_github">GitHub 上的 Olauncher</string>
+    <string name="legal_origin_twitter">@tanujnotes</string>
+    <string name="legal_origin_site">tanujnotes.github.io</string>
+    <string name="legal_origin_coffee">请我喝杯咖啡</string>
+    <string name="legal_origin_play">Google Play 上的 Olauncher</string>
+    <string name="legal_site">pixcaelium.de</string>
+    <string name="legal_privacy">隐私政策</string>
+    <string name="legal_imprint">法律声明 (Impressum)</string>
+    <string name="legal_data_safety">数据安全 (Google Play)</string>
+    <string name="legal_data_safety_message">TransFinitLauncher 将所有内容都保存在设备上：设置、主屏幕分组、隐藏应用和壁纸信息。不会上传任何内容，没有账户，因此也没有可删除的数据。
+
+应用搜索完全在设备本地运行，绝不发送任何内容——它只筛选已安装的应用。当搜索没有找到应用时，完全不会发送任何内容：没有网页搜索、没有请求、也没有其他应用。应用本身唯一的网络流量是从 Openverse 和大都会艺术博物馆下载壁纸图片——不带任何标识符、账户或跟踪。如果使用发车提醒，被监控的行程（站点、线路、方向和发车时间）会在提醒激活期间向外部交通服务（KVG geoservice、nah.sh DELFI-Pool 或通过代理的 gtfs.de）在线查询：站点搜索会发送输入的文字，每次检查会发送站点和发车信息以评估准点率。
+
+绝不会自动启动任何应用，即使只剩一个搜索结果也不会。只有点击才会启动应用。
+
+Google Play 要求每个应用提供数据安全声明；本应用完全不收集用户数据。</string>
+    <string name="privacy">隐私</string>
+    <string name="share">分享</string>
+    <string name="share_now">立即分享</string>
+    <string name="rate">评分</string>
+    <string name="rate_now">立即评分</string>
+    <string name="follow">关注</string>
+    <string name="email">电子邮件</string>
+    <string name="donate">捐助</string>
+    <string name="swipe_up_for_apps">1. 上滑查看所有应用
+2. 长按任意位置打开设置</string>
+    <string name="apps_on_home_screen">主屏幕上的应用</string>
+    <string name="daily_wallpaper_update">每日新壁纸</string>
+    <string name="left">左</string>
+    <string name="right">右</string>
+    <string name="center">居中</string>
+    <string name="home_layout_alignment">应用对齐</string>
+    <string name="swipe_left_app">左滑应用</string>
+    <string name="swipe_right_app">右滑应用</string>
+    <string name="app_drawer_tips">提示：开始输入应用名称可自动启动它</string>
+    <string name="okay">确定</string>
+    <string name="cool">太棒了！</string>
+    <string name="auto_show_keyboard">自动显示键盘</string>
+    <string name="hide">隐藏</string>
+    <string name="status_bar">顶部状态栏</string>
+    <string name="rename">重命名</string>
+    <string name="show_date_time">显示日期时间</string>
+    <string name="appearance">外观</string>
+    <string name="gestures">手势</string>
+    <string name="theme_mode">主题模式</string>
+    <string name="system_default">系统</string>
+    <string name="app_language">\u8bed\u8a00</string>
+    <string name="dark">深色</string>
+    <string name="light">浅色</string>
+    <string name="welcome_to_olauncher_settings">欢迎来到设置！
+
+请记住：如果你有任何问题，我们的「关于」页面都有答案。</string>
+    <string name="rate_us_message">你好，你不会再看到这条消息。
+
+如果你觉得 TransFinitLauncher 有用，能否给一个 5 星好评？这对我们意义重大。谢谢！</string>
+    <string name="share_message">我们需要你的帮助！我们相信大家都应该了解 TransFinitLauncher 和它的优点，但我们无法独自做到。
+
+能否请你把 TransFinitLauncher 分享给朋友、家人和粉丝？感谢你的支持！❤</string>
+    <string name="share_message">我们需要你的帮助！我们相信大家都应该了解 TransFinitLauncher 和它的优点，但我们无法独自做到。
+
+能否请你把 TransFinitLauncher 分享给朋友、家人和粉丝？感谢你的支持！❤</string>
+    <string name="digital_wellbeing_message">如果你想为某些应用设置时间限制，Android 的「数字健康「功能可以帮忙。请在手机设置中搜索「数字健康」并启用它。</string>
+    <string name="app_usage_message">要在主屏幕显示/隐藏你的屏幕使用时间，请允许或拒绝应用使用权限。
+
+注意：不会收集任何使用数据。一切都在你的设备上处理。</string>
+    <string name="wallpaper_message">TransFinitLauncher 每天提供精美的新壁纸。每天免费为你的主屏幕换个新 look！
+
+想试试吗？</string>
+    <string name="support_olauncher_message">每次你通过我们的链接购物时，我们都会获得一小笔佣金。请保存该链接，并在每次网购时使用。
+谢谢！</string>
+    <string name="open">打开链接</string>
+    <string name="copy">复制</string>
+    <string name="close">关闭</string>
+    <string name="not_now">以后再说</string>
+    <string name="roadmap">路线图</string>
+    <string name="date">日期</string>
+    <string name="date_only">仅日期</string>
+    <string name="bottom_on">底部：开</string>
+    <string name="bottom_off">底部：关</string>
+    <string name="please_set_olauncher_as_default_first">请先将 TransFinitLauncher 设为默认</string>
+    <string name="affiliate">联盟营销</string>
+    <string name="tip_start_typing_for_rename">提示：开始输入可使用「重命名应用」选项</string>
+    <string name="hidden_apps_message">注意：点击本设置页顶部的「TransFinitLauncher」可找到你的隐藏应用。
+
+更多详情见我们的「关于」页面。</string>
+    <string name="accept">接受</string>
+    <string name="permission">权限</string>
+    <string name="double_tap_lock">双击锁屏</string>
+    <string name="enable">启用</string>
+    <string name="disable">禁用</string>
+    <string name="not_working">&lt;u&gt;无法使用？&lt;/u&gt;</string>
+    <string name="info">信息</string>
+    <string name="delete">卸载</string>
+    <string name="remove">移除</string>
+    <string name="text_size">文字大小</string>
+    <string name="bold_font">粗体</string>
+    <string name="enabled">已启用</string>
+    <string name="disabled">已禁用</string>
+    <string name="please_turn_on_double_tap_to_unlock">请开启双击锁屏</string>
+    <string name="launcher_failed_to_lock_device">TransFinitLauncher 锁定设备失败。
+请检查应用设置。</string>
+    <string name="long_press_to_select_app">长按选择应用</string>
+    <string name="unable_to_open_app">无法打开应用</string>
+    <string name="unable_to_open_app_info">无法打开应用信息</string>
+    <string name="copied">已复制</string>
+    <string name="system_app_cannot_delete">系统应用，无法删除</string>
+    <string name="type_a_new_app_name_first">请先输入新的应用名称</string>
+    <string name="app_not_found">未找到应用</string>
+    <string name="unable_to_launch_app">无法启动应用</string>
+    <string name="search_for_Launcher_or_home_app">搜索 Launcher 或主屏应用</string>
+    <string name="swipe_left_app_enabled">左滑应用已启用</string>
+    <string name="swipe_right_app_enabled">右滑应用已启用</string>
+    <string name="swipe_left_app_disabled">左滑应用已禁用</string>
+    <string name="swipe_right_app_disabled">右滑应用已禁用</string>
+    <string name="your_wallpaper_will_update_shortly">你的壁纸即将更新</string>
+    <string name="olauncher_is_not_default_launcher">TransFinitLauncher 不是默认启动器。壁纸更新将失败。</string>
+    <string name="long_press_to_enable">长按启用</string>
+    <string name="no_hidden_apps">没有隐藏的应用</string>
+    <string name="hidden_apps">隐藏的应用</string>
+    <string name="adapter_show">显示</string>
+    <string name="adapter_hide">隐藏</string>
+    <string name="are_you_using_your_phone_or_is_your_phone_using_you">是你在用手机，还是手机在用你？</string>
+    <string name="about_olauncher">tanujnotes 的原版常见问题</string>
+    <string name="screen_time">屏幕使用时间</string>
+    <string name="learn_more">了解更多</string>
+    <string name="did_you_know">你知道吗？</string>
+    <string name="leave_a_review">留下评价</string>
+    <string name="review_message">TransFinitLauncher 免费且永远免费。没有广告，不收集数据，还能减少你的屏幕使用时间，让生活更健康。
+
+希望你喜欢它。告诉我们你的看法。</string>
+    <string name="alignment_changed">对齐方式已更改 ✅</string>
+    <string name="home_screen">主屏幕</string>
+    <string name="hey">嗨</string>
+    <string name="new_year_wish">祝新的一年比以往任何一年都更好。新年快乐！</string>
+    <string name="new_year_wish_1">一月过得怎么样并不重要。你还有余下的一年时间，可以比以往任何时候都做得更好。</string>
+    <string name="cheers">干杯！</string>
+    <string name="notification_bar">通知栏</string>
+    <string name="private_space">私密空间</string>
+    <string name="invalid_pin_request">无效的 PIN 请求</string>
+    <string name="widgets_not_supported">不支持小部件</string>
+    <string name="pin_action_not_supported">不支持此固定操作</string>
+    <string name="shortcut_pinned">快捷方式已添加</string>
+    <string name="shortcut_pin_failed">无法添加快捷方式</string>
+    <string name="invalid_shortcut">无效的快捷方式</string>
+    <string name="shortcut_not_found">未找到快捷方式</string>
+    <string name="unable_to_open_shortcut">无法打开快捷方式</string>
+    <string name="wallpaper_source">壁纸来源</string>
+    <string name="wallpaper_source_openverse">Openverse</string>
+    <string name="wallpaper_source_met">The Met</string>
+    <string name="wallpaper_category">壁纸分类</string>
+    <string name="wallpaper_any">任意</string>
+    <string name="wallpaper_category_photographs">照片</string>
+    <string name="wallpaper_category_illustrations">插图</string>
+    <string name="wallpaper_category_digitized_artwork">数字化艺术品</string>
+    <string name="wallpaper_category_european_paintings">欧洲绘画</string>
+    <string name="wallpaper_category_modern_art">现代艺术</string>
+    <string name="wallpaper_category_drawings_and_prints">素描与版画</string>
+    <string name="wallpaper_category_asian_art">亚洲艺术</string>
+    <string name="wallpaper_category_greek_and_roman_art">希腊罗马艺术</string>
+    <string name="wallpaper_category_egyptian_art">埃及艺术</string>
+    <string name="wallpaper_category_islamic_art">伊斯兰艺术</string>
+    <string name="wallpaper_category_medieval_art">中世纪艺术</string>
+    <string name="wallpaper_category_arms_and_armor">武器与盔甲</string>
+    <string name="wallpaper_category_musical_instruments">乐器</string>
+    <string name="wallpaper_category_american_decorative_arts">美国装饰艺术</string>
+    <string name="wallpaper_category_european_sculpture_decorative">欧洲雕塑与装饰艺术</string>
+    <string name="wallpaper_category_ancient_near_eastern">古代近东艺术</string>
+    <string name="wallpaper_category_costume_institute">服装研究所</string>
+    <string name="wallpaper_category_arts_africa_oceania_americas">非洲、大洋洲与美洲艺术</string>
+    <string name="wallpaper_keyword">壁纸关键词</string>
+    <string name="wallpaper_keyword_message">新壁纸将按此关键词搜索。留空则获取任意公有领域图片。</string>
+    <string name="wallpaper_interval">新壁纸间隔</string>
+    <string name="text_color">文字颜色</string>
+    <string name="text_color_auto">自动</string>
+    <string name="text_color_white">白色</string>
+    <string name="text_color_black">黑色</string>
+    <string name="text_color_light_grey">浅灰</string>
+    <string name="text_color_dark_grey">深灰</string>
+    <string name="text_color_yellow">黄色</string>
+    <string name="text_color_red">红色</string>
+    <string name="text_color_green">绿色</string>
+    <string name="text_color_light_green">浅绿</string>
+    <string name="text_color_dark_green">深绿</string>
+    <string name="text_color_blue">蓝色</string>
+    <string name="text_outline">文字轮廓</string>
+    <string name="text_outline_off">关</string>
+    <string name="text_outline_white_thin">白色细</string>
+    <string name="text_outline_white_thick">白色粗</string>
+    <string name="text_outline_black_thin">黑色细</string>
+    <string name="text_outline_black_thick">黑色粗</string>
+    <string name="text_outline_light_green_thin">浅绿细</string>
+    <string name="text_outline_light_green_thick">浅绿粗</string>
+    <string name="text_outline_dark_green_thin">深绿细</string>
+    <string name="text_outline_dark_green_thick">深绿粗</string>
+    <string name="wallpaper_frame">边框颜色</string>
+    <string name="wallpaper_frame_auto">自动</string>
+    <string name="wallpaper_frame_black">黑色</string>
+    <string name="wallpaper_frame_white">白色</string>
+    <string name="wallpaper_frame_dark_grey">深灰</string>
+    <string name="wallpaper_frame_light_grey">浅灰</string>
+    <string name="wallpaper_info_title">壁纸</string>
+    <string name="wallpaper_info_open">打开来源</string>
+    <string name="wallpaper_info_next">下一张图片</string>
+    <string name="wallpaper_info_loading">正在获取图片信息…</string>
+    <string name="alarm_lamp_title">发车提醒</string>
+    <string name="alarm_dialog_title">发车提醒</string>
+    <string name="alarm_add">添加行程</string>
+    <string name="alarm_empty">暂无监控的行程</string>
+    <string name="alarm_source">实时来源（状态）</string>
+    <string name="alarm_source_nahsh">nah.sh / DELFI-Pool（石勒苏益格-荷尔斯泰因州）</string>
+    <string name="alarm_source_gtfsde">gtfs.de free（全德）</string>
+    <string name="alarm_source_kvg">KVG 实时（基尔）</string>
+    <string name="alarm_source_vbb">BVG/VBB 实时（柏林）</string>
+    <string name="alarm_stop">站点</string>
+    <string name="alarm_lat">纬度</string>
+    <string name="alarm_lon">经度</string>
+    <string name="alarm_line">线路</string>
+    <string name="alarm_direction">方向</string>
+    <string name="alarm_time">发车 (HH:MM)</string>
+    <string name="alarm_days">星期</string>
+    <string name="alarm_confirm_title">确认行程</string>
+    <string name="alarm_confirm">监控</string>
+    <string name="alarm_delete">删除</string>
+    <string name="routing_log">请求日志</string>
+    <string name="routing_log_share">分享请求日志</string>
+    <string name="alarm_section">提醒</string>
+    <string name="alarm_need_line_direction">请先选择线路和方向</string>
+    <string name="alarm_horizon">检查范围（分钟）</string>
+    <string name="alarm_status_on_time">准点</string>
+    <string name="alarm_status_minor">轻微延误 / 站台变更</string>
+    <string name="alarm_status_severe">取消 / 严重延误</string>
+    <string name="alarm_days_short">一二三四五六日</string>
+    <string name="alarm_load_failed">加载失败：%1$s</string>
+    <string name="alarm_loading">加载中…</string>
+    <string name="wallpaper_result_count">找到 %1$d 张图片</string>
+    <plurals name="wallpaper_interval_hours">
+        <item quantity="other">每 %1$d 小时</item>
+    </plurals>
+    <plurals name="wallpaper_interval_minutes">
+        <item quantity="other">每 %1$d 分钟</item>
+    </plurals>
+</resources>

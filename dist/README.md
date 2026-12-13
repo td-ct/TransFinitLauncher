@@ -50,6 +50,7 @@ pick fills lat/lon so the line and departure-time lists load from the timetable 
  `v0.5.59`: the "Alarm" settings section header now uses the same TextLarge style as the other section headers (Home screen / Appearance / Gestures), with Prüfhorizont and Routing-Log as entries underneath.
  `v0.5.60`: long-press on a home slot or group tile of an app now shows a menu with App-Info (with the app's icon) at the top, a divider line, the app's own shortcuts (LauncherApps.getShortcuts, dynamic/manifest/pinned, launched directly via startShortcut), another divider line, and then the launcher entries (choose/rename/move/delete).
  `v0.5.61`: the "Original Olauncher" block (header, note and the four link entries GitHub/Twitter/site/Play Store) is removed from the settings legal section; the spinoff legal entries (site, privacy, imprint, data safety) stay as normal, non-struck-through entries.
+`v0.5.62`: selectable app language as the topmost settings entry (System default / Deutsch / English / Français / Español / 中文); the chosen locale is applied in MainActivity.attachBaseContext and immediately via AppCompatDelegate.setApplicationLocales on change; all translatable menu strings are now fully translated in values-de, values-fr, values-es and values-zh-rCN.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded

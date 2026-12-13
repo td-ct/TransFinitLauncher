@@ -113,6 +113,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         checkAdminPermission()
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
+        populateLanguageText()
         populateKeyboardText()
         populateScreenTimeOnOff()
         populateLockSettings()
@@ -156,6 +157,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.toggleLock -> toggleLockMode()
             // Home button for recents feature disabled
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
+            R.id.appLanguageLayout -> showLanguageMenu(view)
             R.id.autoShowKeyboard -> toggleKeyboardText()
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
             R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
@@ -245,6 +247,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.licenseGpl.setOnClickListener(this)
         binding.licenseReadme.setOnClickListener(this)
         binding.legalSpinoffDataSafety.setOnClickListener(this)
+        binding.appLanguageLayout.setOnClickListener(this)
         binding.autoShowKeyboard.setOnClickListener(this)
         binding.toggleLock.setOnClickListener(this)
         // Home button for recents feature disabled
@@ -799,6 +802,41 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             if (requireContext().appUsagePermissionGranted()) binding.screenTimeOnOff.text = getString(R.string.on)
             else binding.screenTimeOnOff.text = getString(R.string.off)
         } else binding.screenTimeLayout.visibility = View.GONE
+    }
+
+    private fun languageEntries(): List<Pair<String, String>> = listOf(
+        "" to getString(R.string.system_default),
+        "de" to "Deutsch",
+        "en" to "English",
+        "fr" to "Français",
+        "es" to "Español",
+        "zh-CN" to "中文",
+    )
+
+    private fun populateLanguageText() {
+        val tag = prefs.appLanguage
+        binding.appLanguage.text = languageEntries().firstOrNull { it.first == tag }?.second
+            ?: getString(R.string.system_default)
+    }
+
+    private fun showLanguageMenu(anchor: View) {
+        val entries = languageEntries()
+        anchor.showPopupMenu(
+            configure = { menu ->
+                entries.forEachIndexed { index, (tag, label) ->
+                    menu.add(Menu.NONE, index, index, label)
+                }
+            },
+        ) { item ->
+            val tag = entries.getOrNull(item.itemId)?.first ?: return@showPopupMenu
+            prefs.appLanguage = tag
+            populateLanguageText()
+            if (tag.isBlank())
+                AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
+            else
+                AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(tag))
+            activity?.recreate()
+        }
     }
 
     private fun populateKeyboardText() {

@@ -64,8 +64,16 @@ class MainActivity : AppCompatActivity() {
 //    }
 
     override fun attachBaseContext(context: Context) {
+        val prefs = Prefs(context)
         val newConfig = Configuration(context.resources.configuration)
-        newConfig.fontScale = Prefs(context).textSizeScale
+        newConfig.fontScale = prefs.textSizeScale
+        val lang = prefs.appLanguage
+        if (lang.isNotBlank()) {
+            val locale = java.util.Locale.forLanguageTag(lang)
+            java.util.Locale.setDefault(locale)
+            newConfig.setLocale(locale)
+            newConfig.setLayoutDirection(locale)
+        }
         applyOverrideConfiguration(newConfig)
         super.attachBaseContext(context)
     }

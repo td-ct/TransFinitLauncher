@@ -297,6 +297,7 @@
     <string name="wallpaper_info_next">Next image</string>
     <string name="wallpaper_info_loading">Fetching image info…</string>
 
+    <string name="app_language">Language</string>
     <string name="alarm_lamp_title">Departure alarm</string>
     <string name="alarm_dialog_title">Departure alarms</string>
     <string name="alarm_add">Add connection</string>
