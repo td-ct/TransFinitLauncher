@@ -156,16 +156,31 @@ object DepartureAlarmClient {
             val c = java.util.Calendar.getInstance()
             "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
         }
+        val prevDay = run {
+            val c = java.util.Calendar.getInstance()
+            c.set(
+                effectiveDay.substring(0, 4).toInt(),
+                effectiveDay.substring(4, 6).toInt() - 1,
+                effectiveDay.substring(6, 8).toInt()
+            )
+            c.add(java.util.Calendar.DAY_OF_YEAR, -1)
+            "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+        }
         val dayParam = "&day=$effectiveDay"
+        val prevParam = "&day=$prevDay"
         val coords = (listOf(lat to lon) + extraPoints).distinct()
         val windows = coroutineScope {
-            coords.map { (la, lo) ->
-                async {
-                    val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=00:00&dur=1440&limit=200$dayParam"
-                    val json = getJson(url)
-                    if (json != null && json.optBoolean("ok", true) == false)
-                        lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
-                    parseBoard(json)
+            coords.flatMap { (la, lo) ->
+                listOf(
+                    "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=00:00&dur=1440&limit=200$dayParam" to false,
+                    "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=24:00&dur=1440&limit=200$prevParam" to true,
+                ).map { (url, afterMidnight) ->
+                    async {
+                        val json = getJson(url)
+                        if (json != null && json.optBoolean("ok", true) == false)
+                            lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+                        parseBoard(json, afterMidnight)
+                    }
                 }
             }.awaitAll()
         }.flatten()
@@ -177,13 +192,19 @@ object DepartureAlarmClient {
         return result.distinct()
     }
 
-    private fun parseBoard(json: JSONObject?): List<Passage> {
+    private fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
         if (json == null) return emptyList()
         val deps = json.optJSONArray("deps") ?: return emptyList()
         return (0 until deps.length()).mapNotNull { index ->
             val d = deps.optJSONObject(index) ?: return@mapNotNull null
             val line = d.optString("line")
-            val time = normalizeHhMm(d.optString("dep"))
+            val depMin = d.optInt("depMin", -1)
+            val time = when {
+                afterMidnight && depMin >= 1440 ->
+                    "%02d:%02d".format((depMin - 1440) / 60, (depMin - 1440) % 60)
+                depMin >= 0 -> "%02d:%02d".format(depMin / 60, depMin % 60)
+                else -> normalizeHhMm(d.optString("dep"))
+            }
             if (line.isBlank() || time.isBlank()) null
             else Passage(line, d.optString("dir"), time)
         }.distinct().sortedBy { it.time }
