@@ -127,7 +127,6 @@ object DepartureAlarmClient {
                 ?: entries.first().second
             val points = entries.map { it.second.lat to it.second.lon }.distinct()
                 .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
-                .take(3)
             rep.copy(points = points)
         }.sortedBy { it.name.lowercase() }.take(50)
     }
@@ -158,17 +157,15 @@ object DepartureAlarmClient {
             "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
         }
         val dayParam = "&day=$effectiveDay"
-        val coords = (listOf(lat to lon) + extraPoints).distinct().take(3)
+        val coords = (listOf(lat to lon) + extraPoints).distinct()
         val windows = coroutineScope {
-            coords.flatMap { (la, lo) ->
-                listOf("00:00" to 720, "12:00" to 720).map { window ->
-                    async {
-                        val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=${window.first}&dur=${window.second}&limit=200$dayParam"
-                        val json = getJson(url)
-                        if (json != null && json.optBoolean("ok", true) == false)
-                            lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
-                        parseBoard(json)
-                    }
+            coords.map { (la, lo) ->
+                async {
+                    val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=00:00&dur=1440&limit=200$dayParam"
+                    val json = getJson(url)
+                    if (json != null && json.optBoolean("ok", true) == false)
+                        lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+                    parseBoard(json)
                 }
             }.awaitAll()
         }.flatten()
