@@ -815,7 +815,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateLanguageText() {
         val tag = prefs.appLanguage
-        binding.appLanguage.text = languageEntries().firstOrNull { it.first == tag }?.second
+        binding.appLanguage?.text = languageEntries().firstOrNull { it.first == tag }?.second
             ?: getString(R.string.system_default)
     }
 
