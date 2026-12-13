@@ -836,7 +836,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun appShortcuts(tile: HomeTile.App): List<ShortcutInfo> = try {
         val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val user = getUserHandleFromString(requireContext(), tile.user)
-        launcherApps.getShortcuts(tile.packageName, user)
+        val query = LauncherApps.ShortcutQuery().apply {
+            setPackage(tile.packageName)
+            setQueryFlags(
+                LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_STATIC or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+            )
+        }
+        launcherApps.getShortcuts(query, user)
             ?.sortedBy { (it.shortLabel ?: it.longLabel ?: it.id).toString().lowercase() }
             ?: emptyList()
     } catch (e: Exception) {
