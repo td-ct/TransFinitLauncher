@@ -250,7 +250,7 @@ object DepartureAlarmClient {
             .distinct()
             .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
         val nrs = entries.flatMap { it.second.platformNrs + it.second.stopNr }.filter { it > 0 }.distinct()
-        val names = entries.flatMap { it.second.platformNames.entries }.toMap()
+        val names = entries.flatMap { it.second.platformNames.entries.toList() }.toMap()
         return rep.copy(points = points, platformNrs = nrs, platformNames = names)
     }
 
