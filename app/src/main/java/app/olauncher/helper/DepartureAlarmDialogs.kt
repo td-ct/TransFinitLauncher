@@ -15,6 +15,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import app.olauncher.R
 import app.olauncher.data.AlarmStatus
 import app.olauncher.data.BoardEntry
@@ -73,6 +74,17 @@ fun Fragment.showDepartureAlarmDialog() {
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL
+                addView(OutlinedTextView(context).apply {
+                    setText(R.string.alarm_refresh)
+                    setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                    setOnClickListener {
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            DepartureAlarmClient.refreshStatuses(requireContext())
+                            scheduleNextAlarmRefresh(requireContext())
+                            launch(Dispatchers.Main) { rebuild() }
+                        }
+                    }
+                })
                 if (watched.isEmpty()) {
                     addView(OutlinedTextView(context).apply { setText(R.string.alarm_empty) })
                 }

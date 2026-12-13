@@ -66,6 +66,7 @@ import app.olauncher.helper.DepartureAlarmClient
 import app.olauncher.helper.DepartureAlarmWorker
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.colorForStatus
+import app.olauncher.helper.scheduleNextAlarmRefresh
 import app.olauncher.helper.showDepartureAlarmDialog
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.createDialog
@@ -199,6 +200,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 .setConstraints(constraints)
                 .build(),
         )
+        scheduleNextAlarmRefresh(requireContext())
         if (prefs.getWatchedDepartures().isEmpty()) {
             lamp.imageTintList = ColorStateList.valueOf(colorForStatus(AlarmStatus.NONE))
             return
