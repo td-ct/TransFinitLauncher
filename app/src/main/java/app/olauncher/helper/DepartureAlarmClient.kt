@@ -20,6 +20,33 @@ import java.net.URL
 
 object DepartureAlarmClient {
 
+    /** Ring buffer of the last routing requests with their response summaries (settings routing log). */
+    val requestLog = ArrayDeque<String>()
+
+    private fun logRequest(url: String, method: String, summary: String) {
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+        synchronized(requestLog) {
+            requestLog.addLast("$time $method $url -> $summary")
+            while (requestLog.size > 200) requestLog.removeFirst()
+        }
+    }
+
+    private fun responseSummary(json: JSONObject?): String {
+        if (json == null) return "no response"
+        if (!json.optBoolean("ok", true))
+            return "ok=false " + json.optString("code") + " " + json.optString("msg")
+        json.optJSONArray("deps")?.let { return "ok deps=${it.length()}" }
+        json.optJSONArray("days")?.let { return "ok days=${it.length()}" }
+        json.optJSONArray("stations")?.let { return "ok stations=${it.length()}" }
+        if (json.has("exact") || json.has("similar")) {
+            val e = json.optJSONArray("exact")?.length() ?: 0
+            val si = json.optJSONArray("similar")?.length() ?: 0
+            return "ok exact=$e similar=$si"
+        }
+        json.optJSONArray("at")?.let { return "ok at=${it.length()}" }
+        return "ok"
+    }
+
     data class StopInfo(
         val id: String,
         val name: String,
@@ -44,9 +71,12 @@ object DepartureAlarmClient {
             requestMethod = "GET"
         }
         return try {
-            if (connection.responseCode != 200) return null
-            JSONObject(connection.inputStream.bufferedReader().readText())
+            val code = connection.responseCode
+            val json = if (code != 200) null else JSONObject(connection.inputStream.bufferedReader().readText())
+            logRequest(url, "GET", if (code != 200) "HTTP $code" else responseSummary(json))
+            json
         } catch (e: Exception) {
+            logRequest(url, "GET", "error ${e.javaClass.simpleName}")
             null
         } finally {
             connection.disconnect()
@@ -63,9 +93,12 @@ object DepartureAlarmClient {
         }
         return try {
             connection.outputStream.bufferedWriter().use { it.write(body) }
-            if (connection.responseCode != 200) return null
-            JSONObject(connection.inputStream.bufferedReader().readText())
+            val code = connection.responseCode
+            val json = if (code != 200) null else JSONObject(connection.inputStream.bufferedReader().readText())
+            logRequest(url, "POST", if (code != 200) "HTTP $code" else responseSummary(json))
+            json
         } catch (e: Exception) {
+            logRequest(url, "POST", "error ${e.javaClass.simpleName}")
             null
         } finally {
             connection.disconnect()
@@ -219,6 +252,16 @@ object DepartureAlarmClient {
         return rep.copy(points = points, platformNrs = nrs)
     }
 
+    private fun namesRelated(a: String, b: String): Boolean {
+        if (a.endsWith(b) || b.endsWith(a)) return true
+        val shorter = if (a.length <= b.length) a else b
+        val longer = if (a.length <= b.length) b else a
+        if (shorter.length < 7) return false
+        for (i in 0..shorter.length - 7)
+            if (longer.contains(shorter.substring(i, i + 7))) return true
+        return false
+    }
+
     /** Merge split station entries (e.g. "Kiel Schneiderkamp" + "Schneiderkamp") that are close and name-related. */
     private fun mergeStations(list: List<StopInfo>): List<StopInfo> {
         val merged = mutableListOf<StopInfo>()
@@ -226,7 +269,7 @@ object DepartureAlarmClient {
             val key = stopMergeKey(entry.name)
             val existing = merged.firstOrNull { other ->
                 val ok = stopMergeKey(other.name)
-                key != ok && (key.endsWith(ok) || ok.endsWith(key)) &&
+                key != ok && namesRelated(key, ok) &&
                     kotlin.math.hypot(entry.lat - other.lat, entry.lon - other.lon) < 300
             }
             if (existing != null) {
@@ -262,6 +305,24 @@ object DepartureAlarmClient {
             }
         }
         return out.distinctBy { it.id + "|" + it.name }
+    }
+
+    /**
+     * All stations/platforms within [r] metres of a point via ?stopnear= -
+     * used to resolve every platform nr of a stop (e.g. a bundled DB station
+     * that has no platform list of its own).
+     */
+    suspend fun searchStopsNear(lat: Double, lon: Double, r: Int = 600, limit: Int = 50): List<StopInfo> {
+        val url = "${Constants.ALARM_BOARD_URL}?stopnear=$lat,$lon&r=$r&limit=$limit"
+        val json = getJson(url) ?: return emptyList()
+        if (!json.optBoolean("ok", true)) return emptyList()
+        val arr = json.optJSONArray("stations") ?: return emptyList()
+        val out = mutableListOf<StopInfo>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            out.add(parseStation(o))
+        }
+        return out
     }
 
     private fun parseStation(o: JSONObject): StopInfo {

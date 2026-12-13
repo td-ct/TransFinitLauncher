@@ -309,6 +309,7 @@
     <string name="alarm_confirm_title">Confirm connection</string>
     <string name="alarm_confirm">Watch</string>
     <string name="alarm_delete">Delete</string>
+    <string name="routing_log">Routing log</string>
     <string name="alarm_horizon">Check horizon (minutes)</string>
     <string name="alarm_status_on_time">on time</string>
     <string name="alarm_status_minor">slight delay / stop change</string>

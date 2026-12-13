@@ -181,6 +181,7 @@
     <string name="alarm_confirm_title">Verbindung bestätigen</string>
     <string name="alarm_confirm">Beobachten</string>
     <string name="alarm_delete">Löschen</string>
+    <string name="routing_log">Routing-Log</string>
     <string name="alarm_horizon">Prüfhorizont (Minuten)</string>
     <string name="alarm_status_on_time">pünktlich</string>
     <string name="alarm_status_minor">leichte Verspätung / Halt-Änderung</string>

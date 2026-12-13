@@ -36,6 +36,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.DialogWallpaperKeywordBinding
 import app.olauncher.databinding.FragmentSettingsBinding
+import app.olauncher.helper.DepartureAlarmClient
 import app.olauncher.helper.PublicDomainWallpaper
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.applyTextStyleRecursively
@@ -165,6 +166,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.wallpaperKeywordLayout -> showWallpaperKeywordDialog()
             R.id.wallpaperIntervalLayout -> showWallpaperIntervalMenu(view)
             R.id.alarmHorizonLayout -> showAlarmHorizonDialog()
+            R.id.routingLogHeader -> toggleRoutingLog()
             R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
             R.id.textColorLayout -> showTextColorMenu(view)
             R.id.textOutlineLayout -> showTextOutlineMenu(view)
@@ -201,6 +203,18 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.legalOriginSite -> requireContext().openUrl(Constants.URL_TANUJ_SITE)
             R.id.legalOriginPlay -> requireContext().openUrl(Constants.URL_PLAY_STORE_DEV)
             R.id.legalSpinoffDataSafety -> showDataSafety()
+        }
+    }
+
+    private fun toggleRoutingLog() {
+        val scroll = binding.routingLogScroll ?: return
+        val show = scroll.visibility != View.VISIBLE
+        scroll.visibility = if (show) View.VISIBLE else View.GONE
+        binding.routingLogToggle?.text = if (show) "\u25bc" else "\u25b6"
+        if (show) {
+            val log = synchronized(DepartureAlarmClient.requestLog) { DepartureAlarmClient.requestLog.toList() }
+            binding.routingLogText?.text = if (log.isEmpty())
+                getString(R.string.alarm_empty) else log.joinToString("\n")
         }
     }
 

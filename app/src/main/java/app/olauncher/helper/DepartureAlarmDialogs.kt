@@ -222,7 +222,12 @@ private fun Fragment.showAddDepartureDialog() {
     fun loadAllDays() {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
-            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, selected.platformNrs, 7)
+            var nrs = selected.platformNrs.ifEmpty { listOf(selected.stopNr).filter { it > 0 } }
+            if (nrs.isEmpty()) {
+                val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 600)
+                nrs = near.flatMap { it.platformNrs + it.stopNr }.filter { it > 0 }.distinct()
+            }
+            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, nrs, 7)
             launch(Dispatchers.Main) {
                 if (catalog.isNotEmpty()) {
                     catalog.forEach { (day, passages) ->
