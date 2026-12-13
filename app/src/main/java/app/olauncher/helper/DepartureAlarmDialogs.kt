@@ -210,7 +210,6 @@ private fun Fragment.showAddDepartureDialog() {
                 onDayLoaded?.invoke()
                 if (result.isEmpty() && (dayRetries[key] ?: 0) < 3) {
                     dayRetries[key] = (dayRetries[key] ?: 0) + 1
-                    loadedDays.remove(key)
                     GlobalScope.launch(Dispatchers.IO) {
                         delay(2000)
                         loadDayPassages(day)
@@ -223,6 +222,7 @@ private fun Fragment.showAddDepartureDialog() {
     fun loadAllDays() {
         val selected = stop ?: return
         GlobalScope.launch(Dispatchers.IO) {
+          try {
             val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 600)
             val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
                 selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
@@ -254,6 +254,12 @@ private fun Fragment.showAddDepartureDialog() {
                 onDayLoaded?.invoke()
                 if (catalog.isEmpty()) DAY_ORDER.forEach { day -> loadDayPassages(day) }
             }
+          } catch (e: Exception) {
+            launch(Dispatchers.Main) {
+                requireContext().showToast(getString(R.string.alarm_load_failed, e.message ?: "error"))
+                DAY_ORDER.forEach { day -> loadDayPassages(day) }
+            }
+          }
         }
     }
 

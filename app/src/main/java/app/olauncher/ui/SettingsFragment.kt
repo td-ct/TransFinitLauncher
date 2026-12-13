@@ -272,6 +272,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperSourceLayout.setOnClickListener(this)
         binding.wallpaperCategoryLayout.setOnClickListener(this)
         binding.wallpaperKeywordLayout.setOnClickListener(this)
+        binding.routingLogHeader?.setOnClickListener(this)
         binding.wallpaperIntervalLayout.setOnClickListener(this)
         binding.alarmHorizonLayout?.setOnClickListener(this)
         binding.wallpaperFrameLayout.setOnClickListener(this)

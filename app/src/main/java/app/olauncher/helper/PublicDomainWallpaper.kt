@@ -165,8 +165,8 @@ object PublicDomainWallpaper {
             "license" to "cc0,pdm",
             "page_size" to "1",
             "page" to "1",
-            "q" to keyword.trim(),
         )
+        if (keyword.isNotBlank()) params["q"] = keyword.trim()
         if (category.apiValue.isNotEmpty()) params["category"] = category.apiValue
         return try {
             val json = JSONObject(getResponseText(Constants.URL_OPENVERSE_IMAGES, params))
@@ -188,8 +188,8 @@ object PublicDomainWallpaper {
             "license" to "cc0,pdm",
             "page_size" to IMAGES_PER_REQUEST.toString(),
             "page" to page.toString(),
-            "q" to keyword.trim(),
         )
+        if (keyword.isNotBlank()) params["q"] = keyword.trim()
         if (category.apiValue.isNotEmpty()) params["category"] = category.apiValue
         val json = JSONObject(getResponseText(Constants.URL_OPENVERSE_IMAGES, params))
         return OpenversePage(parsePageCount(json), parseOpenverse(json), json.optInt("result_count", 0))
@@ -224,8 +224,8 @@ object PublicDomainWallpaper {
         val params = mutableMapOf(
             "hasImages" to "true",
             "isPublicDomain" to "true",
-            "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
         )
+        if (keyword.isNotBlank()) params["q"] = keyword.trim()
         if (category.apiValue.isNotEmpty()) params["departmentId"] = category.apiValue
         return try {
             val search = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
@@ -251,8 +251,8 @@ object PublicDomainWallpaper {
         val params = mutableMapOf(
             "hasImages" to "true",
             "isPublicDomain" to "true",
-            "q" to keyword.trim().ifBlank { metFallbackQueries.random() },
         )
+        if (keyword.isNotBlank()) params["q"] = keyword.trim()
         if (category.apiValue.isNotEmpty()) params["departmentId"] = category.apiValue
         val search = JSONObject(getResponseText(Constants.URL_MET_SEARCH, params))
         val objectIds = search.optJSONArray("objectIDs") ?: return emptyList()
