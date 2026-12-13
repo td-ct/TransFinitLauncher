@@ -51,6 +51,25 @@ object DepartureAlarmClient {
         }
     }
 
+    private fun postJson(url: String, body: String): JSONObject? {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 12000
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+        }
+        return try {
+            connection.outputStream.bufferedWriter().use { it.write(body) }
+            if (connection.responseCode != 200) return null
+            JSONObject(connection.inputStream.bufferedReader().readText())
+        } catch (e: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private var dbStopsCache: List<StopInfo>? = null
 
     private fun dbStops(context: Context): List<StopInfo> {
@@ -80,8 +99,61 @@ object DepartureAlarmClient {
     }
 
     /**
+     * Nationwide stop search via the NAH.SH HAFAS gate (LocMatch, stations only),
+     * as CitySurfers does for Fern-Stationen (e.g. Berlin). Needs >= 3 chars.
+     */
+    suspend fun searchStopsRemote(query: String): List<StopInfo> {
+        val q = query.trim()
+        if (q.length < 3) return emptyList()
+        val body = JSONObject().apply {
+            put("ver", "1.94")
+            put("lang", "deu")
+            put("ext", JSONObject.NULL)
+            put("client", JSONObject().put("id", "NAHSH").put("type", "WEB")
+                .put("name", "webapp").put("l", "vs_webapp"))
+            put("auth", JSONObject().put("type", "AID").put("aid", "nahsh"))
+            put("svcReqL", JSONArray().put(JSONObject()
+                .put("meth", "LocMatch")
+                .put("req", JSONObject().put("input", JSONObject()
+                    .put("field", "S")
+                    .put("loc", JSONObject().put("name", q).put("type", "S"))))))
+        }
+        val json = postJson(Constants.ALARM_HAFAS_GATE, body.toString()) ?: return emptyList()
+        val res = json.optJSONArray("svcResL")?.optJSONObject(0)?.optJSONObject("res")
+            ?: return emptyList()
+        val locL = res.optJSONObject("match")?.optJSONArray("locL") ?: return emptyList()
+        val knownExt = dbStopsCache
+            ?.mapNotNull { it.id.removePrefix("DB:").takeIf(String::isNotEmpty) }?.toSet()
+            ?: emptySet()
+        val fold = Regex("[^a-z0-9\u00e4\u00f6\u00fc\u00df]")
+        val qFold = q.lowercase().replace(fold, "")
+        val out = mutableListOf<StopInfo>()
+        val seen = mutableSetOf<String>()
+        for (i in 0 until locL.length()) {
+            val x = locL.optJSONObject(i) ?: continue
+            if (x.optString("type") != "S") continue
+            val lid = x.optString("lid")
+            val ext = Regex("@L=(\\d+)").find(lid)?.groupValues?.get(1) ?: continue
+            if (seen.contains(lid)) continue
+            seen.add(lid)
+            val crd = x.optJSONObject("crd") ?: continue
+            val y = crd.optDouble("y")
+            val xx = crd.optDouble("x")
+            if (y == 0.0 || xx == 0.0) continue
+            val name = x.optString("name").replace("\u2026", "").trim()
+            if (name.isEmpty()) continue
+            if (qFold.isNotEmpty() && name.lowercase().replace(fold, "").contains(qFold).not()) continue
+            if (ext in knownExt) continue
+            out.add(StopInfo(id = "RS:$ext", name = name, lat = y / 1e6, lon = xx / 1e6))
+            if (out.size >= 10) break
+        }
+        return out
+    }
+
+    /**
      * Online stop search: the KVG geoservice stop AND stopPoint lists are queried
-     * in parallel (one request each), merged with the bundled DB station list (the
+     * in parallel (one request each), plus the nationwide NAH.SH LocMatch for stops
+     * outside Schleswig-Holstein, merged with the bundled DB station list (the
      * geoservice lists do not contain the DB stations), filtered client-side.
      */
     suspend fun searchStopsOnline(context: Context, query: String): List<StopInfo> {
@@ -93,7 +165,7 @@ object DepartureAlarmClient {
         }
         searchStopsLocal(context, query).forEach { addEntry(true, it) }
         val collected = coroutineScope {
-            listOf(Constants.ALARM_STOPS_URL to true, Constants.ALARM_STOPPOINTS_URL to false)
+            (listOf(Constants.ALARM_STOPS_URL to true, Constants.ALARM_STOPPOINTS_URL to false)
                 .map { (url, isStopList) ->
                     async {
                         val json = getJson(url) ?: return@async emptyList<Pair<Boolean, StopInfo>>()
@@ -117,7 +189,7 @@ object DepartureAlarmClient {
                         }
                         out
                     }.await()
-                }
+                } + listOf(async { searchStopsRemote(query).map { false to it } }.await()))
                 .flatten()
         }
         collected.forEach { (isStopList, entry) -> addEntry(isStopList, entry) }
