@@ -56,6 +56,7 @@ object DepartureAlarmClient {
         val stopNr: Long = 0,
         val platformNrs: List<Long> = emptyList(),
         val platformNames: Map<Long, String> = emptyMap(),
+        val pointNrs: Map<Long, Pair<Double, Double>> = emptyMap(),
     ) {
         fun allPoints(): List<Pair<Double, Double>> = (listOf(lat to lon) + points).distinct()
     }
@@ -251,7 +252,8 @@ object DepartureAlarmClient {
             .sortedBy { kotlin.math.hypot(it.first - rep.lat, it.second - rep.lon) }
         val nrs = entries.flatMap { it.second.platformNrs + it.second.stopNr }.filter { it > 0 }.distinct()
         val names = entries.flatMap { it.second.platformNames.entries }.associate { it.key to it.value }
-        return rep.copy(points = points, platformNrs = nrs, platformNames = names)
+        val pn = entries.flatMap { it.second.pointNrs.entries }.associate { it.key to it.value }
+        return rep.copy(points = points, platformNrs = nrs, platformNames = names, pointNrs = pn)
     }
 
     private fun namesRelated(a: String, b: String): Boolean {
@@ -281,6 +283,7 @@ object DepartureAlarmClient {
                     points = (existing.points + entry.points + listOf(entry.lat to entry.lon)).distinct(),
                     platformNrs = (existing.platformNrs + entry.platformNrs).distinct(),
                     platformNames = existing.platformNames + entry.platformNames,
+                    pointNrs = existing.pointNrs + entry.pointNrs,
                 )
             } else merged.add(entry)
         }
@@ -307,7 +310,14 @@ object DepartureAlarmClient {
                 out.add(parseStation(o))
             }
         }
-        return out.distinctBy { it.id + "|" + it.name }
+        val qFold = query.trim().lowercase().replace(Regex("[^a-z0-9\\u00e4\\u00f6\\u00fc\\u00df]"), "")
+        return out.distinctBy { it.id + "|" + it.name }.sortedWith(
+            compareBy<StopInfo>(
+                { stopMergeKey(it.name).endsWith(qFold).not() },
+                { stopMergeKey(it.name).length },
+                { it.name.lowercase() },
+            )
+        )
     }
 
     /**
@@ -333,6 +343,7 @@ object DepartureAlarmClient {
         val points = mutableListOf<Pair<Double, Double>>()
         val nrs = mutableListOf<Long>()
         val names = mutableMapOf<Long, String>()
+        val pointNrs = mutableMapOf<Long, Pair<Double, Double>>()
         if (platforms != null) {
             for (i in 0 until platforms.length()) {
                 val pl = platforms.optJSONObject(i) ?: continue
@@ -344,6 +355,7 @@ object DepartureAlarmClient {
                     nrs.add(nr)
                     val pn = pl.optString("name")
                     if (pn.isNotBlank()) names[nr] = pn
+                    if (la != 0.0 && lo != 0.0) pointNrs[nr] = la to lo
                 }
             }
         }
@@ -356,6 +368,7 @@ object DepartureAlarmClient {
             stopNr = nrs.firstOrNull() ?: o.optString("id").toLongOrNull() ?: 0,
             platformNrs = nrs,
             platformNames = names,
+            pointNrs = pointNrs,
         )
     }
 
@@ -439,21 +452,23 @@ object DepartureAlarmClient {
         platformNrs: List<Long> = emptyList(),
         days: Int = 7,
         platformNames: Map<Long, String> = emptyMap(),
+        pointNrs: Map<Long, Pair<Double, Double>> = emptyMap(),
     ): Map<String, List<Passage>> {
         lastBoardError = null
         val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
-        val coordEntry = if (lat != 0.0 || lon != 0.0) "stopcatalog=$lat,$lon" else null
-        val entries = when {
-            nrs.isNotEmpty() && coordEntry != null -> nrs.map { "stopnr=$it" } + coordEntry
-            nrs.isNotEmpty() -> nrs.map { "stopnr=$it" }
-            coordEntry != null -> listOf(coordEntry)
-            else -> {
-                lastBoardError = "no coordinates"
-                return emptyMap()
-            }
+        val coordEntry = if (lat != 0.0 || lon != 0.0) "stopcatalog=$lat,$lon" to "" else null
+        val platformEntries = nrs.mapNotNull { nr ->
+            val coord = pointNrs[nr] ?: (if (nr == stopNr && lat != 0.0 && lon != 0.0) lat to lon else null)
+            coord?.let { "stopcatalog=${it.first},${it.second}" to (platformNames[nr] ?: nr.toString()) }
         }
+        val entries = (platformEntries + listOfNotNull(coordEntry)).distinctBy { it.first }
+        if (entries.isEmpty()) {
+            lastBoardError = "no coordinates"
+            return emptyMap()
+        }
+        val labelByUrl = entries.toMap()
         val results = coroutineScope {
-            entries.map { entry ->
+            entries.map { (entry, _) ->
                 async {
                     val url = "${Constants.ALARM_BOARD_URL}?$entry&days=$days"
                     val json = getJson(url)
@@ -461,9 +476,7 @@ object DepartureAlarmClient {
                         lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
                         emptyMap()
                     } else {
-                        val nr = entry.removePrefix("stopnr=").toLongOrNull()
-                        val label = nr?.let { platformNames[it] } ?: (if (nr != null) nr.toString() else "")
-                        parseCatalogDays(json, label)
+                        parseCatalogDays(json, labelByUrl[entry] ?: "")
                     }
                 }
             }.awaitAll()

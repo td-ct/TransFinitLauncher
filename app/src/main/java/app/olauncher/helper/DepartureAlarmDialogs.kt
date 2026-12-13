@@ -233,7 +233,10 @@ private fun Fragment.showAddDepartureDialog() {
                 selected.platformNames.entries.map { e -> e.key to e.value } +
                 listOfNotNull(selected.stopNr.takeIf { it > 0 }?.let { it to selected.name }))
                 .toMap()
-            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, nrs, 7, names)
+            val pointNrs = (near.flatMap { it.pointNrs.entries.map { e -> e.key to e.value } } +
+                selected.pointNrs.entries.map { e -> e.key to e.value })
+                .toMap()
+            val catalog = DepartureAlarmClient.fetchStopCatalog(selected.lat, selected.lon, selected.stopNr, nrs, 7, names, pointNrs)
             launch(Dispatchers.Main) {
                 if (catalog.isNotEmpty()) {
                     catalog.forEach { (day, passages) ->
