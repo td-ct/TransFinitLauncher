@@ -1,8 +1,10 @@
 package app.olauncher.ui
 
 import android.app.admin.DevicePolicyManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
@@ -121,6 +123,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val openPath = mutableListOf<Int>()
     private val groupTileViews = mutableListOf<View>()
     private var wallpaperTicker: Job? = null
+    private var batteryReceiver: BroadcastReceiver? = null
+    private var batteryBlinkRunnable: Runnable? = null
     private var exitGroupOnResume = false
     private var wallpaperInfoRequested = false
     private var dragTile: View? = null
@@ -165,6 +169,18 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         startWallpaperTicker()
         requestWallpaperInfoIfMissing()
         updateAlarmLamp()
+        updateBatteryLevel()
+        if (batteryReceiver == null) {
+            batteryReceiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    updateBatteryLevel()
+                }
+            }
+            requireContext().registerReceiver(
+                batteryReceiver,
+                IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            )
+        }
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
     }
@@ -198,7 +214,42 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     override fun onPause() {
         wallpaperTicker?.cancel()
         wallpaperTicker = null
+        batteryReceiver?.let { requireContext().unregisterReceiver(it) }
+        batteryReceiver = null
+        binding.batteryLevel?.let { view ->
+            view.removeCallbacks(batteryBlinkRunnable)
+            view.alpha = 0.8f
+        }
+        batteryBlinkRunnable = null
         super.onPause()
+    }
+
+    private fun updateBatteryLevel() {
+        val battery = binding.batteryLevel ?: return
+        val level = (requireContext().getSystemService(Context.BATTERY_SERVICE) as? BatteryManager)
+            ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            ?.coerceIn(0, 100) ?: return
+        battery.text = level.toString()
+        val color = when {
+            level >= 40 -> 0xFF4CAF50.toInt()
+            level >= 20 -> 0xFFFF9800.toInt()
+            else -> 0xFFF44336.toInt()
+        }
+        battery.backgroundTintList = ColorStateList.valueOf(color)
+        battery.setTextColor(color)
+        battery.removeCallbacks(batteryBlinkRunnable)
+        if (level < 10) {
+            batteryBlinkRunnable = object : Runnable {
+                override fun run() {
+                    battery.alpha = if (battery.alpha < 0.5f) 0.8f else 0.15f
+                    battery.postDelayed(this, 600)
+                }
+            }
+            battery.post(batteryBlinkRunnable)
+        } else {
+            batteryBlinkRunnable = null
+            battery.alpha = 0.8f
+        }
     }
 
     override fun onClick(view: View) {

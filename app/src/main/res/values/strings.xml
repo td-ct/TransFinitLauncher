@@ -301,6 +301,7 @@
 
     <string name="app_language">Language</string>
     <string name="alarm_lamp_title">Departure alarm</string>
+    <string name="battery_level_desc">Battery level</string>
     <string name="alarm_dialog_title">Departure alarms</string>
     <string name="alarm_add">Add connection</string>
     <string name="alarm_empty">No connections watched yet</string>
