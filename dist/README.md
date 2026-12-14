@@ -153,3 +153,4 @@ v0.5.89: popup menu height now uses the deterministic item-count estimate instea
 v0.5.90: popup menus now dismiss immediately after an entry is picked, are only as wide as their longest entry (max 75% of the screen), and use a nearly opaque panel background.
 v0.5.91: popup placement now measures the visible frame on the activity decor view and applies a final safety clamp with margin, so even very long menus always stay fully inside the visible screen and scroll internally.
 v0.5.92: settings export now falls back to openFileDescriptor when openOutputStream returns null (the cause of 0-byte export files) and deletes the empty file on failure.
+v0.5.93: popup position is now converted from screen to window coordinates before showAtLocation (fixes menus running past the bottom edge when the status bar is visible); internal scrolling with permanent scrollbar unchanged.

@@ -121,7 +121,11 @@ private fun View.showAsListPopup(
     popupWindow.isOutsideTouchable = true
     popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
     popupWindow.elevation = 8 * density
-    popupWindow.showAtLocation(this, android.view.Gravity.NO_GRAVITY, placement.x, placement.y)
+    // showAtLocation expects coordinates relative to the anchor's window, not the screen
+    popupWindow.showAtLocation(
+        this, android.view.Gravity.NO_GRAVITY,
+        placement.x - visible.left, placement.y - visible.top,
+    )
 }
 
 internal data class PopupPlacement(val x: Int, val y: Int, val width: Int, val height: Int, val openUp: Boolean)
@@ -195,7 +199,11 @@ private fun View.showFallbackPopup(
     popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
     popupWindow.isOutsideTouchable = true
     popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-    popupWindow.showAtLocation(this, android.view.Gravity.NO_GRAVITY, placement.x, placement.y)
+    // showAtLocation expects coordinates relative to the anchor's window, not the screen
+    popupWindow.showAtLocation(
+        this, android.view.Gravity.NO_GRAVITY,
+        placement.x - visible.left, placement.y - visible.top,
+    )
 }
 
 private fun Context.listPreferredItemHeight(): Int {
