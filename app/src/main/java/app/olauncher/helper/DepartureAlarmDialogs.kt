@@ -328,7 +328,7 @@ private fun Fragment.showAddDepartureDialog() {
             normLine(it.line) == normLine(line)
         }.map { it.time }
         return (cached?.byLineDir().orEmpty().ifEmpty { cached?.byLine().orEmpty() }
-            .ifEmpty { all.byLineDir() }.ifEmpty { all.byLine() }).distinct().sorted()
+            .ifEmpty { all.byLineDir() }.ifEmpty { all.byLine() }).distinct().sortedWith(::compareLines)
     }
 
     fun showPicker(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
@@ -785,6 +785,29 @@ private fun Fragment.showConfirmDepartureDialog(watched: List<WatchedDeparture>)
             showDepartureAlarmDialog()
         },
     ).showRespectingStatusBar()
+}
+
+private fun lineChunks(l: String): List<Any> =
+    Regex("(\\d+)|([A-Za-z]+)").findAll(normLine(l)).map {
+        it.groupValues[1].toIntOrNull() as Any? ?: it.groupValues[2].uppercase()
+    }.toList()
+
+private fun compareLines(a: String, b: String): Int {
+    val ka = lineChunks(a); val kb = lineChunks(b)
+    val aNumeric = ka.all { it is Int }
+    val bNumeric = kb.all { it is Int }
+    if (aNumeric != bNumeric) return if (aNumeric) -1 else 1
+    for (i in 0 until minOf(ka.size, kb.size)) {
+        val x = ka[i]; val y = kb[i]
+        val c = when {
+            x is Int && y is Int -> x.compareTo(y)
+            x is String && y is String -> x.compareTo(y)
+            x is Int -> -1
+            else -> 1
+        }
+        if (c != 0) return c
+    }
+    return ka.size.compareTo(kb.size)
 }
 
 private fun normLine(l: String): String =

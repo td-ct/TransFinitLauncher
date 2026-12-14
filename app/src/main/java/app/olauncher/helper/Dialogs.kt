@@ -177,6 +177,7 @@ fun Context.createDialog(
             }
         }
     }
+    binding.ivClose.imageTintList = android.content.res.ColorStateList.valueOf(menuTextColor(spec))
     binding.ivClose.setOnClickListener { dialog.dismiss() }
     binding.tvNeutral.setOnClickListener {
         onNeutral()
