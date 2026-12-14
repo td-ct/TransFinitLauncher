@@ -26,6 +26,7 @@ data class WatchedDeparture(
     val plannedTime: String,
     val days: Set<Int>,
     val tripId: String = "",
+    val destination: String = "",
 ) {
     fun runsOn(calendarDay: Int): Boolean = days.contains(calendarDay)
 }
@@ -110,6 +111,7 @@ object DepartureAlarmCodec {
     private const val KEY_TIME = "time"
     private const val KEY_DAYS = "days"
     private const val KEY_TRIP = "trip"
+    private const val KEY_DEST = "dest"
 
     fun encode(list: List<WatchedDeparture>): String {
         val array = JSONArray()
@@ -126,6 +128,7 @@ object DepartureAlarmCodec {
                 put(KEY_TIME, watched.plannedTime)
                 put(KEY_DAYS, JSONArray(watched.days.sorted()))
                 if (watched.tripId.isNotBlank()) put(KEY_TRIP, watched.tripId)
+                if (watched.destination.isNotBlank()) put(KEY_DEST, watched.destination)
             })
         }
         return array.toString()
@@ -151,6 +154,7 @@ object DepartureAlarmCodec {
                     direction = json.optString(KEY_DIRECTION),
                     plannedTime = json.optString(KEY_TIME),
                     tripId = json.optString(KEY_TRIP),
+                    destination = json.optString(KEY_DEST),
                     days = days,
                 )
             }

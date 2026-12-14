@@ -56,61 +56,72 @@ private fun View.showAsListPopup(
     spec: app.olauncher.helper.TextStyleSpec,
     onItemClick: (MenuItem) -> Unit,
 ) {
-    val listPopup = ListPopupWindow(context)
+    val context = this.context
     val titles = ArrayList<CharSequence>()
     for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
-    listPopup.setAdapter(android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles))
-    listPopup.setAnchorView(this)
-    listPopup.width = WindowManager.LayoutParams.WRAP_CONTENT
-    listPopup.setModal(true)
-    listPopup.setOnItemClickListener { _, _, position, _ ->
+    val listView = android.widget.ListView(context)
+    listView.adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles)
+    listView.setOnItemClickListener { _, _, position, _ ->
         val item = popup.menu.getItem(position)
         if (item.isEnabled) onItemClick(item)
     }
-
-    val location = IntArray(2)
-    getLocationOnScreen(location)
     val metrics = resources.displayMetrics
-    val visible = android.graphics.Rect()
-    rootView.getWindowVisibleDisplayFrame(visible)
-    val screenTop = if (visible.height() > 0) visible.top else 0
-    val screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
-    val spaceBelow = screenBottom - location[1] - height
-    val spaceAbove = location[1] - screenTop
-    val itemHeight = context.listPreferredItemHeight()
-    val menuHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
-    val openUp = menuHeight > spaceBelow && spaceAbove > spaceBelow
-    val available = (if (openUp) spaceAbove else spaceBelow).coerceAtLeast(itemHeight)
-    listPopup.height = minOf(menuHeight, available)
-    listPopup.setDropDownGravity(
-        if (openUp) Gravity.TOP or Gravity.END else Gravity.BOTTOM or Gravity.END
-    )
     val density = metrics.density
     val textColor = context.menuTextColor(spec)
-    listPopup.setBackgroundDrawable(GradientDrawable().apply {
+    val panel = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 12 * density
         setColor(context.getColorFromAttr(R.attr.primaryShadeDarkColor))
         setStroke(density.toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(textColor, 0xCC))
-    })
-    if (menuHeight > available) listPopup.showPermanentScrollBar()
-    listPopup.show()
-    // keep the menu fully inside the screen horizontally as well
-    post {
-        val menuWidth = listPopup.width
-        if (menuWidth <= 0) return@post
-        val left = if (visible.height() > 0) visible.left else 0
-        val right = if (visible.height() > 0) visible.right else metrics.widthPixels
-        val menuLeft = location[0] + width - menuWidth
-        var dx = 0
-        if (menuLeft < left) dx = left - menuLeft
-        else if (menuLeft + menuWidth > right) dx = right - (menuLeft + menuWidth)
-        if (dx != 0) {
-            listPopup.dismiss()
-            listPopup.setHorizontalOffset(dx)
-            listPopup.show()
-        }
     }
+    listView.setBackgroundDrawable(panel)
+    listView.isScrollbarFadingEnabled = false
+    listView.divider = null
+
+    val itemHeight = context.listPreferredItemHeight()
+    val contentHeight = popup.menu.size() * itemHeight + (16 * density).toInt()
+    listView.measure(
+        android.view.View.MeasureSpec.makeMeasureSpec(metrics.widthPixels, android.view.View.MeasureSpec.AT_MOST),
+        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+    )
+    val menuWidth = listView.measuredWidth.coerceIn((180 * density).toInt(), metrics.widthPixels)
+    val menuHeight = listView.measuredHeight.coerceAtLeast(itemHeight)
+
+    val location = IntArray(2)
+    getLocationOnScreen(location)
+    val visible = android.graphics.Rect()
+    rootView.getWindowVisibleDisplayFrame(visible)
+    val left = if (visible.width() > 0) visible.left else 0
+    val right = if (visible.width() > 0) visible.right else metrics.widthPixels
+    val top = if (visible.height() > 0) visible.top else 0
+    val bottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
+
+    val spaceBelow = bottom - location[1] - height
+    val spaceAbove = location[1] - top
+    val openUp = contentHeight > spaceBelow && spaceAbove > spaceBelow
+    val maxHeight = (if (openUp) spaceAbove else spaceBelow).coerceAtLeast(itemHeight)
+    val clampedHeight = minOf(menuHeight, maxHeight)
+
+    val anchorLeft = location[0]
+    val anchorRight = location[0] + width
+    val anchorTop = location[1]
+    val anchorBottom = location[1] + height
+    val x = when {
+        anchorRight - menuWidth < left -> left
+        anchorRight > right -> right - menuWidth
+        else -> anchorRight - menuWidth
+    }.coerceIn(left, (right - menuWidth).coerceAtLeast(left))
+    val y = when {
+        openUp -> (anchorTop - clampedHeight).coerceAtLeast(top)
+        else -> (anchorBottom + (clampedHeight - menuHeight).coerceAtMost(0))
+            .coerceIn(top, (bottom - clampedHeight).coerceAtLeast(top))
+    }
+
+    val popupWindow = android.widget.PopupWindow(listView, menuWidth, clampedHeight, true)
+    popupWindow.isOutsideTouchable = true
+    popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+    popupWindow.elevation = 8 * density
+    popupWindow.showAtLocation(this, android.view.Gravity.NO_GRAVITY, x, y)
 }
 
 private fun Context.listPreferredItemHeight(): Int {

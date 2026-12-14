@@ -123,7 +123,7 @@ fun Fragment.showDepartureAlarmDialog() {
                                 neutral = R.string.alarm_route,
                                 messageText = text,
                                 onNeutral = {
-                                    val dest = item.direction.ifBlank { item.line }
+                                    val dest = item.destination.ifBlank { item.direction.ifBlank { item.line } }
                                     requireContext().openTransitRoute(item.stopName, dest)
                                 },
                                 onAction = {
@@ -155,6 +155,8 @@ private fun Fragment.showAddDepartureDialog() {
     lateinit var stopSearch: EditText
     lateinit var lineRow: OutlinedTextView
     lateinit var directionRow: OutlinedTextView
+    lateinit var destinationRow: OutlinedTextView
+    var destination = ""
     var daysHeader: OutlinedTextView? = null
     var searchJob: Job? = null
     var catalogJob: Job? = null
@@ -413,6 +415,8 @@ private fun Fragment.showAddDepartureDialog() {
                                 stopListHeader.text = match.name
                                 line = ""
                                 direction = ""
+                            destination = ""
+                                destination = ""
                                 dayTimes.clear()
                                 selectedDays.clear()
                                 refreshDaysHook?.invoke()
@@ -560,6 +564,7 @@ private fun Fragment.showAddDepartureDialog() {
                             line = lines.getOrNull(index).orEmpty()
                             setText(line)
                             direction = ""
+                            destination = ""
                             dayTimes.clear()
                             selectedDays.clear()
                             refreshDaysHook?.invoke()
@@ -613,6 +618,21 @@ private fun Fragment.showAddDepartureDialog() {
                     })
                     addView(directionSpinner)
                 })
+                destinationRow = pickerRow(R.string.alarm_destination).apply {
+                    setOnClickListener { _ ->
+                        if (line.isBlank()) {
+                            requireContext().showToast(R.string.alarm_need_line_direction)
+                            return@setOnClickListener
+                        }
+                        val dests = allPassages().filter { normLine(it.line) == normLine(line) }
+                            .map { it.direction }.filter { it.isNotBlank() }.distinct().sortedWith(::compareLines)
+                        showListDialog(R.string.alarm_destination, dests) { index ->
+                            destination = dests.getOrNull(index).orEmpty()
+                            setText(destination)
+                        }
+                    }
+                }
+                addView(destinationRow)
                 addView(OutlinedTextView(context).apply {
                     setText(R.string.alarm_days)
                     setPadding(12.dpToPx(), 8.dpToPx(), 0, 0)
@@ -765,6 +785,7 @@ private fun Fragment.showAddDepartureDialog() {
                     lon = if (selected.lon.isNaN()) 0.0 else selected.lon,
                     line = line,
                     direction = direction,
+                    destination = destination.ifBlank { direction },
                     plannedTime = dayTimes[day].orEmpty(),
                     days = setOf(day),
                     tripId = dayPassageCache[dayParam(day)]
