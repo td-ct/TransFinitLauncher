@@ -42,11 +42,16 @@ fun View.showPopupMenu(
         showAsListPopup(popup, spec, onItemClick)
     } catch (e: Exception) {
         e.printStackTrace()
-        popup.setOnMenuItemClickListener { item ->
-            onItemClick(item)
-            true
+        try {
+            showFallbackPopup(popup, spec, onItemClick)
+        } catch (e2: Exception) {
+            e2.printStackTrace()
+            popup.setOnMenuItemClickListener { item ->
+                onItemClick(item)
+                true
+            }
+            popup.show()
         }
-        popup.show()
     }
     return popup
 }
@@ -96,32 +101,83 @@ private fun View.showAsListPopup(
     val top = if (visible.height() > 0) visible.top else 0
     val bottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
 
-    val spaceBelow = bottom - location[1] - height
-    val spaceAbove = location[1] - top
-    val openUp = contentHeight > spaceBelow && spaceAbove > spaceBelow
-    val maxHeight = (if (openUp) spaceAbove else spaceBelow).coerceAtLeast(itemHeight)
-    val clampedHeight = minOf(menuHeight, maxHeight)
+    val placement = computePopupPlacement(
+        anchorLeft = location[0], anchorTop = location[1],
+        anchorWidth = width, anchorHeight = height,
+        menuWidth = menuWidth, menuHeight = menuHeight,
+        itemHeight = itemHeight, contentHeight = contentHeight,
+        screenLeft = left, screenTop = top, screenRight = right, screenBottom = bottom,
+    )
 
-    val anchorLeft = location[0]
-    val anchorRight = location[0] + width
-    val anchorTop = location[1]
-    val anchorBottom = location[1] + height
-    val x = when {
-        anchorRight - menuWidth < left -> left
-        anchorRight > right -> right - menuWidth
-        else -> anchorRight - menuWidth
-    }.coerceIn(left, (right - menuWidth).coerceAtLeast(left))
-    val y = when {
-        openUp -> (anchorTop - clampedHeight).coerceAtLeast(top)
-        else -> (anchorBottom + (clampedHeight - menuHeight).coerceAtMost(0))
-            .coerceIn(top, (bottom - clampedHeight).coerceAtLeast(top))
-    }
-
-    val popupWindow = android.widget.PopupWindow(listView, menuWidth, clampedHeight, true)
+    val popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
     popupWindow.isOutsideTouchable = true
     popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
     popupWindow.elevation = 8 * density
-    popupWindow.showAtLocation(this, android.view.Gravity.NO_GRAVITY, x, y)
+    popupWindow.showAtLocation(this, android.view.Gravity.NO_GRAVITY, placement.x, placement.y)
+}
+
+internal data class PopupPlacement(val x: Int, val y: Int, val width: Int, val height: Int, val openUp: Boolean)
+
+/** Pure placement logic: keeps the menu fully inside the visible screen, opens upwards if that fits better. */
+internal fun computePopupPlacement(
+    anchorLeft: Int, anchorTop: Int, anchorWidth: Int, anchorHeight: Int,
+    menuWidth: Int, menuHeight: Int, itemHeight: Int, contentHeight: Int,
+    screenLeft: Int, screenTop: Int, screenRight: Int, screenBottom: Int,
+): PopupPlacement {
+    val spaceBelow = screenBottom - anchorTop - anchorHeight
+    val spaceAbove = anchorTop - screenTop
+    val openUp = contentHeight > spaceBelow && spaceAbove > spaceBelow
+    val maxHeight = (if (openUp) spaceAbove else spaceBelow).coerceAtLeast(itemHeight)
+    val clampedHeight = minOf(menuHeight, maxHeight)
+    val anchorRight = anchorLeft + anchorWidth
+    val x = when {
+        anchorRight - menuWidth < screenLeft -> screenLeft
+        anchorRight > screenRight -> screenRight - menuWidth
+        else -> anchorRight - menuWidth
+    }.coerceIn(screenLeft, (screenRight - menuWidth).coerceAtLeast(screenLeft))
+    val y = when {
+        openUp -> (anchorTop - clampedHeight).coerceAtLeast(screenTop)
+        else -> (anchorTop + anchorHeight).coerceIn(screenTop, (screenBottom - clampedHeight).coerceAtLeast(screenTop))
+    }
+    return PopupPlacement(x, y, menuWidth.coerceAtMost(screenRight - screenLeft), clampedHeight, openUp)
+}
+
+private fun View.showFallbackPopup(
+    popup: PopupMenu,
+    spec: app.olauncher.helper.TextStyleSpec,
+    onItemClick: (MenuItem) -> Unit,
+) {
+    val context = this.context
+    val titles = ArrayList<CharSequence>()
+    for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
+    val listView = android.widget.ListView(context)
+    listView.adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles)
+    listView.setOnItemClickListener { _, _, position, _ ->
+        val item = popup.menu.getItem(position)
+        if (item.isEnabled) onItemClick(item)
+    }
+    val metrics = resources.displayMetrics
+    val itemHeight = context.listPreferredItemHeight()
+    val contentHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
+    val width = (280 * metrics.density).toInt().coerceAtMost(metrics.widthPixels)
+    val location = IntArray(2)
+    getLocationOnScreen(location)
+    val visible = android.graphics.Rect()
+    rootView.getWindowVisibleDisplayFrame(visible)
+    val placement = computePopupPlacement(
+        anchorLeft = location[0], anchorTop = location[1],
+        anchorWidth = width.coerceAtMost(this.width), anchorHeight = height,
+        menuWidth = width, menuHeight = contentHeight,
+        itemHeight = itemHeight, contentHeight = contentHeight,
+        screenLeft = if (visible.width() > 0) visible.left else 0,
+        screenTop = if (visible.height() > 0) visible.top else 0,
+        screenRight = if (visible.width() > 0) visible.right else metrics.widthPixels,
+        screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels,
+    )
+    val popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
+    popupWindow.isOutsideTouchable = true
+    popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+    popupWindow.showAtLocation(this, android.view.Gravity.NO_GRAVITY, placement.x, placement.y)
 }
 
 private fun Context.listPreferredItemHeight(): Int {
