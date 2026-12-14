@@ -32,56 +32,68 @@ fun View.showPopupMenu(
     configure: (Menu) -> Unit = {},
     onItemClick: (MenuItem) -> Unit,
 ): PopupMenu {
-    val popup = PopupMenu(context, this, Gravity.END)
+    val popup = PopupMenu(context, this)
     if (menuRes != 0) popup.menuInflater.inflate(menuRes, popup.menu)
     configure(popup.menu)
     val spec = Prefs(context).textStyle(context)
     popup.menu.applyMenuTextColor(context.menuTextColor(spec))
-    popup.setOnMenuItemClickListener { item ->
-        onItemClick(item)
-        true
-    }
-    popup.listPopupWindow()?.let { listPopup ->
-        val location = IntArray(2)
-        getLocationOnScreen(location)
-        val metrics = resources.displayMetrics
-        val visible = android.graphics.Rect()
-        rootView.getWindowVisibleDisplayFrame(visible)
-        val screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
-        val spaceBelow = screenBottom - location[1] - height
-        val spaceAbove = location[1] - (if (visible.height() > 0) visible.top else 0)
-        val itemHeight = context.listPreferredItemHeight()
-        val menuHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
-        val openUp = menuHeight > spaceBelow && spaceAbove > spaceBelow
-        val available = (if (openUp) spaceAbove else spaceBelow).coerceAtLeast(itemHeight)
-        listPopup.setHeight(minOf(menuHeight, available))
-        if (openUp)
-            listPopup.setDropDownGravity(Gravity.TOP or Gravity.END)
-        val density = context.resources.displayMetrics.density
-        val textColor = context.menuTextColor(spec)
-        listPopup.setBackgroundDrawable(GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = 12 * density
-            setColor(context.getColorFromAttr(R.attr.primaryShadeDarkColor))
-            setStroke(density.toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(textColor, 0xCC))
-        })
-        if (menuHeight > available) listPopup.showPermanentScrollBar()
-    }
-    popup.show()
-    return popup
-}
 
-private fun ListPopupWindow.showPermanentScrollBar() = try {
-    val field = ListPopupWindow::class.java.getDeclaredField("mDropDownList")
-    field.isAccessible = true
-    (field.get(this) as? android.widget.ListView)?.isScrollbarFadingEnabled = false
-} catch (ignored: Exception) {
-    try {
-        val field = ListPopupWindow::class.java.getDeclaredField("mList")
-        field.isAccessible = true
-        (field.get(this) as? android.widget.ListView)?.isScrollbarFadingEnabled = false
-    } catch (ignored2: Exception) {
+    val listPopup = ListPopupWindow(context)
+    val titles = ArrayList<CharSequence>()
+    for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
+    listPopup.setAdapter(android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles))
+    listPopup.setAnchorView(this)
+    listPopup.width = WindowManager.LayoutParams.WRAP_CONTENT
+    listPopup.setModal(true)
+    listPopup.setOnItemClickListener { _, _, position, _ ->
+        val item = popup.menu.getItem(position)
+        if (item.isEnabled) onItemClick(item)
     }
+
+    val location = IntArray(2)
+    getLocationOnScreen(location)
+    val metrics = resources.displayMetrics
+    val visible = android.graphics.Rect()
+    rootView.getWindowVisibleDisplayFrame(visible)
+    val screenTop = if (visible.height() > 0) visible.top else 0
+    val screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
+    val spaceBelow = screenBottom - location[1] - height
+    val spaceAbove = location[1] - screenTop
+    val itemHeight = context.listPreferredItemHeight()
+    val menuHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
+    val openUp = menuHeight > spaceBelow && spaceAbove > spaceBelow
+    val available = (if (openUp) spaceAbove else spaceBelow).coerceAtLeast(itemHeight)
+    listPopup.height = minOf(menuHeight, available)
+    listPopup.setDropDownGravity(
+        if (openUp) Gravity.TOP or Gravity.END else Gravity.BOTTOM or Gravity.END
+    )
+    val density = metrics.density
+    val textColor = context.menuTextColor(spec)
+    listPopup.setBackgroundDrawable(GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = 12 * density
+        setColor(context.getColorFromAttr(R.attr.primaryShadeDarkColor))
+        setStroke(density.toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(textColor, 0xCC))
+    })
+    if (menuHeight > available) listPopup.showPermanentScrollBar()
+    listPopup.show()
+    // keep the menu fully inside the screen horizontally as well
+    listPopup.post {
+        val menuWidth = listPopup.width
+        if (menuWidth <= 0) return@post
+        val left = if (visible.height() > 0) visible.left else 0
+        val right = if (visible.height() > 0) visible.right else metrics.widthPixels
+        val menuLeft = location[0] + width - menuWidth
+        var dx = 0
+        if (menuLeft < left) dx = left - menuLeft
+        else if (menuLeft + menuWidth > right) dx = right - (menuLeft + menuWidth)
+        if (dx != 0) {
+            listPopup.dismiss()
+            listPopup.setHorizontalOffset(dx)
+            listPopup.show()
+        }
+    }
+    return popup
 }
 
 private fun Context.listPreferredItemHeight(): Int {
@@ -92,27 +104,11 @@ private fun Context.listPreferredItemHeight(): Int {
         (48 * resources.displayMetrics.density).toInt()
 }
 
-private fun PopupMenu.listPopupWindow(): ListPopupWindow? = try {
-    val field = PopupMenu::class.java.getDeclaredField("mPopup")
+private fun ListPopupWindow.showPermanentScrollBar() = try {
+    val field = ListPopupWindow::class.java.getDeclaredField("mDropDownList")
     field.isAccessible = true
-    when (val popup = field.get(this)) {
-        is ListPopupWindow -> popup
-        else -> {
-            // appcompat wraps the ListPopupWindow in a MenuPopupHelper; dig it out
-            val getter = popup.javaClass.methods
-                .firstOrNull { it.name == "getPopup" && it.parameterCount == 0 }
-            if (getter != null) {
-                getter.isAccessible = true
-                getter.invoke(popup) as? ListPopupWindow
-            } else {
-                val inner = popup.javaClass.getDeclaredField("mPopup")
-                inner.isAccessible = true
-                inner.get(popup) as? ListPopupWindow
-            }
-        }
-    }
+    (field.get(this) as? android.widget.ListView)?.isScrollbarFadingEnabled = false
 } catch (ignored: Exception) {
-    null
 }
 
 /**

@@ -68,6 +68,7 @@ v0.5.76: default export file name is now a timestamp pattern like 202612140208-T
 v0.5.77: fixed popup menus still overflowing the screen bottom - the inner ListPopupWindow is now also resolved through appcompat's MenuPopupHelper wrapper, and the available space is computed from the visible display frame (navigation bar aware); menus clamp to that space, open upwards when there is more room above, and scroll.
 v0.5.78: alarm matching now accepts the same line within +/-5 minutes of the planned time (nearest match) when the exact minute differs between timetable and live board, instead of reporting severe/cancelled - fixes false red alarms for e.g. the N22 towards Schwentinental/Klausdorf.
 v0.5.79: alarm matching now also uses direction and trip id - the trip id from the timetable is stored with each watched departure and live boards carry direction/trip too; candidates are ranked: exact minute + trip, exact minute + direction, then direction/trip within +/-5 min, then nearest time - so two opposite 22s at one stop are no longer confused.
+v0.5.80: popup menus are now shown via a directly controlled ListPopupWindow (no reflection): clamped to the visible screen area vertically, opening upwards when there is more room above, horizontally shifted back into the screen when they would leave the left/right edge, with a permanent scrollbar when clamped.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
