@@ -712,9 +712,17 @@ object DepartureAlarmClient {
             val first = group.first()
             val board = fetchBoard(first.source, first.lat, first.lon, first.stopId)
             group.forEach { watchedDeparture ->
-                statuses.add(
-                    evaluateDeparture(board, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
-                )
+                var status = evaluateDeparture(board, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
+                if (status == AlarmStatus.SEVERE && (first.lat != 0.0 || first.lon != 0.0)) {
+                    // The id-based board may cover only one platform of the station; retry by
+                    // coordinates so all platforms of the chosen station are considered.
+                    val coordBoard = fetchBoard(Constants.ALARM_SOURCE_NAHSH, first.lat, first.lon)
+                    if (coordBoard.isNotEmpty()) {
+                        val alt = evaluateDeparture(coordBoard, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
+                        if (alt != AlarmStatus.SEVERE) status = alt
+                    }
+                }
+                statuses.add(status)
             }
         }
         val worst = worstStatus(statuses)

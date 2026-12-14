@@ -57,8 +57,10 @@ fun evaluateDeparture(
 ): AlarmStatus {
     val planned = parseHhMm(watched.plannedTime) ?: return AlarmStatus.NONE
     if (planned - nowMinutes > horizonMinutes || planned < nowMinutes) return AlarmStatus.NONE
+    val wantedLine = watched.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
     val match = entries.firstOrNull {
-        it.line.equals(watched.line, ignoreCase = true) && parseHhMm(it.plannedTime) == planned
+        it.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase() == wantedLine &&
+            parseHhMm(it.plannedTime) == planned
     } ?: return AlarmStatus.SEVERE
     return when {
         match.delaySeconds <= Constants.ALARM_ON_TIME_SECONDS -> AlarmStatus.ON_TIME
