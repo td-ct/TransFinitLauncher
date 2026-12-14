@@ -72,6 +72,7 @@ v0.5.80: popup menus are now shown via a directly controlled ListPopupWindow (no
 v0.5.81: each entry in the departure-alarm list now has a "Route (ÖPNV app)" action that opens an installed transit routing app (DB Navigator, ÖPNV, ...) from the watched stop to the destination, with a bahn.de/geo web fallback.
 v0.5.82: popup menus fall back to the classic PopupMenu if the custom ListPopupWindow path throws, so opening a long-press menu can no longer crash the app.
 v0.5.83: popup menus are now a self-controlled PopupWindow+ListView placed with explicit coordinates - always fully inside the visible screen (horizontal clamp, opens upwards when there is more room above, scrollbar when clamped); the add-departure dialog has an additional destination row (possible destinations of the chosen line) stored per alarm and used by the ÖPNV route link.
+v0.5.84: alarm list dialog titled "Departures" with a circular-arrow refresh icon directly in the title row; dynamically rendered texts (station hits, alarm entries) now also get the chosen text/outline colour applied.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
@@ -143,3 +144,5 @@ Rebuild locally:
 ```bash
 ./gradlew assembleDebug bundleRelease
 ```
+
+v0.5.85: the ÖPNV route link now opens Android's generic app chooser (geo intent, e.g. Google Maps/OSMAnd/DB Navigator) with from/to passed as extras, instead of hardcoding DB Navigator.

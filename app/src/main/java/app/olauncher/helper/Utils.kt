@@ -527,25 +527,32 @@ fun Context.copyToClipboard(text: String) {
 }
 
 fun Context.openTransitRoute(from: String, to: String) {
-    val query = Uri.encode("$from $to")
-    for (pkg in listOf("de.hafas.android.db", "de.schildbach.oeffi", "de.hafas.android.nv")) {
-        val pm = packageManager
-        val launch = pm.getLaunchIntentForPackage(pkg)
-        if (launch != null) {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            launch.putExtra(Intent.EXTRA_TEXT, "$from $to")
-            startActivity(launch)
-            return
-        }
+    val fromEnc = Uri.encode(from)
+    val toEnc = Uri.encode(to)
+    // Generic geo intent: Android shows a chooser of all installed apps that can handle it
+    // (Google Maps, OSMAnd, DB Navigator, ...).
+    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$fromEnc+$toEnc")).apply {
+        putExtra("from", from)
+        putExtra("to", to)
+        putExtra("query", "$from $to")
+    }
+    val chooser = Intent.createChooser(geo, "$from \u2192 $to").apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        putExtra(Intent.EXTRA_TEXT, "$from $to")
+    }
+    try {
+        startActivity(chooser)
+        return
+    } catch (e: Exception) {
+        e.printStackTrace()
     }
     val web = Intent(Intent.ACTION_VIEW, Uri.parse(
-        "https://www.bahn.de/buchung/fahrplan/einfacher-fahrplan?query=$query"
+        "https://www.bahn.de/buchung/fahrplan/einfacher-fahrplan?query=${Uri.encode("$from $to")}"
     )).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         startActivity(web)
     } catch (e: Exception) {
-        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$query")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try { startActivity(geo) } catch (ignored: Exception) { }
+        e.printStackTrace()
     }
 }
 

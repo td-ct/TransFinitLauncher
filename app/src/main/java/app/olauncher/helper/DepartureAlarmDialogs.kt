@@ -178,10 +178,6 @@ private fun Fragment.showAddDepartureDialog() {
     val searchHandler = Handler(Looper.getMainLooper())
     var serverRunnable: Runnable? = null
 
-    fun restyle(view: View) {
-        view.applyTextStyleRecursively(Prefs(requireContext()).textStyle(requireContext()))
-    }
-
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
         val today = calendar.get(Calendar.DAY_OF_WEEK)
@@ -847,6 +843,10 @@ private fun compareLines(a: String, b: String): Int {
         if (c != 0) return c
     }
     return ka.size.compareTo(kb.size)
+}
+
+private fun Fragment.restyle(view: View) {
+    view.applyTextStyleRecursively(Prefs(requireContext()).textStyle(requireContext()))
 }
 
 private fun normLine(l: String): String =
