@@ -39,7 +39,7 @@ fun View.showPopupMenu(
     popup.menu.applyMenuTextColor(context.menuTextColor(spec))
 
     try {
-        showAsListPopup(popup, onItemClick)
+        showAsListPopup(popup, spec, onItemClick)
     } catch (e: Exception) {
         e.printStackTrace()
         popup.setOnMenuItemClickListener { item ->
@@ -53,6 +53,7 @@ fun View.showPopupMenu(
 
 private fun View.showAsListPopup(
     popup: PopupMenu,
+    spec: app.olauncher.helper.TextStyleSpec,
     onItemClick: (MenuItem) -> Unit,
 ) {
     val listPopup = ListPopupWindow(context)
