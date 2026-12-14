@@ -701,7 +701,7 @@ object DepartureAlarmClient {
     }
 
     /** Refreshes the cached status of every watched departure that runs today. */
-    fun refreshStatuses(context: Context): AlarmStatus {
+    suspend fun refreshStatuses(context: Context): AlarmStatus {
         val prefs = Prefs(context)
         val watched = prefs.getWatchedDepartures()
         if (watched.isEmpty()) return AlarmStatus.NONE
@@ -714,12 +714,27 @@ object DepartureAlarmClient {
             group.forEach { watchedDeparture ->
                 var status = evaluateDeparture(board, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
                 if (status == AlarmStatus.SEVERE && (first.lat != 0.0 || first.lon != 0.0)) {
-                    // The id-based board may cover only one platform of the station; retry by
-                    // coordinates so all platforms of the chosen station are considered.
-                    val coordBoard = fetchBoard(Constants.ALARM_SOURCE_NAHSH, first.lat, first.lon)
-                    if (coordBoard.isNotEmpty()) {
-                        val alt = evaluateDeparture(coordBoard, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
+                    // The id-based board may cover only one platform of the station. Resolve all
+                    // platforms of the chosen station by its coordinates and query the selected
+                    // live provider for each of them.
+                    val near = searchStopsNear(first.lat, first.lon, r = 250)
+                    val platformBoards = near.flatMap { stop ->
+                        stop.platformNrs.map { nr -> "de:01002:$nr::" }.map { sid ->
+                            fetchBoard(first.source, first.lat, first.lon, sid)
+                        } + fetchBoard(first.source, first.lat, first.lon, stop.id)
+                    }
+                    val merged = (board + platformBoards.flatten()).distinct()
+                    if (merged.isNotEmpty()) {
+                        val alt = evaluateDeparture(merged, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
                         if (alt != AlarmStatus.SEVERE) status = alt
+                    }
+                    if (status == AlarmStatus.SEVERE) {
+                        // Last resort: nationwide live board by coordinates.
+                        val nationwide = fetchBoard(Constants.ALARM_SOURCE_NAHSH, first.lat, first.lon)
+                        if (nationwide.isNotEmpty()) {
+                            val alt = evaluateDeparture(nationwide, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
+                            if (alt != AlarmStatus.SEVERE) status = alt
+                        }
                     }
                 }
                 statuses.add(status)
