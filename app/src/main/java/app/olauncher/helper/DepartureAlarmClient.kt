@@ -719,9 +719,8 @@ object DepartureAlarmClient {
                     // live provider for each of them.
                     val near = searchStopsNear(first.lat, first.lon, r = 250)
                     val platformBoards = near.flatMap { stop ->
-                        stop.platformNrs.map { nr -> "de:01002:$nr::" }.map { sid ->
-                            fetchBoard(first.source, first.lat, first.lon, sid)
-                        } + fetchBoard(first.source, first.lat, first.lon, stop.id)
+                        val ids = stop.platformNrs.map { nr -> "de:01002:$nr::" } + listOf(stop.id)
+                        ids.map { sid -> fetchBoard(first.source, first.lat, first.lon, sid) }
                     }
                     val merged = (board + platformBoards.flatten()).distinct()
                     if (merged.isNotEmpty()) {
