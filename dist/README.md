@@ -152,3 +152,4 @@ v0.5.88: fixed the actual popup crash - Resources$NotFoundException from getDime
 v0.5.89: popup menu height now uses the deterministic item-count estimate instead of the measured ListView height (which could collapse to one row), so all entries are reachable with the scrollbar.
 v0.5.90: popup menus now dismiss immediately after an entry is picked, are only as wide as their longest entry (max 75% of the screen), and use a nearly opaque panel background.
 v0.5.91: popup placement now measures the visible frame on the activity decor view and applies a final safety clamp with margin, so even very long menus always stay fully inside the visible screen and scroll internally.
+v0.5.92: settings export now falls back to openFileDescriptor when openOutputStream returns null (the cause of 0-byte export files) and deletes the empty file on failure.
