@@ -89,8 +89,11 @@ private fun View.showAsListPopup(
         android.view.View.MeasureSpec.makeMeasureSpec(metrics.widthPixels, android.view.View.MeasureSpec.AT_MOST),
         android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
     )
-    val menuWidth = listView.measuredWidth.coerceIn((180 * density).toInt(), metrics.widthPixels)
-    val menuHeight = listView.measuredHeight.coerceAtLeast(itemHeight)
+    val menuWidth = listView.measuredWidth
+        .coerceAtLeast((180 * density).toInt())
+        .coerceAtMost(metrics.widthPixels)
+    // never trust the measured list height (can be 0); use the deterministic estimate
+    val menuHeight = contentHeight
 
     val location = IntArray(2)
     getLocationOnScreen(location)
