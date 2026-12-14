@@ -66,11 +66,11 @@ private fun View.showAsListPopup(
     for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
     val listView = android.widget.ListView(context)
     listView.adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles)
-    lateinit var popupWindow: android.widget.PopupWindow
+    var popupWindow: android.widget.PopupWindow? = null
     listView.setOnItemClickListener { _, _, position, _ ->
         val item = popup.menu.getItem(position)
         if (item.isEnabled) {
-            if (::popupWindow.isInitialized) popupWindow.dismiss()
+            popupWindow?.dismiss()
             onItemClick(item)
         }
     }
@@ -159,11 +159,11 @@ private fun View.showFallbackPopup(
     for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
     val listView = android.widget.ListView(context)
     listView.adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles)
-    lateinit var popupWindow: android.widget.PopupWindow
+    var popupWindow: android.widget.PopupWindow? = null
     listView.setOnItemClickListener { _, _, position, _ ->
         val item = popup.menu.getItem(position)
         if (item.isEnabled) {
-            if (::popupWindow.isInitialized) popupWindow.dismiss()
+            popupWindow?.dismiss()
             onItemClick(item)
         }
     }
