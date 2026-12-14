@@ -78,7 +78,7 @@ fun View.showPopupMenu(
     if (menuHeight > available) listPopup.showPermanentScrollBar()
     listPopup.show()
     // keep the menu fully inside the screen horizontally as well
-    listPopup.post {
+    post {
         val menuWidth = listPopup.width
         if (menuWidth <= 0) return@post
         val left = if (visible.height() > 0) visible.left else 0
