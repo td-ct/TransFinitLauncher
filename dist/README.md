@@ -64,6 +64,7 @@ v0.5.72: alarm evaluation falls back to the coordinate-based board (all platform
 v0.5.73: alarm fallback chain hardened - when the stop-id board of the selected live provider (KVG/BVG/nah.sh) reports a departure as missing, all platforms of the station are resolved by coordinates via delfirouting and each is queried on the selected live provider; only if that still fails, the nationwide nah.sh live board by coordinates is used.
 v0.5.74: the timetable for a chosen station now also includes all station halves within 400 m (e.g. U Kottbusser Tor: underground U8 plus the elevated U1/U3 bridge), so no metro line is missed anymore.
 v0.5.75: line lists (bus/train numbers) are now sorted naturally - pure numbers numerically first, then letter prefixes alphabetically with trailing numbers sorted numerically (22, 81, N22, N81, U1, U8); dialog close icons and menu dividers use the chosen text/outline colour.
+v0.5.76: default export file name is now a timestamp pattern like 202612140208-TransFinitLauncher-Settings.json; import of empty/invalid backup files is rejected with a clear failure toast (a 0-byte export cannot be imported).
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded

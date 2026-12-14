@@ -152,7 +152,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
-            R.id.exportSettings -> exportBackup.launch(getString(R.string.backup_file_name))
+            R.id.exportSettings -> exportBackup.launch(defaultBackupFileName())
             R.id.importSettings -> importBackup.launch(arrayOf("application/json", "text/plain", "*/*"))
             R.id.toggleLock -> toggleLockMode()
             // Home button for recents feature disabled
@@ -1142,6 +1142,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.action_settingsFragment_to_appListFragment,
             bundleOf(Constants.Key.FLAG to flag)
         )
+    }
+
+    private fun defaultBackupFileName(): String {
+        val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
+        return "$stamp-TransFinitLauncher-Settings.json"
     }
 
     private fun writeBackup(uri: Uri) {
