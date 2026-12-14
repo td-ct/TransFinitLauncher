@@ -1170,7 +1170,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireContext().showToast(R.string.backup_exported)
         } catch (e: Exception) {
             e.printStackTrace()
-            runCatching { requireContext().contentResolver.delete(uri) }
+            runCatching { requireContext().contentResolver.delete(uri, null, null) }
             requireContext().showToast(R.string.backup_failed)
         }
     }
