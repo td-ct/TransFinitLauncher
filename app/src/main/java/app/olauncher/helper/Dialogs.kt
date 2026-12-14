@@ -45,8 +45,11 @@ fun View.showPopupMenu(
         val location = IntArray(2)
         getLocationOnScreen(location)
         val metrics = resources.displayMetrics
-        val spaceBelow = metrics.heightPixels - location[1] - height
-        val spaceAbove = location[1]
+        val visible = android.graphics.Rect()
+        rootView.getWindowVisibleDisplayFrame(visible)
+        val screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
+        val spaceBelow = screenBottom - location[1] - height
+        val spaceAbove = location[1] - (if (visible.height() > 0) visible.top else 0)
         val itemHeight = context.listPreferredItemHeight()
         val menuHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
         val openUp = menuHeight > spaceBelow && spaceAbove > spaceBelow
@@ -92,7 +95,22 @@ private fun Context.listPreferredItemHeight(): Int {
 private fun PopupMenu.listPopupWindow(): ListPopupWindow? = try {
     val field = PopupMenu::class.java.getDeclaredField("mPopup")
     field.isAccessible = true
-    field.get(this) as? ListPopupWindow
+    when (val popup = field.get(this)) {
+        is ListPopupWindow -> popup
+        else -> {
+            // appcompat wraps the ListPopupWindow in a MenuPopupHelper; dig it out
+            val getter = popup.javaClass.methods
+                .firstOrNull { it.name == "getPopup" && it.parameterCount == 0 }
+            if (getter != null) {
+                getter.isAccessible = true
+                getter.invoke(popup) as? ListPopupWindow
+            } else {
+                val inner = popup.javaClass.getDeclaredField("mPopup")
+                inner.isAccessible = true
+                inner.get(popup) as? ListPopupWindow
+            }
+        }
+    }
 } catch (ignored: Exception) {
     null
 }
