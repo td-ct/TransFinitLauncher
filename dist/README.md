@@ -151,3 +151,4 @@ v0.5.87: diagnostic - if the clamped popup path fails, a toast shows the exact e
 v0.5.88: fixed the actual popup crash - Resources$NotFoundException from getDimensionPixelSize(0) when listPreferredItemHeight resolves to a raw dimension; item height now falls back safely, so the clamped on-screen popup path finally runs (diagnostic toasts removed).
 v0.5.89: popup menu height now uses the deterministic item-count estimate instead of the measured ListView height (which could collapse to one row), so all entries are reachable with the scrollbar.
 v0.5.90: popup menus now dismiss immediately after an entry is picked, are only as wide as their longest entry (max 75% of the screen), and use a nearly opaque panel background.
+v0.5.91: popup placement now measures the visible frame on the activity decor view and applies a final safety clamp with margin, so even very long menus always stay fully inside the visible screen and scroll internally.

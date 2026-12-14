@@ -102,7 +102,8 @@ private fun View.showAsListPopup(
     val location = IntArray(2)
     getLocationOnScreen(location)
     val visible = android.graphics.Rect()
-    rootView.getWindowVisibleDisplayFrame(visible)
+    val decor = (context as? android.app.Activity)?.window?.decorView ?: rootView
+    decor.getWindowVisibleDisplayFrame(visible)
     val left = if (visible.width() > 0) visible.left else 0
     val right = if (visible.width() > 0) visible.right else metrics.widthPixels
     val top = if (visible.height() > 0) visible.top else 0
@@ -146,7 +147,12 @@ internal fun computePopupPlacement(
         openUp -> (anchorTop - clampedHeight).coerceAtLeast(screenTop)
         else -> (anchorTop + anchorHeight).coerceIn(screenTop, (screenBottom - clampedHeight).coerceAtLeast(screenTop))
     }
-    return PopupPlacement(x, y, menuWidth.coerceAtMost(screenRight - screenLeft), clampedHeight, openUp)
+    // final safety clamp: never exceed the visible screen, with a small margin
+    val margin = 8
+    val maxH = (screenBottom - screenTop - 2 * margin).coerceAtLeast(itemHeight)
+    val safeH = clampedHeight.coerceAtMost(maxH)
+    val safeY = y.coerceIn(screenTop + margin, (screenBottom - margin - safeH).coerceAtLeast(screenTop + margin))
+    return PopupPlacement(x, safeY, menuWidth.coerceAtMost(screenRight - screenLeft), safeH, openUp)
 }
 
 private fun View.showFallbackPopup(
@@ -174,7 +180,8 @@ private fun View.showFallbackPopup(
     val location = IntArray(2)
     getLocationOnScreen(location)
     val visible = android.graphics.Rect()
-    rootView.getWindowVisibleDisplayFrame(visible)
+    val decor = (context as? android.app.Activity)?.window?.decorView ?: rootView
+    decor.getWindowVisibleDisplayFrame(visible)
     val placement = computePopupPlacement(
         anchorLeft = location[0], anchorTop = location[1],
         anchorWidth = width.coerceAtMost(this.width), anchorHeight = height,
