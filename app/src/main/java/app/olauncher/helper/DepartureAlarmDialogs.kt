@@ -241,7 +241,7 @@ private fun Fragment.showAddDepartureDialog() {
         catalogJob?.cancel()
         catalogJob = GlobalScope.launch(Dispatchers.IO) {
           try {
-            val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 250)
+            val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 400)
             val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
                 selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
                 .filter { it > 0 }.distinct()

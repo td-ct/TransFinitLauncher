@@ -62,6 +62,7 @@ v0.5.70: wallpaper source now also offers "Solid colour" (opens the colour picke
 v0.5.71: popup menus follow the light/dark theme again (theme shade background, border in the chosen text colour); the departure-alarm dialog has a refresh button; alarm status refresh is now adaptive - every 20 s in the last 5 minutes before a watched departure, every 2 minutes within 20 minutes, otherwise every 5 minutes (weekly job kept as fallback).
 v0.5.72: alarm evaluation falls back to the coordinate-based board (all platforms of the station from the routing service) when the stop-id board reports a departure as missing, and line matching ignores non-alphanumeric characters (N22 vs N 22) - fixes false red alarms e.g. for the N22 in Kiel.
 v0.5.73: alarm fallback chain hardened - when the stop-id board of the selected live provider (KVG/BVG/nah.sh) reports a departure as missing, all platforms of the station are resolved by coordinates via delfirouting and each is queried on the selected live provider; only if that still fails, the nationwide nah.sh live board by coordinates is used.
+v0.5.74: the timetable for a chosen station now also includes all station halves within 400 m (e.g. U Kottbusser Tor: underground U8 plus the elevated U1/U3 bridge), so no metro line is missed anymore.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
