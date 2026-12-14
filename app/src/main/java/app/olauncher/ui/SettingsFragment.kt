@@ -1161,8 +1161,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 // some SAF providers return null for openOutputStream; use a file descriptor instead
                 val pfd = requireContext().contentResolver.openFileDescriptor(uri, "w")
                     ?: throw IllegalStateException("no stream")
-                pfd.use {
-                    java.io.FileOutputStream(it.fileDescriptor).use { fos -> fos.write(bytes) }
+                try {
+                    java.io.FileOutputStream(pfd.fileDescriptor).use { fos -> fos.write(bytes) }
+                } finally {
+                    pfd.close()
                 }
             }
             requireContext().showToast(R.string.backup_exported)
