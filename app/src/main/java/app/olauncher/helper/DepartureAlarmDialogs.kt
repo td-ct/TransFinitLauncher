@@ -762,6 +762,12 @@ private fun Fragment.showAddDepartureDialog() {
                     direction = direction,
                     plannedTime = dayTimes[day].orEmpty(),
                     days = setOf(day),
+                    tripId = dayPassageCache[dayParam(day)]
+                        ?.firstOrNull {
+                            normLine(it.line) == normLine(line) &&
+                                dirMatch(direction, it.direction) &&
+                                it.time == dayTimes[day]
+                        }?.trip.orEmpty(),
                 )
             }
             showConfirmDepartureDialog(watchedList)

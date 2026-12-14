@@ -10,6 +10,8 @@ data class BoardEntry(
     val line: String,
     val delaySeconds: Int,
     val plannedTime: String,
+    val direction: String = "",
+    val trip: String = "",
 )
 
 data class WatchedDeparture(
@@ -23,6 +25,7 @@ data class WatchedDeparture(
     val direction: String,
     val plannedTime: String,
     val days: Set<Int>,
+    val tripId: String = "",
 ) {
     fun runsOn(calendarDay: Int): Boolean = days.contains(calendarDay)
 }
@@ -59,20 +62,31 @@ fun evaluateDeparture(
     if (planned - nowMinutes > horizonMinutes || planned < nowMinutes) return AlarmStatus.NONE
     val wantedLine = watched.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
     fun lineOf(e: BoardEntry) = e.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
-    val exact = entries.firstOrNull {
-        lineOf(it) == wantedLine && parseHhMm(it.plannedTime) == planned
-    }
-    val match = exact ?: entries
-        .filter { lineOf(it) == wantedLine }
+    val candidates = entries.filter { lineOf(it) == wantedLine }
         .mapNotNull { e -> parseHhMm(e.plannedTime)?.let { t -> kotlin.math.abs(t - planned) to e } }
         .filter { (delta, _) -> delta <= 5 }
+    val exact = candidates.firstOrNull { (delta, e) -> delta == 0 && tripMatches(watched.tripId, e.trip) }
+        ?: candidates.firstOrNull { (delta, e) -> delta == 0 && dirMatches(watched.direction, e.direction) }
+    val match = exact?.second ?: candidates
+        .filter { (_, e) -> tripMatches(watched.tripId, e.trip) || dirMatches(watched.direction, e.direction) }
         .minByOrNull { (delta, _) -> delta }?.second
+        ?: candidates.minByOrNull { (delta, _) -> delta }?.second
         ?: return AlarmStatus.SEVERE
     return when {
         match.delaySeconds <= Constants.ALARM_ON_TIME_SECONDS -> AlarmStatus.ON_TIME
         match.delaySeconds <= Constants.ALARM_MINOR_DELAY_SECONDS -> AlarmStatus.MINOR
         else -> AlarmStatus.SEVERE
     }
+}
+
+private fun tripMatches(want: String, have: String): Boolean =
+    want.isNotBlank() && have.isNotBlank() && want == have
+
+private fun dirMatches(want: String, have: String): Boolean {
+    val a = want.lowercase().trim()
+    val b = have.lowercase().trim()
+    if (a.isEmpty() || b.isEmpty()) return false
+    return a.contains(b) || b.contains(a)
 }
 
 fun worstStatus(statuses: Collection<AlarmStatus>): AlarmStatus {
@@ -95,6 +109,7 @@ object DepartureAlarmCodec {
     private const val KEY_DIRECTION = "direction"
     private const val KEY_TIME = "time"
     private const val KEY_DAYS = "days"
+    private const val KEY_TRIP = "trip"
 
     fun encode(list: List<WatchedDeparture>): String {
         val array = JSONArray()
@@ -110,6 +125,7 @@ object DepartureAlarmCodec {
                 put(KEY_DIRECTION, watched.direction)
                 put(KEY_TIME, watched.plannedTime)
                 put(KEY_DAYS, JSONArray(watched.days.sorted()))
+                if (watched.tripId.isNotBlank()) put(KEY_TRIP, watched.tripId)
             })
         }
         return array.toString()
@@ -134,6 +150,7 @@ object DepartureAlarmCodec {
                     line = json.optString(KEY_LINE),
                     direction = json.optString(KEY_DIRECTION),
                     plannedTime = json.optString(KEY_TIME),
+                    tripId = json.optString(KEY_TRIP),
                     days = days,
                 )
             }

@@ -423,7 +423,7 @@ object DepartureAlarmClient {
         }.toMap()
     }
 
-    data class Passage(val line: String, val direction: String, val time: String, val platform: String = "")
+    data class Passage(val line: String, val direction: String, val time: String, val platform: String = "", val trip: String = "")
 
     /**
      * Planned (timetable) departures of the stop nearest to [lat]/[lon] for one day
@@ -600,7 +600,7 @@ object DepartureAlarmClient {
         if (line.isBlank() || time.isBlank()) return null
         val stopNr = d.optLong("stop_nr", 0)
         val platform = if (stopNr > 0) nameByNr[stopNr]?.takeIf { it.isNotBlank() } ?: "" else ""
-        return Passage(line, d.optString("dir"), time, platform)
+        return Passage(line, d.optString("dir"), time, platform, d.optString("trip"))
     }
 
     private fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
@@ -648,6 +648,8 @@ object DepartureAlarmClient {
                 line = entry.optString("l"),
                 delaySeconds = entry.optInt("d"),
                 plannedTime = entry.optString("p"),
+                direction = entry.optString("dir", entry.optString("direction")),
+                trip = entry.optString("trip", entry.optString("t")),
             )
         }
     }
@@ -670,7 +672,13 @@ object DepartureAlarmClient {
                     val p = parseHhMmSafe(planned); val a = parseHhMmSafe(actual)
                     if (p != null && a != null) (a - p) * 60 else 0
                 }
-                out.add(BoardEntry(line = d.optString("patternText"), delaySeconds = delaySec, plannedTime = planned))
+                out.add(BoardEntry(
+                    line = d.optString("patternText"),
+                    delaySeconds = delaySec,
+                    plannedTime = planned,
+                    direction = d.optString("direction"),
+                    trip = d.optString("tripId", d.optString("trip")),
+                ))
             }
         }
         return out.distinct()
@@ -696,6 +704,8 @@ object DepartureAlarmClient {
                 line = (d.optJSONObject("line")?.optString("name") ?: "").removePrefix("Bus ").trim(),
                 delaySeconds = d.optInt("delay", 0),
                 plannedTime = plannedIso.substring(11, 16),
+                direction = d.optString("direction"),
+                trip = d.optString("tripId", d.optString("trip")),
             )
         }
     }
