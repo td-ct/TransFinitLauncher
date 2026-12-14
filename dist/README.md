@@ -148,3 +148,4 @@ Rebuild locally:
 v0.5.85: the ÖPNV route link now opens Android's generic app chooser (geo intent, e.g. Google Maps/OSMAnd/DB Navigator) with from/to passed as extras, instead of hardcoding DB Navigator.
 v0.5.86: popup placement extracted into a pure, unit-tested function (computePopupPlacement) that always keeps the menu fully inside the visible screen - clamped height with scrollbar when too tall, opens upwards when there is more room above, shifted right/left at the screen edges; even the fallback path uses the same clamped placement.
 v0.5.87: diagnostic - if the clamped popup path fails, a toast shows the exact exception so the remaining runtime error can be identified.
+v0.5.88: fixed the actual popup crash - Resources$NotFoundException from getDimensionPixelSize(0) when listPreferredItemHeight resolves to a raw dimension; item height now falls back safely, so the clamped on-screen popup path finally runs (diagnostic toasts removed).

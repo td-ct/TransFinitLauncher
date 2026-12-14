@@ -42,24 +42,10 @@ fun View.showPopupMenu(
         showAsListPopup(popup, spec, onItemClick)
     } catch (e: Exception) {
         e.printStackTrace()
-        runCatching {
-            android.widget.Toast.makeText(
-                context,
-                "PopupFehler1: ${e.javaClass.simpleName}: ${e.message}",
-                android.widget.Toast.LENGTH_LONG,
-            ).show()
-        }
         try {
             showFallbackPopup(popup, spec, onItemClick)
         } catch (e2: Exception) {
             e2.printStackTrace()
-            runCatching {
-                android.widget.Toast.makeText(
-                    context,
-                    "PopupFehler2: ${e2.javaClass.simpleName}: ${e2.message}",
-                    android.widget.Toast.LENGTH_LONG,
-                ).show()
-            }
             popup.setOnMenuItemClickListener { item ->
                 onItemClick(item)
                 true
@@ -196,10 +182,18 @@ private fun View.showFallbackPopup(
 
 private fun Context.listPreferredItemHeight(): Int {
     val value = android.util.TypedValue()
-    return if (theme.resolveAttribute(android.R.attr.listPreferredItemHeight, value, true))
-        resources.getDimensionPixelSize(value.resourceId)
-    else
-        (48 * resources.displayMetrics.density).toInt()
+    val fallback = (48 * resources.displayMetrics.density).toInt()
+    if (!theme.resolveAttribute(android.R.attr.listPreferredItemHeight, value, true)) return fallback
+    return when {
+        value.resourceId != 0 -> try {
+            resources.getDimensionPixelSize(value.resourceId)
+        } catch (e: Exception) {
+            fallback
+        }
+        value.type == android.util.TypedValue.TYPE_DIMENSION ->
+            value.getDimension(resources.displayMetrics).toInt()
+        else -> fallback
+    }
 }
 
 private fun ListPopupWindow.showPermanentScrollBar() = try {
