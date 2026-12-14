@@ -66,9 +66,13 @@ private fun View.showAsListPopup(
     for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
     val listView = android.widget.ListView(context)
     listView.adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles)
+    lateinit var popupWindow: android.widget.PopupWindow
     listView.setOnItemClickListener { _, _, position, _ ->
         val item = popup.menu.getItem(position)
-        if (item.isEnabled) onItemClick(item)
+        if (item.isEnabled) {
+            if (::popupWindow.isInitialized) popupWindow.dismiss()
+            onItemClick(item)
+        }
     }
     val metrics = resources.displayMetrics
     val density = metrics.density
@@ -76,8 +80,8 @@ private fun View.showAsListPopup(
     val panel = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 12 * density
-        setColor(context.getColorFromAttr(R.attr.primaryShadeDarkColor))
-        setStroke(density.toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(textColor, 0xCC))
+        setColor(ColorUtils.setAlphaComponent(context.getColorFromAttr(R.attr.primaryShadeDarkColor), 0xF2))
+        setStroke(density.toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(textColor, 0xE6))
     }
     listView.setBackgroundDrawable(panel)
     listView.isScrollbarFadingEnabled = false
@@ -91,7 +95,7 @@ private fun View.showAsListPopup(
     )
     val menuWidth = listView.measuredWidth
         .coerceAtLeast((180 * density).toInt())
-        .coerceAtMost(metrics.widthPixels)
+        .coerceAtMost((metrics.widthPixels * 0.75f).toInt())
     // never trust the measured list height (can be 0); use the deterministic estimate
     val menuHeight = contentHeight
 
@@ -112,7 +116,7 @@ private fun View.showAsListPopup(
         screenLeft = left, screenTop = top, screenRight = right, screenBottom = bottom,
     )
 
-    val popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
+    popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
     popupWindow.isOutsideTouchable = true
     popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
     popupWindow.elevation = 8 * density
@@ -155,14 +159,18 @@ private fun View.showFallbackPopup(
     for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
     val listView = android.widget.ListView(context)
     listView.adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_list_item_1, titles)
+    lateinit var popupWindow: android.widget.PopupWindow
     listView.setOnItemClickListener { _, _, position, _ ->
         val item = popup.menu.getItem(position)
-        if (item.isEnabled) onItemClick(item)
+        if (item.isEnabled) {
+            if (::popupWindow.isInitialized) popupWindow.dismiss()
+            onItemClick(item)
+        }
     }
     val metrics = resources.displayMetrics
     val itemHeight = context.listPreferredItemHeight()
     val contentHeight = popup.menu.size() * itemHeight + (16 * metrics.density).toInt()
-    val width = (280 * metrics.density).toInt().coerceAtMost(metrics.widthPixels)
+    val width = (280 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.75f).toInt())
     val location = IntArray(2)
     getLocationOnScreen(location)
     val visible = android.graphics.Rect()
@@ -177,7 +185,7 @@ private fun View.showFallbackPopup(
         screenRight = if (visible.width() > 0) visible.right else metrics.widthPixels,
         screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels,
     )
-    val popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
+    popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
     popupWindow.isOutsideTouchable = true
     popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
     popupWindow.showAtLocation(this, android.view.Gravity.NO_GRAVITY, placement.x, placement.y)
