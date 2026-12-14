@@ -38,6 +38,23 @@ fun View.showPopupMenu(
     val spec = Prefs(context).textStyle(context)
     popup.menu.applyMenuTextColor(context.menuTextColor(spec))
 
+    try {
+        showAsListPopup(popup, onItemClick)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        popup.setOnMenuItemClickListener { item ->
+            onItemClick(item)
+            true
+        }
+        popup.show()
+    }
+    return popup
+}
+
+private fun View.showAsListPopup(
+    popup: PopupMenu,
+    onItemClick: (MenuItem) -> Unit,
+) {
     val listPopup = ListPopupWindow(context)
     val titles = ArrayList<CharSequence>()
     for (index in 0 until popup.menu.size()) titles.add(popup.menu.getItem(index).title ?: "")
@@ -93,7 +110,6 @@ fun View.showPopupMenu(
             listPopup.show()
         }
     }
-    return popup
 }
 
 private fun Context.listPreferredItemHeight(): Int {
