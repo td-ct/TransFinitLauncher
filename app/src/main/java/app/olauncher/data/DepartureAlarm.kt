@@ -58,10 +58,16 @@ fun evaluateDeparture(
     val planned = parseHhMm(watched.plannedTime) ?: return AlarmStatus.NONE
     if (planned - nowMinutes > horizonMinutes || planned < nowMinutes) return AlarmStatus.NONE
     val wantedLine = watched.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
-    val match = entries.firstOrNull {
-        it.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase() == wantedLine &&
-            parseHhMm(it.plannedTime) == planned
-    } ?: return AlarmStatus.SEVERE
+    fun lineOf(e: BoardEntry) = e.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
+    val exact = entries.firstOrNull {
+        lineOf(it) == wantedLine && parseHhMm(it.plannedTime) == planned
+    }
+    val match = exact ?: entries
+        .filter { lineOf(it) == wantedLine }
+        .mapNotNull { e -> parseHhMm(e.plannedTime)?.let { t -> kotlin.math.abs(t - planned) to e } }
+        .filter { (delta, _) -> delta <= 5 }
+        .minByOrNull { (delta, _) -> delta }?.second
+        ?: return AlarmStatus.SEVERE
     return when {
         match.delaySeconds <= Constants.ALARM_ON_TIME_SECONDS -> AlarmStatus.ON_TIME
         match.delaySeconds <= Constants.ALARM_MINOR_DELAY_SECONDS -> AlarmStatus.MINOR

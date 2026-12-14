@@ -66,6 +66,7 @@ v0.5.74: the timetable for a chosen station now also includes all station halves
 v0.5.75: line lists (bus/train numbers) are now sorted naturally - pure numbers numerically first, then letter prefixes alphabetically with trailing numbers sorted numerically (22, 81, N22, N81, U1, U8); dialog close icons and menu dividers use the chosen text/outline colour.
 v0.5.76: default export file name is now a timestamp pattern like 202612140208-TransFinitLauncher-Settings.json; import of empty/invalid backup files is rejected with a clear failure toast (a 0-byte export cannot be imported).
 v0.5.77: fixed popup menus still overflowing the screen bottom - the inner ListPopupWindow is now also resolved through appcompat's MenuPopupHelper wrapper, and the available space is computed from the visible display frame (navigation bar aware); menus clamp to that space, open upwards when there is more room above, and scroll.
+v0.5.78: alarm matching now accepts the same line within +/-5 minutes of the planned time (nearest match) when the exact minute differs between timetable and live board, instead of reporting severe/cancelled - fixes false red alarms for e.g. the N22 towards Schwentinental/Klausdorf.
 
 `v6.11.6` dropped the accessibility service and the unused `SET_ALARM` / `REQUEST_DELETE_PACKAGES`
 permissions, so it is the first build that is not caught by the Play Protect block for sideloaded
