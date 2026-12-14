@@ -86,7 +86,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var colorHex: TextView? = null
 
     private val exportBackup = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("*/*")
     ) { uri -> uri?.let { writeBackup(it) } }
 
     private val importBackup = registerForActivityResult(
