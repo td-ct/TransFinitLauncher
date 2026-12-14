@@ -120,7 +120,12 @@ fun Fragment.showDepartureAlarmDialog() {
                             requireContext().createDialog(
                                 title = R.string.alarm_delete,
                                 action = R.string.alarm_delete,
+                                neutral = R.string.alarm_route,
                                 messageText = text,
+                                onNeutral = {
+                                    val dest = item.direction.ifBlank { item.line }
+                                    requireContext().openTransitRoute(item.stopName, dest)
+                                },
                                 onAction = {
                                     prefs.setWatchedDepartures(prefs.getWatchedDepartures() - item)
                                     rebuild()

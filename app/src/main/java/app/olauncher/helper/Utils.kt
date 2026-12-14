@@ -526,6 +526,29 @@ fun Context.copyToClipboard(text: String) {
     showToast("")
 }
 
+fun Context.openTransitRoute(from: String, to: String) {
+    val query = Uri.encode("$from $to")
+    for (pkg in listOf("de.hafas.android.db", "de.schildbach.oeffi", "de.hafas.android.nv")) {
+        val pm = packageManager
+        val launch = pm.getLaunchIntentForPackage(pkg)
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            launch.putExtra(Intent.EXTRA_TEXT, "$from $to")
+            startActivity(launch)
+            return
+        }
+    }
+    val web = Intent(Intent.ACTION_VIEW, Uri.parse(
+        "https://www.bahn.de/buchung/fahrplan/einfacher-fahrplan?query=$query"
+    )).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        startActivity(web)
+    } catch (e: Exception) {
+        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$query")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { startActivity(geo) } catch (ignored: Exception) { }
+    }
+}
+
 fun Context.openUrl(url: String) {
     if (url.isEmpty()) return
     val intent = Intent(Intent.ACTION_VIEW)
