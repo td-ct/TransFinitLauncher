@@ -134,6 +134,7 @@ fun Fragment.showDepartureAlarmDialog() {
                         }
                     })
                 }
+                restyle(this)
             }
         },
         onAction = { showAddDepartureDialog() },
@@ -176,6 +177,10 @@ private fun Fragment.showAddDepartureDialog() {
     var allServerMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
     val searchHandler = Handler(Looper.getMainLooper())
     var serverRunnable: Runnable? = null
+
+    fun restyle(view: View) {
+        view.applyTextStyleRecursively(Prefs(requireContext()).textStyle(requireContext()))
+    }
 
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
@@ -435,6 +440,8 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                     stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
                     stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
+                    restyle(stopListContainer)
+                    restyle(stopListHeader)
                 }
 
                 fun currentQuery(): String = stopSearch.text.toString().trim()

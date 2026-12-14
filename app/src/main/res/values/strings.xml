@@ -312,6 +312,7 @@
     <string name="alarm_lamp_title">Departure alarm</string>
     <string name="battery_level_desc">Battery level</string>
     <string name="alarm_dialog_title">Departure alarms</string>
+    <string name="alarm_dialog_title_short">Departures</string>
     <string name="alarm_refresh">Refresh</string>
     <string name="alarm_route">Route (ÖPNV app)</string>
     <string name="alarm_add">Add connection</string>
