@@ -166,3 +166,4 @@ v0.5.102: long-press on the routing-log or app-log row in settings copies the lo
 v0.5.103: fixed import - importEntries never called apply(), so imported settings were silently discarded; export now writes only to Downloads (SAF picker only as fallback, no more duplicate 0-byte file).
 v0.5.104: import path now logs start/ok/fail with entry count to the app log for diagnosis.
 v0.5.105: German settings labels now start with "Export:"/"Import:"; import picker callback and confirm dialog are logged to the app log.
+v0.5.106: import now opens a menu listing the backup files found in Downloads (MediaStore query) - no reliance on the SAF picker callback; "Choose file…" remains as fallback.

@@ -81,6 +81,7 @@
     <string name="backup_failed">Could not read or write the file</string>
     <string name="backup_import_message">This replaces every current setting and the whole home screen with the content of the file. Continue?</string>
     <string name="backup_import_action">Import</string>
+    <string name="import_pick_file">Choose file…</string>
     <string name="backup_file_name">olauncher-spinoff-backup.json</string>
     <string name="custom_color">Custom colour</string>
     <string name="custom_color_red">Red</string>

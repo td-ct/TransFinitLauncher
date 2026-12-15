@@ -186,7 +186,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.exportSettings -> exportSettingsNow()
-            R.id.importSettings -> importBackup.launch(arrayOf("application/json", "text/plain", "*/*"))
+            R.id.importSettings -> showImportSourceMenu(view)
             R.id.toggleLock -> toggleLockMode()
             // Home button for recents feature disabled
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
@@ -1296,6 +1296,58 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireContext().showToast("DBG export FAIL: ${e.javaClass.simpleName}: ${e.message}")
             runCatching { requireContext().contentResolver.delete(uri, null, null) }
         }
+    }
+
+    private fun showImportSourceMenu(anchor: View) {
+        val files = queryDownloadBackups()
+        anchor.showPopupMenu(
+            configure = { menu ->
+                files.forEachIndexed { index, f ->
+                    menu.add(Menu.NONE, index, index, f.first)
+                }
+                menu.add(Menu.NONE, files.size, files.size, getString(R.string.import_pick_file))
+            }
+        ) { item ->
+            if (item.itemId == files.size) {
+                importBackup.launch(arrayOf("application/json", "text/plain", "*/*"))
+            } else {
+                files.getOrNull(item.itemId)?.let { confirmImport(it.second) }
+            }
+        }
+    }
+
+    private fun queryDownloadBackups(): List<Pair<String, Uri>> {
+        val out = mutableListOf<Pair<String, Uri>>()
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val proj = arrayOf(
+                    android.provider.MediaStore.Downloads.DISPLAY_NAME,
+                    android.provider.MediaStore.Downloads._ID,
+                )
+                val sel = android.provider.MediaStore.Downloads.DISPLAY_NAME + " LIKE ?"
+                val args = arrayOf("%TransFinitLauncher-Settings.json")
+                requireContext().contentResolver.query(
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    proj, sel, args, android.provider.MediaStore.Downloads.DATE_ADDED + " DESC",
+                )?.use { c ->
+                    val nameIdx = c.getColumnIndexOrThrow(android.provider.MediaStore.Downloads.DISPLAY_NAME)
+                    val idIdx = c.getColumnIndexOrThrow(android.provider.MediaStore.Downloads._ID)
+                    while (c.moveToNext() && out.size < 20) {
+                        val id = c.getLong(idIdx)
+                        out.add(
+                            c.getString(nameIdx) to
+                                android.content.ContentUris.withAppendedId(
+                                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, id,
+                                )
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            AppLog.log("Import", "query downloads FAIL ${e.javaClass.simpleName}: ${e.message}")
+        }
+        return out
     }
 
     private fun confirmImport(uri: Uri) {
