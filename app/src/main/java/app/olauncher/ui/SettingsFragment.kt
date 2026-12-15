@@ -90,6 +90,34 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         ActivityResultContracts.CreateDocument("*/*")
     ) { uri -> uri?.let { writeBackup(it) } }
 
+    private fun writeToDownloads(fileName: String, bytes: ByteArray, mime: String): Boolean {
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, mime)
+                    put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val uri = requireContext().contentResolver.insert(
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
+                ) ?: return false
+                requireContext().contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                values.clear()
+                values.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                requireContext().contentResolver.update(uri, values, null, null)
+            } else {
+                val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                val file = java.io.File(dir, fileName)
+                java.io.FileOutputStream(file).use { it.write(bytes) }
+            }
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            AppLog.log("Export", "downloads FAIL ${e.javaClass.simpleName}: ${e.message}")
+            false
+        }
+    }
+
     private val importBackup = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { confirmImport(it) } }
@@ -153,7 +181,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
-            R.id.exportSettings -> exportBackup.launch(defaultBackupFileName())
+            R.id.exportSettings -> exportSettingsNow()
             R.id.importSettings -> importBackup.launch(arrayOf("application/json", "text/plain", "*/*"))
             R.id.toggleLock -> toggleLockMode()
             // Home button for recents feature disabled
@@ -1190,7 +1218,43 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun exportAppLog() {
         val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
-        exportAppLog.launch("$stamp-TransFinitLauncher-Log.txt")
+        val name = "$stamp-TransFinitLauncher-Log.txt"
+        try {
+            val bytes = AppLog.snapshot().toByteArray()
+            if (writeToDownloads(name, bytes, "text/plain")) {
+                requireContext().showToast("Log exportiert: $name (${bytes.size} Bytes, Downloads)")
+            } else {
+                exportAppLog.launch(name)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            exportAppLog.launch(name)
+        }
+    }
+
+    private fun exportSettingsNow() {
+        try {
+            val json = SettingsBackup.encode(prefs.exportEntries())
+            val bytes = json.toByteArray()
+            val name = defaultBackupFileName()
+            AppLog.log("Export", "start json=${bytes.size}B name=$name")
+            val okSaf = try {
+                exportBackup.launch(name)
+                true // picker opened; write happens in callback
+            } catch (e: Exception) {
+                false
+            }
+            val okDl = writeToDownloads(name, bytes, "application/json")
+            if (okDl) {
+                requireContext().showToast("Exportiert: $name (${bytes.size} Bytes, Downloads)")
+            } else if (!okSaf) {
+                requireContext().showToast(R.string.backup_failed)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            AppLog.log("Export", "FAIL ${e.javaClass.simpleName}: ${e.message}")
+            requireContext().showToast(R.string.backup_failed)
+        }
     }
 
     private fun writeBackup(uri: Uri) {
