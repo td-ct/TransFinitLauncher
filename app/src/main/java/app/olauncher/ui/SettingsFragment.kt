@@ -1193,16 +1193,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         return "$stamp-TransFinitLauncher-Settings.json"
     }
 
-            try {
-                java.io.FileOutputStream(pfd.fileDescriptor).use { it.write(bytes) }
-            } finally {
-                pfd.close()
-            }
-            return
-        }
-        cr.openOutputStream(uri)?.use { it.write(bytes) }
-            ?: throw IllegalStateException("no stream for $uri")
-    }
 
     private fun exportAppLog() {
         val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
