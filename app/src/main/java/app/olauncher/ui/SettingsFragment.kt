@@ -171,6 +171,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.wallpaperBrightnessThresholdLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperBrightnessNumberDialog(R.string.wallpaper_brightness_threshold, prefs.wallpaperBrightnessThreshold) { updateWallpaperBrightnessThreshold(it) }
             R.id.alarmHorizonLayout -> showAlarmHorizonDialog()
             R.id.routingLogHeader -> shareRoutingLog()
+            R.id.appLogExport -> exportAppLog()
             R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
             R.id.textColorLayout -> showTextColorMenu(view)
             R.id.textOutlineLayout -> showTextOutlineMenu(view)
@@ -263,6 +264,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperCategoryLayout.setOnClickListener(this)
         binding.wallpaperKeywordLayout.setOnClickListener(this)
         binding.routingLogHeader?.setOnClickListener(this)
+        binding.appLogExport?.setOnClickListener(this)
         binding.wallpaperIntervalLayout.setOnClickListener(this)
         binding.wallpaperBrightnessLayout?.setOnClickListener(this)
         binding.wallpaperBrightnessAttemptsLayout?.setOnClickListener(this)
@@ -1149,6 +1151,27 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         return "$stamp-TransFinitLauncher-Settings.json"
     }
 
+    private val exportAppLog = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        uri?.let {
+            try {
+                val text = AppLog.snapshot()
+                requireContext().contentResolver.openOutputStream(it)?.use { s -> s.write(text.toByteArray()) }
+                    ?: throw IllegalStateException("no stream")
+                requireContext().showToast("Log exportiert (${text.length} Zeichen)")
+            } catch (e: Exception) {
+                e.printStackTrace()
+                requireContext().showToast(R.string.backup_failed)
+            }
+        }
+    }
+
+    private fun exportAppLog() {
+        val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
+        exportAppLog.launch("$stamp-TransFinitLauncher-Log.txt")
+    }
+
     private fun writeBackup(uri: Uri) {
         try {
             val json = try {
@@ -1174,9 +1197,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 requireContext().contentResolver.openInputStream(uri)?.use { it.available().toLong() }
                     ?: -1L
             }.getOrDefault(-1L)
-            requireContext().showToast("DBG export ok: json=${bytes.size}B file=$size uri=$uri")
+            AppLog.log("Export", "ok json=${bytes.size}B file=$size uri=$uri")
+            requireContext().showToast("DBG export ok: json=${bytes.size}B file=$size")
         } catch (e: Exception) {
             e.printStackTrace()
+            AppLog.log("Export", "FAIL ${e.javaClass.simpleName}: ${e.message}")
             requireContext().showToast("DBG export FAIL: ${e.javaClass.simpleName}: ${e.message}")
             runCatching { requireContext().contentResolver.delete(uri, null, null) }
         }

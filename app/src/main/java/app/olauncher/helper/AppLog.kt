@@ -1,0 +1,22 @@
+package app.olauncher.helper
+
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** In-app ring buffer log, exportable from the settings as a text file. */
+object AppLog {
+    private const val MAX_ENTRIES = 2000
+    private val entries = ArrayDeque<String>()
+    private val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+
+    @Synchronized
+    fun log(tag: String, msg: String) {
+        entries.addLast("${ts.format(Date())} $tag: $msg")
+        while (entries.size > MAX_ENTRIES) entries.removeFirst()
+        android.util.Log.d(tag, msg)
+    }
+
+    @Synchronized
+    fun snapshot(): String = entries.joinToString("\n")
+}

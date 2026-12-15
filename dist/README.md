@@ -159,3 +159,4 @@ v0.5.95: diagnostic toasts again to capture the exact runtime exception if the c
 v0.5.96: popup shown with Gravity.TOP|START and coordinates converted via the decor view screen position (unambiguous window coordinates), so even very long menus stay fully on screen and scroll internally.
 v0.5.97: export verifies the written file size and shows it in the toast ("Exportiert: N Bytes"); encode errors are reported distinctly.
 v0.5.98: diagnostics - popup placement values and export byte counts/exceptions shown as DBG toasts.
+v0.5.99: new settings entry "App-Log exportieren" downloads an in-app ring-buffer log (popup placements, export results, ...) as a text file.
