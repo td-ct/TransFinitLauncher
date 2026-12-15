@@ -121,7 +121,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private val importBackup = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
-    ) { uri -> uri?.let { confirmImport(it) } }
+    ) { uri ->
+        AppLog.log("Import", "picked uri=$uri")
+        uri?.let { confirmImport(it) }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -1296,6 +1299,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun confirmImport(uri: Uri) {
+        AppLog.log("Import", "confirm dialog shown for $uri")
         showDialog(
             requireContext().createDialog(
                 title = R.string.backup_import,

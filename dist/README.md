@@ -165,3 +165,4 @@ v0.5.101: settings export and app-log export now also write directly to the Down
 v0.5.102: long-press on the routing-log or app-log row in settings copies the log to the clipboard.
 v0.5.103: fixed import - importEntries never called apply(), so imported settings were silently discarded; export now writes only to Downloads (SAF picker only as fallback, no more duplicate 0-byte file).
 v0.5.104: import path now logs start/ok/fail with entry count to the app log for diagnosis.
+v0.5.105: German settings labels now start with "Export:"/"Import:"; import picker callback and confirm dialog are logged to the app log.

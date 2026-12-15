@@ -215,8 +215,8 @@
     <string name="group_level_full">Diese Ebene ist voll</string>
     <string name="tile_app_info">App-Info</string>
     <string name="keep_current">Aktuelles behalten</string>
-    <string name="backup_export">Einstellungen und Startbildschirm exportieren</string>
-    <string name="backup_import">Einstellungen und Startbildschirm importieren</string>
+    <string name="backup_export">Export: Einstellungen und Startbildschirm</string>
+    <string name="backup_import">Import: Einstellungen und Startbildschirm</string>
     <string name="backup_exported">Backup geschrieben</string>
     <string name="backup_imported">Backup wiederhergestellt</string>
     <string name="backup_failed">Datei konnte nicht gelesen oder geschrieben werden</string>
