@@ -1174,13 +1174,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 requireContext().contentResolver.openInputStream(uri)?.use { it.available().toLong() }
                     ?: -1L
             }.getOrDefault(-1L)
-            requireContext().showToast(
-                if (size > 0) "Exportiert: $size Bytes" else getString(R.string.backup_exported)
-            )
+            requireContext().showToast("DBG export ok: json=${bytes.size}B file=$size uri=$uri")
         } catch (e: Exception) {
             e.printStackTrace()
+            requireContext().showToast("DBG export FAIL: ${e.javaClass.simpleName}: ${e.message}")
             runCatching { requireContext().contentResolver.delete(uri, null, null) }
-            requireContext().showToast(R.string.backup_failed)
         }
     }
 

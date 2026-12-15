@@ -134,6 +134,14 @@ private fun View.showAsListPopup(
         this, android.view.Gravity.TOP or android.view.Gravity.START,
         placement.x - decorLoc[0], placement.y - decorLoc[1],
     )
+    android.util.Log.d("PopupDebug", "x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=$visible decor=${decorLoc[0]},${decorLoc[1]} anchor=${location[0]},${location[1]} ${width}x${height}")
+    runCatching {
+        android.widget.Toast.makeText(
+            context,
+            "DBG popup x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=${visible.left},${visible.top},${visible.right},${visible.bottom}",
+            android.widget.Toast.LENGTH_LONG,
+        ).show()
+    }
 }
 
 internal data class PopupPlacement(val x: Int, val y: Int, val width: Int, val height: Int, val openUp: Boolean)
@@ -214,6 +222,14 @@ private fun View.showFallbackPopup(
         this, android.view.Gravity.TOP or android.view.Gravity.START,
         placement.x - decorLoc[0], placement.y - decorLoc[1],
     )
+    android.util.Log.d("PopupDebug", "x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=$visible decor=${decorLoc[0]},${decorLoc[1]} anchor=${location[0]},${location[1]} ${width}x${height}")
+    runCatching {
+        android.widget.Toast.makeText(
+            context,
+            "DBG popup x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=${visible.left},${visible.top},${visible.right},${visible.bottom}",
+            android.widget.Toast.LENGTH_LONG,
+        ).show()
+    }
 }
 
 private fun Context.listPreferredItemHeight(): Int {
