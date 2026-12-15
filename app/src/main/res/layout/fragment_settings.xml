@@ -835,36 +835,9 @@
                             android:lines="1"
                             android:padding="8dp"
                             android:text="\u25b6" />
-                    </LinearLayout><LinearLayout
-                        android:id="@+id/routingLogHeader"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <app.olauncher.ui.widget.OutlinedTextView
-                            style="@style/TextSmall"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_marginEnd="24dp"
-                            android:layout_weight="1"
-                            android:lines="1"
-                            android:paddingVertical="8dp"
-                            android:text="@string/routing_log"
-                            android:textColor="?attr/primaryColor" />
-
-                        <app.olauncher.ui.widget.OutlinedTextView
-                            android:id="@+id/routingLogToggle"
-                            style="@style/TextSmallBold"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="end|bottom"
-                            android:layout_marginEnd="4dp"
-                            android:lines="1"
-                            android:padding="8dp"
-                            android:text="\u25b6" />
                     </LinearLayout>
+
+                    
 
                 <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/appLogExport"
