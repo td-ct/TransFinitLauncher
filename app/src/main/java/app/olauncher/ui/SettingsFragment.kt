@@ -39,6 +39,7 @@ import app.olauncher.helper.AppLog
 import app.olauncher.helper.DepartureAlarmClient
 import app.olauncher.helper.PublicDomainWallpaper
 import app.olauncher.helper.appUsagePermissionGranted
+import app.olauncher.helper.copyToClipboard
 import app.olauncher.helper.applyTextStyleRecursively
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.getColorFromAttr
