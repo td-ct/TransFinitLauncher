@@ -294,6 +294,26 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperKeywordLayout.setOnClickListener(this)
         binding.routingLogHeader?.setOnClickListener(this)
         binding.appLogExport?.setOnClickListener(this)
+        binding.routingLogHeader?.setOnLongClickListener {
+            val log = synchronized(DepartureAlarmClient.requestLog) { DepartureAlarmClient.requestLog.toList() }
+            if (log.isEmpty()) {
+                requireContext().showToast(getString(R.string.alarm_empty))
+            } else {
+                requireContext().copyToClipboard(log.joinToString("\n"))
+                requireContext().showToast(R.string.copied_to_clipboard)
+            }
+            true
+        }
+        binding.appLogExport?.setOnLongClickListener {
+            val text = AppLog.snapshot()
+            if (text.isBlank()) {
+                requireContext().showToast(getString(R.string.alarm_empty))
+            } else {
+                requireContext().copyToClipboard(text)
+                requireContext().showToast(R.string.copied_to_clipboard)
+            }
+            true
+        }
         binding.wallpaperIntervalLayout.setOnClickListener(this)
         binding.wallpaperBrightnessLayout?.setOnClickListener(this)
         binding.wallpaperBrightnessAttemptsLayout?.setOnClickListener(this)

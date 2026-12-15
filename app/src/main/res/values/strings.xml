@@ -74,6 +74,7 @@
     <string name="change_default_launcher">Change default launcher</string>
     <string name="backup_export">Export settings and home screen</string>
     <string name="app_log_export">App-Log exportieren</string>
+    <string name="copied_to_clipboard">In Zwischenablage kopiert</string>
     <string name="backup_import">Import settings and home screen</string>
     <string name="backup_exported">Backup written</string>
     <string name="backup_imported">Backup restored</string>
