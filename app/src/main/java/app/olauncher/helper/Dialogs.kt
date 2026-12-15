@@ -42,10 +42,16 @@ fun View.showPopupMenu(
         showAsListPopup(popup, spec, onItemClick)
     } catch (e: Exception) {
         e.printStackTrace()
+        runCatching {
+            android.widget.Toast.makeText(context, "PopupFehler1: ${e.javaClass.name}: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+        }
         try {
             showFallbackPopup(popup, spec, onItemClick)
         } catch (e2: Exception) {
             e2.printStackTrace()
+            runCatching {
+                android.widget.Toast.makeText(context, "PopupFehler2: ${e2.javaClass.name}: ${e2.message}", android.widget.Toast.LENGTH_LONG).show()
+            }
             popup.setOnMenuItemClickListener { item ->
                 onItemClick(item)
                 true
