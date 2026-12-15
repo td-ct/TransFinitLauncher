@@ -1259,17 +1259,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             val bytes = json.toByteArray()
             val name = defaultBackupFileName()
             AppLog.log("Export", "start json=${bytes.size}B name=$name")
-            val okSaf = try {
-                exportBackup.launch(name)
-                true // picker opened; write happens in callback
-            } catch (e: Exception) {
-                false
-            }
-            val okDl = writeToDownloads(name, bytes, "application/json")
-            if (okDl) {
+            if (writeToDownloads(name, bytes, "application/json")) {
                 requireContext().showToast("Exportiert: $name (${bytes.size} Bytes, Downloads)")
-            } else if (!okSaf) {
-                requireContext().showToast(R.string.backup_failed)
+            } else {
+                exportBackup.launch(name) // fallback: let the user pick a location
             }
         } catch (e: Exception) {
             e.printStackTrace()

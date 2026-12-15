@@ -253,6 +253,7 @@ class Prefs(context: Context) {
                     is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
                 }
             }
+            apply()
         }
     }
 

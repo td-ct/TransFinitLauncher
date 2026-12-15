@@ -163,3 +163,4 @@ v0.5.99: new settings entry "App-Log exportieren" downloads an in-app ring-buffe
 v0.5.100: popup screen bounds now come from WindowManager.currentWindowMetrics.bounds (the decor visible-frame returned garbage, causing unclamped 6250px menus); item height capped at 120dp. Export writes via openFileDescriptor first (shared writeSafFile) - fixes 0-byte export/log files.
 v0.5.101: settings export and app-log export now also write directly to the Downloads folder via MediaStore (reliable, no SAF write quirks) - no more 0-byte files.
 v0.5.102: long-press on the routing-log or app-log row in settings copies the log to the clipboard.
+v0.5.103: fixed import - importEntries never called apply(), so imported settings were silently discarded; export now writes only to Downloads (SAF picker only as fallback, no more duplicate 0-byte file).
