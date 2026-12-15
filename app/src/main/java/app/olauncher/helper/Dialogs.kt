@@ -107,12 +107,14 @@ private fun View.showAsListPopup(
 
     val location = IntArray(2)
     getLocationOnScreen(location)
-    val visible = android.graphics.Rect()
     val decor = (context as? android.app.Activity)?.window?.decorView ?: rootView
+    val decorLoc = IntArray(2)
+    decor.getLocationOnScreen(decorLoc)
+    val visible = android.graphics.Rect()
     decor.getWindowVisibleDisplayFrame(visible)
-    val left = if (visible.width() > 0) visible.left else 0
+    val left = if (visible.width() > 0) visible.left else decorLoc[0]
     val right = if (visible.width() > 0) visible.right else metrics.widthPixels
-    val top = if (visible.height() > 0) visible.top else 0
+    val top = if (visible.height() > 0) visible.top else decorLoc[1]
     val bottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
 
     val placement = computePopupPlacement(
@@ -127,10 +129,10 @@ private fun View.showAsListPopup(
     popupWindow.isOutsideTouchable = true
     popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
     popupWindow.elevation = 8 * density
-    // showAtLocation expects coordinates relative to the anchor's window, not the screen
+    // TOP|START offsets are unambiguous: from the window's top-left corner
     popupWindow.showAtLocation(
-        this, android.view.Gravity.NO_GRAVITY,
-        placement.x - visible.left, placement.y - visible.top,
+        this, android.view.Gravity.TOP or android.view.Gravity.START,
+        placement.x - decorLoc[0], placement.y - decorLoc[1],
     )
 }
 
@@ -191,24 +193,26 @@ private fun View.showFallbackPopup(
     getLocationOnScreen(location)
     val visible = android.graphics.Rect()
     val decor = (context as? android.app.Activity)?.window?.decorView ?: rootView
+    val decorLoc = IntArray(2)
+    decor.getLocationOnScreen(decorLoc)
     decor.getWindowVisibleDisplayFrame(visible)
     val placement = computePopupPlacement(
         anchorLeft = location[0], anchorTop = location[1],
         anchorWidth = width.coerceAtMost(this.width), anchorHeight = height,
         menuWidth = width, menuHeight = contentHeight,
         itemHeight = itemHeight, contentHeight = contentHeight,
-        screenLeft = if (visible.width() > 0) visible.left else 0,
-        screenTop = if (visible.height() > 0) visible.top else 0,
+        screenLeft = if (visible.width() > 0) visible.left else decorLoc[0],
+        screenTop = if (visible.height() > 0) visible.top else decorLoc[1],
         screenRight = if (visible.width() > 0) visible.right else metrics.widthPixels,
         screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels,
     )
     popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
     popupWindow.isOutsideTouchable = true
     popupWindow.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-    // showAtLocation expects coordinates relative to the anchor's window, not the screen
+    // TOP|START offsets are unambiguous: from the window's top-left corner
     popupWindow.showAtLocation(
-        this, android.view.Gravity.NO_GRAVITY,
-        placement.x - visible.left, placement.y - visible.top,
+        this, android.view.Gravity.TOP or android.view.Gravity.START,
+        placement.x - decorLoc[0], placement.y - decorLoc[1],
     )
 }
 

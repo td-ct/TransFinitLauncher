@@ -156,3 +156,4 @@ v0.5.92: settings export now falls back to openFileDescriptor when openOutputStr
 v0.5.93: popup position is now converted from screen to window coordinates before showAtLocation (fixes menus running past the bottom edge when the status bar is visible); internal scrolling with permanent scrollbar unchanged.
 v0.5.94: export uses CreateDocument("*/*") because some SAF providers cannot create/open "application/json" files (the actual cause of 0-byte exports).
 v0.5.95: diagnostic toasts again to capture the exact runtime exception if the clamped popup path fails.
+v0.5.96: popup shown with Gravity.TOP|START and coordinates converted via the decor view screen position (unambiguous window coordinates), so even very long menus stay fully on screen and scroll internally.
