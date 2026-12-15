@@ -110,12 +110,13 @@ private fun View.showAsListPopup(
     val decor = (context as? android.app.Activity)?.window?.decorView ?: rootView
     val decorLoc = IntArray(2)
     decor.getLocationOnScreen(decorLoc)
-    val visible = android.graphics.Rect()
-    decor.getWindowVisibleDisplayFrame(visible)
-    val left = if (visible.width() > 0) visible.left else decorLoc[0]
-    val right = if (visible.width() > 0) visible.right else metrics.widthPixels
-    val top = if (visible.height() > 0) visible.top else decorLoc[1]
-    val bottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels
+    val bounds = (context.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager)
+        .currentWindowMetrics.bounds
+    val visible = android.graphics.Rect(bounds)
+    val left = bounds.left
+    val right = bounds.right
+    val top = bounds.top
+    val bottom = bounds.bottom
 
     val placement = computePopupPlacement(
         anchorLeft = location[0], anchorTop = location[1],
@@ -199,20 +200,21 @@ private fun View.showFallbackPopup(
     val width = (280 * metrics.density).toInt().coerceAtMost((metrics.widthPixels * 0.75f).toInt())
     val location = IntArray(2)
     getLocationOnScreen(location)
-    val visible = android.graphics.Rect()
     val decor = (context as? android.app.Activity)?.window?.decorView ?: rootView
     val decorLoc = IntArray(2)
     decor.getLocationOnScreen(decorLoc)
-    decor.getWindowVisibleDisplayFrame(visible)
+    val bounds = (context.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager)
+        .currentWindowMetrics.bounds
+    val visible = android.graphics.Rect(bounds)
     val placement = computePopupPlacement(
         anchorLeft = location[0], anchorTop = location[1],
         anchorWidth = width.coerceAtMost(this.width), anchorHeight = height,
         menuWidth = width, menuHeight = contentHeight,
         itemHeight = itemHeight, contentHeight = contentHeight,
-        screenLeft = if (visible.width() > 0) visible.left else decorLoc[0],
-        screenTop = if (visible.height() > 0) visible.top else decorLoc[1],
-        screenRight = if (visible.width() > 0) visible.right else metrics.widthPixels,
-        screenBottom = if (visible.height() > 0) visible.bottom else metrics.heightPixels,
+        screenLeft = bounds.left,
+        screenTop = bounds.top,
+        screenRight = bounds.right,
+        screenBottom = bounds.bottom,
     )
     popupWindow = android.widget.PopupWindow(listView, placement.width, placement.height, true)
     popupWindow.isOutsideTouchable = true
@@ -235,17 +237,18 @@ private fun View.showFallbackPopup(
 private fun Context.listPreferredItemHeight(): Int {
     val value = android.util.TypedValue()
     val fallback = (48 * resources.displayMetrics.density).toInt()
+    val cap = (120 * resources.displayMetrics.density).toInt()
     if (!theme.resolveAttribute(android.R.attr.listPreferredItemHeight, value, true)) return fallback
     return when {
         value.resourceId != 0 -> try {
-            resources.getDimensionPixelSize(value.resourceId)
+            resources.getDimensionPixelSize(value.resourceId).coerceAtMost(cap)
         } catch (e: Exception) {
             fallback
         }
         value.type == android.util.TypedValue.TYPE_DIMENSION ->
-            value.getDimension(resources.displayMetrics).toInt()
+            value.getDimension(resources.displayMetrics).toInt().coerceAtMost(cap)
         else -> fallback
-    }
+    }.coerceAtMost(cap)
 }
 
 private fun ListPopupWindow.showPermanentScrollBar() = try {

@@ -1158,14 +1158,34 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         uri?.let {
             try {
                 val text = AppLog.snapshot()
-                requireContext().contentResolver.openOutputStream(it)?.use { s -> s.write(text.toByteArray()) }
-                    ?: throw IllegalStateException("no stream")
+                writeSafFile(it, text.toByteArray())
+                AppLog.log("Export", "applog ok ${text.length}B uri=$it")
                 requireContext().showToast("Log exportiert (${text.length} Zeichen)")
             } catch (e: Exception) {
                 e.printStackTrace()
+                AppLog.log("Export", "applog FAIL ${e.javaClass.simpleName}: ${e.message}")
                 requireContext().showToast(R.string.backup_failed)
             }
         }
+    }
+
+    private fun writeSafFile(uri: Uri, bytes: ByteArray) {
+        val cr = requireContext().contentResolver
+        val pfd = try {
+            cr.openFileDescriptor(uri, "w")
+        } catch (e: Exception) {
+            null
+        }
+        if (pfd != null) {
+            try {
+                java.io.FileOutputStream(pfd.fileDescriptor).use { it.write(bytes) }
+            } finally {
+                pfd.close()
+            }
+            return
+        }
+        cr.openOutputStream(uri)?.use { it.write(bytes) }
+            ?: throw IllegalStateException("no stream for $uri")
     }
 
     private fun exportAppLog() {
@@ -1182,18 +1202,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
             if (json.isBlank() || json == "{}") throw IllegalStateException("empty backup")
             val bytes = json.toByteArray()
-            val stream = requireContext().contentResolver.openOutputStream(uri)
-            if (stream != null) {
-                stream.use { it.write(bytes) }
-            } else {
-                val pfd = requireContext().contentResolver.openFileDescriptor(uri, "w")
-                    ?: throw IllegalStateException("no stream")
-                try {
-                    java.io.FileOutputStream(pfd.fileDescriptor).use { fos -> fos.write(bytes) }
-                } finally {
-                    pfd.close()
-                }
-            }
+            writeSafFile(uri, bytes)
             val size = runCatching {
                 requireContext().contentResolver.openInputStream(uri)?.use { it.available().toLong() }
                     ?: -1L

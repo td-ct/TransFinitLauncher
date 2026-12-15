@@ -160,3 +160,4 @@ v0.5.96: popup shown with Gravity.TOP|START and coordinates converted via the de
 v0.5.97: export verifies the written file size and shows it in the toast ("Exportiert: N Bytes"); encode errors are reported distinctly.
 v0.5.98: diagnostics - popup placement values and export byte counts/exceptions shown as DBG toasts.
 v0.5.99: new settings entry "App-Log exportieren" downloads an in-app ring-buffer log (popup placements, export results, ...) as a text file.
+v0.5.100: popup screen bounds now come from WindowManager.currentWindowMetrics.bounds (the decor visible-frame returned garbage, causing unclamped 6250px menus); item height capped at 120dp. Export writes via openFileDescriptor first (shared writeSafFile) - fixes 0-byte export/log files.
