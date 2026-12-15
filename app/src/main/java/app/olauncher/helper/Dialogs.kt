@@ -42,16 +42,10 @@ fun View.showPopupMenu(
         showAsListPopup(popup, spec, onItemClick)
     } catch (e: Exception) {
         e.printStackTrace()
-        runCatching {
-            android.widget.Toast.makeText(context, "PopupFehler1: ${e.javaClass.name}: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
-        }
         try {
             showFallbackPopup(popup, spec, onItemClick)
         } catch (e2: Exception) {
             e2.printStackTrace()
-            runCatching {
-                android.widget.Toast.makeText(context, "PopupFehler2: ${e2.javaClass.name}: ${e2.message}", android.widget.Toast.LENGTH_LONG).show()
-            }
             popup.setOnMenuItemClickListener { item ->
                 onItemClick(item)
                 true
@@ -136,13 +130,6 @@ private fun View.showAsListPopup(
         placement.x - decorLoc[0], placement.y - decorLoc[1],
     )
     AppLog.log("PopupDebug", "x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=$visible decor=${decorLoc[0]},${decorLoc[1]} anchor=${location[0]},${location[1]} ${width}x${height} screen=${metrics.widthPixels}x${metrics.heightPixels}")
-    runCatching {
-        android.widget.Toast.makeText(
-            context,
-            "DBG popup x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=${visible.left},${visible.top},${visible.right},${visible.bottom}",
-            android.widget.Toast.LENGTH_LONG,
-        ).show()
-    }
 }
 
 internal data class PopupPlacement(val x: Int, val y: Int, val width: Int, val height: Int, val openUp: Boolean)
@@ -225,13 +212,6 @@ private fun View.showFallbackPopup(
         placement.x - decorLoc[0], placement.y - decorLoc[1],
     )
     AppLog.log("PopupDebug", "x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=$visible decor=${decorLoc[0]},${decorLoc[1]} anchor=${location[0]},${location[1]} ${width}x${height} screen=${metrics.widthPixels}x${metrics.heightPixels}")
-    runCatching {
-        android.widget.Toast.makeText(
-            context,
-            "DBG popup x=${placement.x} y=${placement.y} w=${placement.width} h=${placement.height} vis=${visible.left},${visible.top},${visible.right},${visible.bottom}",
-            android.widget.Toast.LENGTH_LONG,
-        ).show()
-    }
 }
 
 private fun Context.listPreferredItemHeight(): Int {
