@@ -1307,6 +1307,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun applyImport(uri: Uri) {
+        AppLog.log("Import", "start uri=$uri")
         val entries = try {
             requireContext().contentResolver.openInputStream(uri)?.use { stream ->
                 val maxBytes = 8 * 1024 * 1024
@@ -1327,13 +1328,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             null
         }
         if (entries == null || entries.isEmpty()) {
+            AppLog.log("Import", "FAIL decode null/empty uri=$uri")
             requireContext().showToast(R.string.backup_failed)
             return
         }
         try {
             prefs.importEntries(entries)
+            AppLog.log("Import", "ok entries=${entries.size}")
         } catch (e: Exception) {
             e.printStackTrace()
+            AppLog.log("Import", "FAIL ${e.javaClass.simpleName}: ${e.message}")
             requireContext().showToast(R.string.backup_failed)
             return
         }
