@@ -220,15 +220,6 @@ class MainActivity : AppCompatActivity() {
                     showMessage(R.string.app_name, R.string.welcome_to_olauncher_settings, R.string.okay) {}
                 }
 
-                Constants.Dialog.WALLPAPER -> {
-                    prefs.wallpaperMsgShown = true
-                    prefs.userState = Constants.UserState.REVIEW
-                    showMessage(R.string.did_you_know, R.string.wallpaper_message, R.string.enable) {
-                        prefs.dailyWallpaper = true
-                        viewModel.setWallpaperWorker()
-                        showToast(getString(R.string.your_wallpaper_will_update_shortly))
-                    }
-                }
 
                 Constants.Dialog.HIDDEN -> {
                     showMessage(R.string.hidden_apps, R.string.hidden_apps_message, R.string.okay) {
@@ -240,11 +231,6 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                Constants.Dialog.DIGITAL_WELLBEING -> {
-                    showMessage(R.string.screen_time, R.string.app_usage_message, R.string.permission) {
-                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                    }
-                }
             }
         }
     }
