@@ -1151,14 +1151,17 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun writeBackup(uri: Uri) {
         try {
-            val json = SettingsBackup.encode(prefs.exportEntries())
+            val json = try {
+                SettingsBackup.encode(prefs.exportEntries())
+            } catch (e: Exception) {
+                throw IllegalStateException("encode failed: ${e.message}")
+            }
             if (json.isBlank() || json == "{}") throw IllegalStateException("empty backup")
             val bytes = json.toByteArray()
             val stream = requireContext().contentResolver.openOutputStream(uri)
             if (stream != null) {
                 stream.use { it.write(bytes) }
             } else {
-                // some SAF providers return null for openOutputStream; use a file descriptor instead
                 val pfd = requireContext().contentResolver.openFileDescriptor(uri, "w")
                     ?: throw IllegalStateException("no stream")
                 try {
@@ -1167,7 +1170,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     pfd.close()
                 }
             }
-            requireContext().showToast(R.string.backup_exported)
+            val size = runCatching {
+                requireContext().contentResolver.openInputStream(uri)?.use { it.available().toLong() }
+                    ?: -1L
+            }.getOrDefault(-1L)
+            requireContext().showToast(
+                if (size > 0) "Exportiert: $size Bytes" else getString(R.string.backup_exported)
+            )
         } catch (e: Exception) {
             e.printStackTrace()
             runCatching { requireContext().contentResolver.delete(uri, null, null) }

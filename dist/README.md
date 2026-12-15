@@ -157,3 +157,4 @@ v0.5.93: popup position is now converted from screen to window coordinates befor
 v0.5.94: export uses CreateDocument("*/*") because some SAF providers cannot create/open "application/json" files (the actual cause of 0-byte exports).
 v0.5.95: diagnostic toasts again to capture the exact runtime exception if the clamped popup path fails.
 v0.5.96: popup shown with Gravity.TOP|START and coordinates converted via the decor view screen position (unambiguous window coordinates), so even very long menus stay fully on screen and scroll internally.
+v0.5.97: export verifies the written file size and shows it in the toast ("Exportiert: N Bytes"); encode errors are reported distinctly.
