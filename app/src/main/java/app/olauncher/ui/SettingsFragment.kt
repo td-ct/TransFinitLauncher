@@ -87,10 +87,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var colorPreview: View? = null
     private var colorHex: TextView? = null
 
-    private val exportBackup = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("*/*")
-    ) { uri -> uri?.let { writeBackup(it) } }
-
     private fun writeToDownloads(fileName: String, bytes: ByteArray, mime: String): Boolean {
         return try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -117,13 +113,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             AppLog.log("Export", "downloads FAIL ${e.javaClass.simpleName}: ${e.message}")
             false
         }
-    }
-
-    private val importBackup = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        AppLog.log("Import", "picked uri=$uri")
-        uri?.let { confirmImport(it) }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -1204,31 +1193,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         return "$stamp-TransFinitLauncher-Settings.json"
     }
 
-    private val exportAppLog = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        uri?.let {
-            try {
-                val text = AppLog.snapshot()
-                writeSafFile(it, text.toByteArray())
-                AppLog.log("Export", "applog ok ${text.length}B uri=$it")
-                requireContext().showToast("Log exportiert (${text.length} Zeichen)")
-            } catch (e: Exception) {
-                e.printStackTrace()
-                AppLog.log("Export", "applog FAIL ${e.javaClass.simpleName}: ${e.message}")
-                requireContext().showToast(R.string.backup_failed)
-            }
-        }
-    }
-
-    private fun writeSafFile(uri: Uri, bytes: ByteArray) {
-        val cr = requireContext().contentResolver
-        val pfd = try {
-            cr.openFileDescriptor(uri, "w")
-        } catch (e: Exception) {
-            null
-        }
-        if (pfd != null) {
             try {
                 java.io.FileOutputStream(pfd.fileDescriptor).use { it.write(bytes) }
             } finally {
@@ -1248,11 +1212,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             if (writeToDownloads(name, bytes, "text/plain")) {
                 requireContext().showToast("Log exportiert: $name (${bytes.size} Bytes, Downloads)")
             } else {
-                exportAppLog.launch(name)
+                requireContext().showToast(R.string.backup_failed)
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            exportAppLog.launch(name)
+            requireContext().showToast(R.string.backup_failed)
         }
     }
 
@@ -1265,36 +1229,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             if (writeToDownloads(name, bytes, "application/json")) {
                 requireContext().showToast("Exportiert: $name (${bytes.size} Bytes, Downloads)")
             } else {
-                exportBackup.launch(name) // fallback: let the user pick a location
+                AppLog.log("Export", "downloads write failed")
+                requireContext().showToast(R.string.backup_failed)
             }
         } catch (e: Exception) {
             e.printStackTrace()
             AppLog.log("Export", "FAIL ${e.javaClass.simpleName}: ${e.message}")
             requireContext().showToast(R.string.backup_failed)
-        }
-    }
-
-    private fun writeBackup(uri: Uri) {
-        try {
-            val json = try {
-                SettingsBackup.encode(prefs.exportEntries())
-            } catch (e: Exception) {
-                throw IllegalStateException("encode failed: ${e.message}")
-            }
-            if (json.isBlank() || json == "{}") throw IllegalStateException("empty backup")
-            val bytes = json.toByteArray()
-            writeSafFile(uri, bytes)
-            val size = runCatching {
-                requireContext().contentResolver.openInputStream(uri)?.use { it.available().toLong() }
-                    ?: -1L
-            }.getOrDefault(-1L)
-            AppLog.log("Export", "ok json=${bytes.size}B file=$size uri=$uri")
-            requireContext().showToast("DBG export ok: json=${bytes.size}B file=$size")
-        } catch (e: Exception) {
-            e.printStackTrace()
-            AppLog.log("Export", "FAIL ${e.javaClass.simpleName}: ${e.message}")
-            requireContext().showToast("DBG export FAIL: ${e.javaClass.simpleName}: ${e.message}")
-            runCatching { requireContext().contentResolver.delete(uri, null, null) }
         }
     }
 
@@ -1305,14 +1246,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 files.forEachIndexed { index, f ->
                     menu.add(Menu.NONE, index, index, f.first)
                 }
-                menu.add(Menu.NONE, files.size, files.size, getString(R.string.import_pick_file))
             }
         ) { item ->
-            if (item.itemId == files.size) {
-                importBackup.launch(arrayOf("application/json", "text/plain", "*/*"))
-            } else {
-                files.getOrNull(item.itemId)?.let { confirmImport(it.second) }
-            }
+            files.getOrNull(item.itemId)?.let { confirmImport(it.second) }
         }
     }
 
