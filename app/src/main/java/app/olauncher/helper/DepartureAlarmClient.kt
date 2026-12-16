@@ -316,7 +316,7 @@ object DepartureAlarmClient {
     suspend fun searchStopsCatalogQuery(query: String): List<StopInfo>? {
         if (query.trim().length < 2) return emptyList()
         val url = "${Constants.ALARM_BOARD_URL}?stopsearch=" +
-            java.net.URLEncoder.encode(query.trim(), "UTF-8") + "&limit=30"
+            java.net.URLEncoder.encode(query.trim(), "UTF-8") + "&limit=50"
         val json = getJson(url) ?: return null
         if (!json.optBoolean("ok", true)) return null
         val out = mutableListOf<StopInfo>()

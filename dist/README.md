@@ -169,3 +169,4 @@ v0.5.105: German settings labels now start with "Export:"/"Import:"; import pick
 v0.5.106: import now opens a menu listing the backup files found in Downloads (MediaStore query) - no reliance on the SAF picker callback; "Choose file…" remains as fallback.
 v0.5.108: first-run enable/permission prompt dialogs removed; SAF pickers fully removed (export/import via Downloads only); DBG toasts removed.
 v0.5.109: destination picker now lists all stations along the chosen trip after the departure stop (via ?trip=), with coordinates stored per alarm; route action is a ➤ icon opening the app chooser with geo coordinates for start and destination; spinners tinted with the chosen colour.
+v0.5.110: destination picker works without an exact time (falls back to line+direction trip); station merging now only combines same-named station halves (no more foreign lines at Botanischer Garten); stop search limit raised to 50.

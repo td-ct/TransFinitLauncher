@@ -255,6 +255,7 @@ private fun Fragment.showAddDepartureDialog() {
         catalogJob = GlobalScope.launch(Dispatchers.IO) {
           try {
             val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 400)
+                .filter { it.name.trim().lowercase() == selected.name.trim().lowercase() }
             val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
                 selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
                 .filter { it > 0 }.distinct()
@@ -271,7 +272,9 @@ private fun Fragment.showAddDepartureDialog() {
             val namesWithLabels = names + kvgLabels
             val catalog = DepartureAlarmClient.fetchStopCatalog(
                 selected.lat, selected.lon, selected.stopNr, nrs, 7, namesWithLabels, pointNrs,
-                stationCenters = near.map { it.lat to it.lon },
+                stationCenters = near
+                    .filter { it.name.trim().lowercase() == selected.name.trim().lowercase() }
+                    .map { it.lat to it.lon } + (selected.lat to selected.lon),
             )
             launch(Dispatchers.Main) {
                 if (catalog.isNotEmpty()) {
@@ -649,12 +652,15 @@ private fun Fragment.showAddDepartureDialog() {
                             requireContext().showToast(R.string.alarm_need_line_direction)
                             return@setOnClickListener
                         }
-                        val passage = dayPassageCache[dayParam(currentDay)]
+                        val exact = dayPassageCache[dayParam(currentDay)]
                             ?.firstOrNull {
                                 normLine(it.line) == normLine(line) &&
                                     dirMatch(direction, it.direction) &&
                                     it.time == dayTimes[currentDay]
                             }
+                        val passage = exact ?: allPassages().firstOrNull {
+                            normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
+                        }
                         if (passage == null || passage.trip.isBlank()) {
                             requireContext().showToast(R.string.alarm_need_line_direction)
                             return@setOnClickListener
