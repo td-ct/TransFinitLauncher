@@ -1247,23 +1247,24 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                 val proj = arrayOf(
-                    android.provider.MediaStore.Downloads.DISPLAY_NAME,
-                    android.provider.MediaStore.Downloads._ID,
+                    android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
+                    android.provider.MediaStore.Files.FileColumns._ID,
                 )
-                val sel = android.provider.MediaStore.Downloads.DISPLAY_NAME + " LIKE ?"
-                val args = arrayOf("%TransFinitLauncher-Settings.json")
+                val sel = android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME + " LIKE ? AND " +
+                    android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH + " LIKE ?"
+                val args = arrayOf("%TransFinitLauncher-Settings.json", "%Download%")
                 requireContext().contentResolver.query(
-                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    proj, sel, args, android.provider.MediaStore.Downloads.DATE_ADDED + " DESC",
+                    android.provider.MediaStore.Files.getContentUri("external"),
+                    proj, sel, args, android.provider.MediaStore.Files.FileColumns.DATE_ADDED + " DESC",
                 )?.use { c ->
-                    val nameIdx = c.getColumnIndexOrThrow(android.provider.MediaStore.Downloads.DISPLAY_NAME)
-                    val idIdx = c.getColumnIndexOrThrow(android.provider.MediaStore.Downloads._ID)
-                    while (c.moveToNext() && out.size < 20) {
+                    val nameIdx = c.getColumnIndexOrThrow(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME)
+                    val idIdx = c.getColumnIndexOrThrow(android.provider.MediaStore.Files.FileColumns._ID)
+                    while (c.moveToNext() && out.size < 30) {
                         val id = c.getLong(idIdx)
                         out.add(
                             c.getString(nameIdx) to
                                 android.content.ContentUris.withAppendedId(
-                                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, id,
+                                    android.provider.MediaStore.Files.getContentUri("external"), id,
                                 )
                         )
                     }
