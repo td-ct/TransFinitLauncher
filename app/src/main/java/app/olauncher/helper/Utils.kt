@@ -526,15 +526,23 @@ fun Context.copyToClipboard(text: String) {
     showToast("")
 }
 
-fun Context.openTransitRoute(from: String, to: String) {
-    val fromEnc = Uri.encode(from)
-    val toEnc = Uri.encode(to)
-    // Generic geo intent: Android shows a chooser of all installed apps that can handle it
-    // (Google Maps, OSMAnd, DB Navigator, ...).
-    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$fromEnc+$toEnc")).apply {
+fun Context.openTransitRoute(
+    from: String, to: String,
+    fromLat: Double = 0.0, fromLon: Double = 0.0,
+    toLat: Double = 0.0, toLon: Double = 0.0,
+) {
+    val fromQ = if (fromLat != 0.0 && fromLon != 0.0) "$fromLat,$fromLon" else Uri.encode(from)
+    val toQ = if (toLat != 0.0 && toLon != 0.0) "$toLat,$toLon(${Uri.encode(to)})" else Uri.encode(to)
+    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$toQ")).apply {
         putExtra("from", from)
         putExtra("to", to)
+        putExtra("fromLat", fromLat)
+        putExtra("fromLon", fromLon)
+        putExtra("toLat", toLat)
+        putExtra("toLon", toLon)
         putExtra("query", "$from $to")
+        putExtra("saddr", fromQ)
+        putExtra("daddr", toQ)
     }
     val chooser = Intent.createChooser(geo, "$from \u2192 $to").apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

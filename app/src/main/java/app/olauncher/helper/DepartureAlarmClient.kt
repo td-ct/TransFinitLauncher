@@ -423,7 +423,25 @@ object DepartureAlarmClient {
         }.toMap()
     }
 
-    data class Passage(val line: String, val direction: String, val time: String, val platform: String = "", val trip: String = "")
+    data class Passage(val line: String, val direction: String, val time: String, val platform: String = "", val trip: String = "", val seq: Int = -1)
+
+    data class TripStop(val seq: Int, val name: String, val lat: Double, val lon: Double)
+
+    /** Full stop sequence (with coordinates) of one trip via ?trip=<id>. */
+    suspend fun fetchTripStops(tripId: String): List<TripStop> {
+        if (tripId.isBlank()) return emptyList()
+        return try {
+            val json = getJson("${Constants.ALARM_BOARD_URL}?trip=$tripId") ?: return emptyList()
+            val arr = json.optJSONArray("stops") ?: return emptyList()
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                TripStop(o.optInt("seq", -1), o.optString("name"), o.optDouble("lat"), o.optDouble("lon"))
+            }.sortedBy { it.seq }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
 
     /**
      * Planned (timetable) departures of the stop nearest to [lat]/[lon] for one day
@@ -600,7 +618,7 @@ object DepartureAlarmClient {
         if (line.isBlank() || time.isBlank()) return null
         val stopNr = d.optLong("stop_nr", 0)
         val platform = if (stopNr > 0) nameByNr[stopNr]?.takeIf { it.isNotBlank() } ?: "" else ""
-        return Passage(line, d.optString("dir"), time, platform, d.optString("trip"))
+        return Passage(line, d.optString("dir"), time, platform, d.optString("trip"), d.optInt("seq", -1))
     }
 
     private fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
