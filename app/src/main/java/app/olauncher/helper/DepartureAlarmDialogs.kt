@@ -384,7 +384,7 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun tintSpinner(sp: ProgressBar?) {
         sp?.indeterminateTintList = android.content.res.ColorStateList.valueOf(
-            menuTextColor(Prefs(requireContext()).textStyle(requireContext()))
+            requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext()))
         )
     }
     tintSpinner(searchSpinner)
@@ -689,7 +689,7 @@ private fun Fragment.showAddDepartureDialog() {
                 val dayViews = mutableMapOf<Int, OutlinedTextView>()
                 val frameDrawable = GradientDrawable().apply {
                     cornerRadius = 6.dpToPx().toFloat()
-                    setStroke(2.dpToPx(), requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext())))
+                    setStroke(2.dpToPx(), requireContext().requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext())))
                 }
                 fun refreshDayView(view: OutlinedTextView, day: Int) {
                     val active = selectedDays.contains(day)
