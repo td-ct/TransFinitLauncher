@@ -1248,19 +1248,20 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         var files = queryDownloadBackups()
         if (files.isEmpty()) files = queryGrantedTreeBackups()
         AppLog.log("Import", "import menu: ${files.size} files")
-        if (files.isEmpty()) {
-            requireContext().showToast(R.string.alarm_empty)
-            pickDownloadsTree.launch(null)
-            return
-        }
+        val moreId = 9000
         anchor.showPopupMenu(
             configure = { menu ->
                 files.forEachIndexed { index, f ->
                     menu.add(Menu.NONE, index, index, f.first)
                 }
+                menu.add(Menu.NONE, moreId, moreId, getString(R.string.more))
             }
         ) { item ->
-            files.getOrNull(item.itemId)?.let { confirmImport(it.second) }
+            if (item.itemId == moreId) {
+                pickDownloadsTree.launch(null)
+            } else {
+                files.getOrNull(item.itemId)?.let { confirmImport(it.second) }
+            }
         }
     }
 
