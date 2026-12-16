@@ -172,3 +172,4 @@ v0.5.109: destination picker now lists all stations along the chosen trip after 
 v0.5.110: destination picker works without an exact time (falls back to line+direction trip); station merging now only combines same-named station halves (no more foreign lines at Botanischer Garten); stop search limit raised to 50.
 v0.5.111: import file list now queries MediaStore.Files (external, Download paths) instead of only MediaStore.Downloads, so older backup files are found reliably.
 v0.5.113: import falls back to a granted Downloads folder tree (SAF OpenDocumentTree, persisted) when MediaStore/dir listing finds nothing - sees backups from any app version; logs file count.
+v0.5.115: "More…" in the import menu now opens a direct file picker (OpenDocument) - any settings JSON in Downloads can be chosen regardless of which app version created it.
