@@ -1274,7 +1274,21 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             e.printStackTrace()
             AppLog.log("Import", "query downloads FAIL ${e.javaClass.simpleName}: ${e.message}")
         }
-        return out
+        // fallback: direct directory listing (works for files this app created; harmless if blocked)
+        try {
+            val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            dir.listFiles()?.filter { it.name.endsWith("TransFinitLauncher-Settings.json") }
+                ?.sortedByDescending { it.lastModified() }
+                ?.take(30)?.forEach { f ->
+                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                        requireContext(), requireContext().packageName + ".provider", f,
+                    )
+                    if (out.none { it.first == f.name }) out.add(f.name to uri)
+                }
+        } catch (e: Exception) {
+            AppLog.log("Import", "dir listing skipped: ${e.javaClass.simpleName}")
+        }
+        return out.sortedByDescending { it.first }
     }
 
     private fun confirmImport(uri: Uri) {
