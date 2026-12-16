@@ -689,7 +689,7 @@ private fun Fragment.showAddDepartureDialog() {
                 val dayViews = mutableMapOf<Int, OutlinedTextView>()
                 val frameDrawable = GradientDrawable().apply {
                     cornerRadius = 6.dpToPx().toFloat()
-                    setStroke(2.dpToPx(), requireContext().requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext())))
+                    setStroke(2.dpToPx(), requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext())))
                 }
                 fun refreshDayView(view: OutlinedTextView, day: Int) {
                     val active = selectedDays.contains(day)
