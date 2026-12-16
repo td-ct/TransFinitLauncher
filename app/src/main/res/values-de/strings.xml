@@ -222,6 +222,7 @@
     <string name="backup_failed">Datei konnte nicht gelesen oder geschrieben werden</string>
     <string name="backup_import_message">Dies ersetzt alle aktuellen Einstellungen und den gesamten Startbildschirm durch den Inhalt der Datei. Fortfahren?</string>
     <string name="backup_import_action">Importieren</string>
+    <string name="more">Mehr…</string>
     <string name="backup_file_name">olauncher-spinoff-backup.json</string>
     <string name="custom_color">Eigene Farbe</string>
     <string name="custom_color_red">Rot</string>
