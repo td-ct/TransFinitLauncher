@@ -171,3 +171,4 @@ v0.5.108: first-run enable/permission prompt dialogs removed; SAF pickers fully 
 v0.5.109: destination picker now lists all stations along the chosen trip after the departure stop (via ?trip=), with coordinates stored per alarm; route action is a ➤ icon opening the app chooser with geo coordinates for start and destination; spinners tinted with the chosen colour.
 v0.5.110: destination picker works without an exact time (falls back to line+direction trip); station merging now only combines same-named station halves (no more foreign lines at Botanischer Garten); stop search limit raised to 50.
 v0.5.111: import file list now queries MediaStore.Files (external, Download paths) instead of only MediaStore.Downloads, so older backup files are found reliably.
+v0.5.113: import falls back to a granted Downloads folder tree (SAF OpenDocumentTree, persisted) when MediaStore/dir listing finds nothing - sees backups from any app version; logs file count.

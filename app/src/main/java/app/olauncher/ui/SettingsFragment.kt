@@ -1229,8 +1229,30 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
+    private val pickDownloadsTree = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                requireContext().contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (e: Exception) { /* not persistable */ }
+            prefs.downloadsTreeUri = uri.toString()
+            AppLog.log("Import", "downloads tree granted: $uri")
+            showImportSourceMenu(binding.importSettings)
+        }
+    }
+
     private fun showImportSourceMenu(anchor: View) {
-        val files = queryDownloadBackups()
+        var files = queryDownloadBackups()
+        if (files.isEmpty()) files = queryGrantedTreeBackups()
+        AppLog.log("Import", "import menu: ${files.size} files")
+        if (files.isEmpty()) {
+            requireContext().showToast(R.string.alarm_empty)
+            pickDownloadsTree.launch(null)
+            return
+        }
         anchor.showPopupMenu(
             configure = { menu ->
                 files.forEachIndexed { index, f ->
@@ -1240,6 +1262,37 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         ) { item ->
             files.getOrNull(item.itemId)?.let { confirmImport(it.second) }
         }
+    }
+
+    private fun queryGrantedTreeBackups(): List<Pair<String, Uri>> {
+        val treeStr = prefs.downloadsTreeUri.ifBlank { return emptyList() }
+        val tree = Uri.parse(treeStr)
+        val docId = android.provider.DocumentsContract.getTreeDocumentId(tree)
+        val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
+        val out = mutableListOf<Pair<String, Uri>>()
+        try {
+            val proj = arrayOf(
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            )
+            requireContext().contentResolver.query(
+                children, proj,
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME + " LIKE ?",
+                arrayOf("%TransFinitLauncher-Settings.json"),
+                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED + " DESC",
+            )?.use { c ->
+                val n = c.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val d = c.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                while (c.moveToNext() && out.size < 30) {
+                    out.add(c.getString(n) to android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(d)))
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            AppLog.log("Import", "tree query FAIL ${e.javaClass.simpleName}: ${e.message}")
+        }
+        return out
     }
 
     private fun queryDownloadBackups(): List<Pair<String, Uri>> {
