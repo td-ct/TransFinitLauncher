@@ -73,6 +73,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     companion object {
         private const val CUSTOM_COLOR_ID = 1000
+        private const val REQUEST_PICK_BACKUP = 4711
     }
 
     private lateinit var prefs: Prefs
@@ -86,10 +87,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var pickedColor = 0
     private var colorPreview: View? = null
     private var colorHex: TextView? = null
-
-    companion object {
-        private const val REQUEST_PICK_BACKUP = 4711
-    }
 
     private fun writeToDownloads(fileName: String, bytes: ByteArray, mime: String): Boolean {
         return try {
