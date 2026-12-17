@@ -87,6 +87,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var colorPreview: View? = null
     private var colorHex: TextView? = null
 
+    companion object {
+        private const val REQUEST_PICK_BACKUP = 4711
+    }
+
     private fun writeToDownloads(fileName: String, bytes: ByteArray, mime: String): Boolean {
         return try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -1236,6 +1240,31 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         uri?.let { confirmImport(it) }
     }
 
+    @Suppress("DEPRECATION")
+    private fun launchFilePicker() {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
+            }
+            startActivityForResult(intent, REQUEST_PICK_BACKUP)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            AppLog.log("Import", "startActivityForResult FAIL ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_PICK_BACKUP) {
+            val uri = data?.data
+            AppLog.log("Import", "onActivityResult resultCode=$resultCode uri=$uri")
+            if (resultCode == android.app.Activity.RESULT_OK && uri != null) confirmImport(uri)
+        }
+    }
+
     private fun showImportSourceMenu(anchor: View) {
         val files = queryDownloadBackups()
         AppLog.log("Import", "import menu: ${files.size} files")
@@ -1249,7 +1278,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
         ) { item ->
             if (item.itemId == moreId) {
-                pickBackupFile.launch(arrayOf("application/json", "text/plain", "*/*"))
+                launchFilePicker()
             } else {
                 files.getOrNull(item.itemId)?.let { confirmImport(it.second) }
             }
