@@ -49,15 +49,6 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
-    @Suppress("DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 4711 && resultCode == RESULT_OK && data?.data != null) {
-            ImportPending.uri = data.data
-            app.olauncher.helper.AppLog.log("Import", "activity-level onActivityResult uri=${data.data}")
-        }
-    }
-
 
     private lateinit var prefs: Prefs
     private lateinit var navController: NavController
@@ -337,6 +328,10 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4711 && resultCode == Activity.RESULT_OK && data?.data != null) {
+            ImportPending.uri = data.data
+            app.olauncher.helper.AppLog.log("Import", "activity-level onActivityResult uri=${data.data}")
+        }
         when (requestCode) {
             Constants.REQUEST_CODE_ENABLE_ADMIN -> {
                 if (resultCode == Activity.RESULT_OK)
