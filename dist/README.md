@@ -177,3 +177,4 @@ v0.5.116: import file picking uses classic startActivityForResult/onActivityResu
 v0.5.117: import result is also captured at activity level (MainActivity.onActivityResult -> ImportPending) and consumed in SettingsFragment.onResume, so foreign files picked via "Mehr…" import reliably.
 v0.5.118: CI now also builds a release APK (dist/TransFinitLauncher-<v>-release.apk) so in-place updates of the installed release app work (debug APK has .debug suffix and cannot update it).
 v0.5.119: release APK falls back to the debug signing key when no release keystore exists, so dist/TransFinitLauncher-<v>-release.apk is installable (fresh install of the release package).
+v0.5.120: night lines (N*) fixed - after-midnight departures are now queried as next day 00:00-06:00 (the old prev-day t=24:00 window returned nothing on server v0.2.26), so all night times per direction show up.

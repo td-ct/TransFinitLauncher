@@ -466,18 +466,18 @@ object DepartureAlarmClient {
             val c = java.util.Calendar.getInstance()
             "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
         }
-        val prevDay = run {
+        val nextDay = run {
             val c = java.util.Calendar.getInstance()
             c.set(
                 effectiveDay.substring(0, 4).toInt(),
                 effectiveDay.substring(4, 6).toInt() - 1,
                 effectiveDay.substring(6, 8).toInt()
             )
-            c.add(java.util.Calendar.DAY_OF_YEAR, -1)
+            c.add(java.util.Calendar.DAY_OF_YEAR, 1)
             "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
         }
         val dayParam = "&day=$effectiveDay"
-        val prevParam = "&day=$prevDay"
+        val nextParam = "&day=$nextDay"
         val coords = (listOf(lat to lon) + extraPoints).distinct().filter { (la, lo) ->
             la in 47.0..55.6 && lo in 5.8..15.2
         }
@@ -489,7 +489,8 @@ object DepartureAlarmClient {
             coords.flatMap { (la, lo) ->
                 listOf(
                     "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=00:00&dur=1440&limit=200$dayParam" to false,
-                    "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=24:00&dur=1440&limit=200$prevParam" to true,
+                    // after-midnight trips (night lines) of the previous day: query NEXT day 00:00-06:00
+                    "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=00:00&dur=360&limit=200$nextParam" to false,
                 ).map { (url, afterMidnight) ->
                     async {
                         val json = getJson(url)
