@@ -1074,19 +1074,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         when (src) {
             is MoveSource.Slot -> prefs.setSlotTile(src.slot, HomeTile.Empty)
-            is MoveSource.Tree -> mutateCurrentGroup { g ->
-                val idx = src.path.lastOrNull() ?: -1
-                if (idx in g.indices) g.removeAt(idx)
-                g
-            }
+            is MoveSource.Tree -> mutateCurrentGroup { g -> g.removeAt(src.path.last()) }
         }
         when (target) {
             is MoveSource.Slot -> prefs.setSlotTile(target.slot, tile)
-            is MoveSource.Tree -> mutateCurrentGroup { g ->
-                val idx = target.path.lastOrNull()?.coerceIn(0, g.size) ?: g.size
-                g.add(idx, tile)
-                g
-            }
+            is MoveSource.Tree -> mutateCurrentGroup { g -> g.insertAt(target.path.last(), tile) }
         }
         pendingMove = null
         requireContext().showToast(R.string.tile_pasted)
