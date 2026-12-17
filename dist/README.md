@@ -176,3 +176,4 @@ v0.5.115: "More…" in the import menu now opens a direct file picker (OpenDocum
 v0.5.116: import file picking uses classic startActivityForResult/onActivityResult (ActivityResult registry never delivers results on the affected Android version).
 v0.5.117: import result is also captured at activity level (MainActivity.onActivityResult -> ImportPending) and consumed in SettingsFragment.onResume, so foreign files picked via "Mehr…" import reliably.
 v0.5.118: CI now also builds a release APK (dist/TransFinitLauncher-<v>-release.apk) so in-place updates of the installed release app work (debug APK has .debug suffix and cannot update it).
+v0.5.119: release APK falls back to the debug signing key when no release keystore exists, so dist/TransFinitLauncher-<v>-release.apk is installable (fresh install of the release package).
