@@ -174,3 +174,4 @@ v0.5.111: import file list now queries MediaStore.Files (external, Download path
 v0.5.113: import falls back to a granted Downloads folder tree (SAF OpenDocumentTree, persisted) when MediaStore/dir listing finds nothing - sees backups from any app version; logs file count.
 v0.5.115: "More…" in the import menu now opens a direct file picker (OpenDocument) - any settings JSON in Downloads can be chosen regardless of which app version created it.
 v0.5.116: import file picking uses classic startActivityForResult/onActivityResult (ActivityResult registry never delivers results on the affected Android version).
+v0.5.117: import result is also captured at activity level (MainActivity.onActivityResult -> ImportPending) and consumed in SettingsFragment.onResume, so foreign files picked via "Mehr…" import reliably.

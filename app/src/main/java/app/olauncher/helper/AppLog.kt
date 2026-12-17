@@ -20,3 +20,9 @@ object AppLog {
     @Synchronized
     fun snapshot(): String = entries.joinToString("\n")
 }
+
+/** Pending import uri delivered via Activity-level onActivityResult. */
+object ImportPending {
+    @Volatile
+    var uri: android.net.Uri? = null
+}

@@ -36,6 +36,7 @@ import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.DialogWallpaperKeywordBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.AppLog
+import app.olauncher.helper.ImportPending
 import app.olauncher.helper.DepartureAlarmClient
 import app.olauncher.helper.PublicDomainWallpaper
 import app.olauncher.helper.appUsagePermissionGranted
@@ -158,6 +159,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     override fun onResume() {
+        ImportPending.uri?.let { pending ->
+            ImportPending.uri = null
+            AppLog.log("Import", "resumed with pending uri=$pending")
+            confirmImport(pending)
+        }
         super.onResume()
         checkAdminPermission()
         populateLockSettings()

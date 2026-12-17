@@ -26,6 +26,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenDays
+import app.olauncher.helper.ImportPending
 import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isDarkThemeOn
@@ -47,6 +48,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4711 && resultCode == RESULT_OK && data?.data != null) {
+            ImportPending.uri = data.data
+            app.olauncher.helper.AppLog.log("Import", "activity-level onActivityResult uri=${data.data}")
+        }
+    }
+
 
     private lateinit var prefs: Prefs
     private lateinit var navController: NavController
