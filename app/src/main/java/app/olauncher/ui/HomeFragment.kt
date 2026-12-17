@@ -103,6 +103,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     companion object {
         private const val MENU_TILE_APP = 1
         private const val MENU_TILE_MOVE = 2
+        private const val MENU_TILE_SELECT = 92
+        private const val MENU_TILE_PASTE = 93
         private const val MENU_TILE_ADD = 3
         private const val MENU_TILE_DELETE = 4
         private const val MENU_TILE_RENAME = 5
@@ -815,7 +817,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     menu.add(Menu.NONE, MENU_TILE_RESET, order++, R.string.tile_rename_reset)
                 if (groupTile != null)
                     menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
-                menu.add(Menu.NONE, MENU_TILE_MOVE, order++, R.string.tile_move)
+                menu.add(Menu.NONE, MENU_TILE_SELECT, order++, R.string.tile_select)
+                if (pendingMove != null && tile is HomeTile.Empty)
+                    menu.add(Menu.NONE, MENU_TILE_PASTE, order++, R.string.tile_paste)
                 menu.add(Menu.NONE, MENU_TILE_ADD, order++, R.string.tile_add)
                 menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
             },
@@ -829,7 +833,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 MENU_TILE_RENAME -> renameGroupAppTile(index)
                 MENU_TILE_RESET -> resetGroupAppName(index)
                 MENU_TILE_GROUP -> renameGroupTile(index)
-                MENU_TILE_MOVE -> showMoveMenu(view, index)
+                MENU_TILE_SELECT -> {
+                    if (tile !is HomeTile.Empty) {
+                        pendingMove = MoveSource.Tree(openPath + index) to tile
+                        requireContext().showToast(R.string.tile_selected)
+                    }
+                }
+                MENU_TILE_PASTE -> pastePending(MoveSource.Tree(openPath + index))
                 MENU_TILE_ADD -> addEmptyTile()
                 MENU_TILE_DELETE -> mutateCurrentGroup { it.removeAt(index) }
                 }
@@ -858,7 +868,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     menu.add(Menu.NONE, MENU_TILE_RESET, order++, R.string.tile_rename_reset)
                 if (groupTile != null)
                     menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
-                menu.add(Menu.NONE, MENU_TILE_MOVE, order++, R.string.tile_move)
+                menu.add(Menu.NONE, MENU_TILE_SELECT, order++, R.string.tile_select)
+                if (pendingMove != null && tile is HomeTile.Empty)
+                    menu.add(Menu.NONE, MENU_TILE_PASTE, order++, R.string.tile_paste)
                 menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
             },
         ) { item ->
@@ -876,7 +888,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 MENU_TILE_RENAME -> renameSlotApp(slot)
                 MENU_TILE_RESET -> resetSlotAppName(slot)
                 MENU_TILE_GROUP -> renameSlotGroup(slot)
-                MENU_TILE_MOVE -> startMoveForSlot(slot)
+                MENU_TILE_SELECT -> {
+                    pendingMove = MoveSource.Slot(slot) to tile
+                    requireContext().showToast(R.string.tile_selected)
+                }
+                MENU_TILE_PASTE -> pastePending(MoveSource.Slot(slot))
                 MENU_TILE_DELETE -> {
                     prefs.setSlotTile(slot, HomeTile.Empty)
                     populateHomeScreen(false)
@@ -1045,6 +1061,36 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             return
         }
         mutateCurrentGroup { it.insertAt(it.children.size, HomeTile.Empty) }
+    }
+
+    private var pendingMove: Pair<MoveSource, HomeTile>? = null
+
+    private fun pastePending(target: MoveSource) {
+        val (src, tile) = pendingMove ?: return
+        if (src == target) {
+            pendingMove = null
+            requireContext().showToast(R.string.tile_selected_cleared)
+            return
+        }
+        when (src) {
+            is MoveSource.Slot -> prefs.setSlotTile(src.slot, HomeTile.Empty)
+            is MoveSource.Tree -> mutateCurrentGroup { g ->
+                val idx = src.path.lastOrNull() ?: -1
+                if (idx in g.indices) g.removeAt(idx)
+                g
+            }
+        }
+        when (target) {
+            is MoveSource.Slot -> prefs.setSlotTile(target.slot, tile)
+            is MoveSource.Tree -> mutateCurrentGroup { g ->
+                val idx = target.path.lastOrNull()?.coerceIn(0, g.size) ?: g.size
+                g.add(idx, tile)
+                g
+            }
+        }
+        pendingMove = null
+        requireContext().showToast(R.string.tile_pasted)
+        populateHomeScreen(true)
     }
 
     private sealed interface MoveSource {
