@@ -35,8 +35,8 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
-      - name: Build debug APK and release AAB
-        run: ./gradlew assembleDebug bundleRelease
+      - name: Build debug APK, release APK and release AAB
+        run: ./gradlew assembleDebug assembleRelease bundleRelease
 
       - name: Stage artifacts in dist/
         run: |
@@ -44,11 +44,12 @@ jobs:
           CODE=$(grep versionCode app/build.gradle | awk '{print $2}')
           echo "version=$VERSION code=$CODE" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/debug/app-debug.apk "dist/TransFinitLauncher-${VERSION#v}-debug.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/TransFinitLauncher-${VERSION#v}-release.apk"
           cp app/build/outputs/bundle/release/app-release.aab "dist/TransFinitLauncher-${VERSION#v}-release.aab"
-          sha256sum "dist/TransFinitLauncher-${VERSION#v}-debug.apk" "dist/TransFinitLauncher-${VERSION#v}-release.aab"
+          sha256sum "dist/TransFinitLauncher-${VERSION#v}-debug.apk" "dist/TransFinitLauncher-${VERSION#v}-release.apk" "dist/TransFinitLauncher-${VERSION#v}-release.aab"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "dist/TransFinitLauncher-${VERSION#v}-debug.apk" "dist/TransFinitLauncher-${VERSION#v}-release.aab"
+          git add "dist/TransFinitLauncher-${VERSION#v}-debug.apk" "dist/TransFinitLauncher-${VERSION#v}-release.apk" "dist/TransFinitLauncher-${VERSION#v}-release.aab"
           git commit -m "Build artifacts for $VERSION (versionCode $CODE) [skip ci]" || echo "no artifact changes"
           git push
         id: artifacts
