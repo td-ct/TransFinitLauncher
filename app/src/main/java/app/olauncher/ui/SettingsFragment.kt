@@ -371,11 +371,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         for (pkg in candidates) {
             val launch = runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull()
             if (launch != null) {
-                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(launch)
-                    requireContext().showToast(R.string.copied_to_clipboard)
-                    return
-                }
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(launch)
+                requireContext().showToast(R.string.copied_to_clipboard)
+                return
             }
         }
         // fallback: chooser over all installed apps
