@@ -46,6 +46,7 @@
     <string name="tile_selected">Entry selected - tap a free slot and choose Paste</string>
     <string name="tile_selected_cleared">Selection cleared</string>
     <string name="tile_pasted">Entry moved</string>
+    <string name="tile_more">more</string>
     <string name="tile_add">Add tile</string>
     <string name="tile_move_up">Up one level</string>
     <string name="tile_move_into">Into %1$s</string>

@@ -181,3 +181,4 @@ v0.5.120: night lines (N*) fixed - after-midnight departures are now queried as 
 v0.5.122: settings JSON can be opened directly with the app (VIEW intent-filter) - tap the backup file in any file manager, choose TransFinitLauncher, confirm: import without any picker/ActivityResult involved.
 v0.5.124: new settings entry "Use external AI" - dialog with rounded info box, copyable prompt (format spec + full installed-app list with category/installer), result field; applying replaces the home menu structure (respects first-level slot count and group limits).
 v0.5.125: manifest <queries> for LAUNCHER intent so the external-AI prompt lists ALL installed apps (previously cut off by package visibility).
+v0.5.126: groups with more entries than home slots get a "weitere…" paging button on the last slot (cycles pages); AI prompt explicitly allows creating groups.

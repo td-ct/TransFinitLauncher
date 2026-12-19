@@ -683,19 +683,50 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         backCallback.isEnabled = false
     }
 
+    private val groupPages = mutableMapOf<String, Int>()
+
     private fun populateGroupTiles(group: HomeTile.Group) {
         homeSlotViews().forEach { it.visibility = View.GONE }
         clearGroupTiles()
-        group.children.forEachIndexed { index, tile ->
-            val view = layoutInflater
-                .inflate(R.layout.adapter_home_tile, binding.homeAppsLayout, false) as TextView
-            view.text = tile.label
-            view.gravity = prefs.homeAlignment
-            view.tag = index
-            view.setOnTouchListener(getGroupTileTouchListener(requireContext(), view))
-            binding.homeAppsLayout.addView(view)
-            groupTileViews.add(view)
+        val pageSize = prefs.homeAppsNum
+        val total = group.children.size
+        if (total <= pageSize) {
+            groupPages.remove(openPath.joinToString("/"))
+            group.children.forEachIndexed { index, tile -> addGroupTileView(tile, index) }
+            return
         }
+        // paging: last slot is a "weitere…" button cycling through pages
+        val key = openPath.joinToString("/")
+        val pageCount = (total + pageSize - 2) / (pageSize - 1) // last slot reserved for "more"
+        val page = (groupPages[key] ?: 0).coerceIn(0, pageCount - 1)
+        groupPages[key] = page
+        val from = page * (pageSize - 1)
+        val visible = group.children.subList(from, minOf(from + pageSize - 1, total))
+        visible.forEachIndexed { i, tile -> addGroupTileView(tile, from + i) }
+        val more = layoutInflater
+            .inflate(R.layout.adapter_home_tile, binding.homeAppsLayout, false) as TextView
+        more.text = getString(R.string.tile_more) + " (${page + 1}/$pageCount)"
+        more.gravity = prefs.homeAlignment
+        more.tag = -1
+        more.setOnTouchListener(object : ViewSwipeTouchListener(requireContext(), more) {
+            override fun onClick(view: View) {
+                groupPages[key] = (page + 1) % pageCount
+                currentGroup()?.let { populateGroupTiles(it) }
+            }
+        })
+        binding.homeAppsLayout.addView(more)
+        groupTileViews.add(more)
+    }
+
+    private fun addGroupTileView(tile: HomeTile, index: Int) {
+        val view = layoutInflater
+            .inflate(R.layout.adapter_home_tile, binding.homeAppsLayout, false) as TextView
+        view.text = tile.label
+        view.gravity = prefs.homeAlignment
+        view.tag = index
+        view.setOnTouchListener(getGroupTileTouchListener(requireContext(), view))
+        binding.homeAppsLayout.addView(view)
+        groupTileViews.add(view)
     }
 
     private fun getGroupTileTouchListener(context: Context, view: View): View.OnTouchListener {
