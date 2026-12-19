@@ -214,6 +214,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
 
+            R.id.setDefaultLauncherLink -> openDefaultLauncherSettings()
+            R.id.uninstallApp -> confirmUninstall()
             R.id.aboutOlauncher -> {
                 prefs.aboutClicked = true
                 requireContext().openUrl(Constants.URL_ABOUT_OLAUNCHER)
@@ -233,6 +235,45 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.licenseGpl -> requireContext().openUrl(Constants.URL_GPL3)
             R.id.licenseReadme -> requireContext().openUrl(Constants.URL_OLAUNCHER_README)
             R.id.legalSpinoffDataSafety -> showDataSafety()
+        }
+    }
+
+    private fun openDefaultLauncherSettings() {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+            } catch (e2: Exception) {
+                requireContext().showToast(R.string.backup_failed)
+            }
+        }
+    }
+
+    private fun confirmUninstall() {
+        requireContext().createDialog(
+            title = R.string.uninstall_app,
+            message = R.string.uninstall_export_question,
+            action = R.string.backup_export,
+            neutral = R.string.uninstall_app,
+            onAction = {
+                exportSettingsNow()
+                launchUninstall()
+            },
+            onNeutral = { launchUninstall() },
+        ).showRespectingStatusBar()
+    }
+
+    private fun launchUninstall() {
+        try {
+            val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply {
+                data = android.net.Uri.parse("package:" + requireContext().packageName)
+                putExtra(Intent.EXTRA_RETURN_RESULT, false)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            requireContext().showToast(R.string.backup_failed)
         }
     }
 
@@ -276,6 +317,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.exportSettings.setOnClickListener(this)
         binding.importSettings.setOnClickListener(this)
         binding.aboutOlauncher.setOnClickListener(this)
+        binding.setDefaultLauncherLink?.setOnClickListener(this)
+        binding.uninstallApp?.setOnClickListener(this)
         binding.legalSpinoffSite.setOnClickListener(this)
         binding.licenseGpl.setOnClickListener(this)
         binding.licenseReadme.setOnClickListener(this)
