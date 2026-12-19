@@ -35,6 +35,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.DialogWallpaperKeywordBinding
 import app.olauncher.databinding.FragmentSettingsBinding
+import app.olauncher.helper.AiMenuHelper
 import app.olauncher.helper.AppLog
 import app.olauncher.helper.ImportPending
 import app.olauncher.helper.DepartureAlarmClient
@@ -216,6 +217,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
             R.id.setDefaultLauncherLink -> openDefaultLauncherSettings()
             R.id.uninstallApp -> confirmUninstall()
+            R.id.externalAi -> showExternalAiDialog()
             R.id.aboutOlauncher -> {
                 prefs.aboutClicked = true
                 requireContext().openUrl(Constants.URL_ABOUT_OLAUNCHER)
@@ -277,6 +279,57 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         }
     }
 
+    private fun showExternalAiDialog() {
+        var resultField: android.widget.EditText? = null
+        val dialog = requireContext().createDialog(
+            title = R.string.external_ai,
+            action = R.string.external_ai_apply,
+            content = { container ->
+                android.widget.LinearLayout(container.context).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    // rounded info box
+                    addView(android.widget.FrameLayout(context).apply {
+                        val bg = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 12.dpToPx().toFloat()
+                            setStroke(2.dpToPx(), requireContext().menuTextColor(prefs.textStyle(requireContext())))
+                        }
+                        background = bg
+                        setPadding(16.dpToPx(), 12.dpToPx(), 16.dpToPx(), 12.dpToPx())
+                        addView(android.widget.TextView(context).apply {
+                            setText(R.string.external_ai_info)
+                            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_small))
+                        })
+                    })
+                    addView(android.widget.TextView(context).apply {
+                        setText(R.string.external_ai_copy)
+                        setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                        setOnClickListener {
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
+                            requireContext().copyToClipboard(prompt)
+                            requireContext().showToast(R.string.copied_to_clipboard)
+                        }
+                    })
+                    resultField = android.widget.EditText(context).apply {
+                        hint = getString(R.string.external_ai_result_hint)
+                        minLines = 6
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                    }
+                    addView(resultField)
+                }
+            },
+            onAction = {
+                val text = resultField?.text?.toString().orEmpty()
+                if (text.isBlank()) return@createDialog
+                val tiles = AiMenuHelper.parseResult(requireContext(), text, prefs.homeAppsNum)
+                for (i in 1..prefs.homeAppsNum) {
+                    prefs.setSlotTile(i, tiles.getOrNull(i - 1) ?: app.olauncher.data.HomeTile.Empty)
+                }
+                requireContext().showToast(R.string.external_ai_applied)
+            },
+        )
+        dialog.showRespectingStatusBar()
+    }
+
     private fun shareRoutingLog() {
         val log = synchronized(DepartureAlarmClient.requestLog) { DepartureAlarmClient.requestLog.toList() }
         if (log.isEmpty()) {
@@ -319,6 +372,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.aboutOlauncher.setOnClickListener(this)
         binding.setDefaultLauncherLink?.setOnClickListener(this)
         binding.uninstallApp?.setOnClickListener(this)
+        binding.externalAi?.setOnClickListener(this)
         binding.legalSpinoffSite.setOnClickListener(this)
         binding.licenseGpl.setOnClickListener(this)
         binding.licenseReadme.setOnClickListener(this)

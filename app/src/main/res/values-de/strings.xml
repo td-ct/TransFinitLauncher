@@ -121,6 +121,12 @@
     <string name="set_default_launcher_link">Als Standard-Launcher festlegen (Systemmenü)</string>
     <string name="uninstall_app">TransFinitLauncher deinstallieren</string>
     <string name="uninstall_export_question">Einstellungen und Startbildschirm vor dem Deinstallieren exportieren?</string>
+    <string name="external_ai">Externe KI verwenden</string>
+    <string name="external_ai_info">Kopiere den Prompt (mit deinen installierten Apps) in die Zwischenablage, füge ihn in eine beliebige KI ein, ergänze deine Sortierkriterien und füge das Ergebnis der KI in das untere Feld ein. „Anwenden“ ersetzt die komplette Menüstruktur.</string>
+    <string name="external_ai_copy">Prompt in Zwischenablage kopieren</string>
+    <string name="external_ai_result_hint">Ergebnis der KI hier einfügen (Menüzeilen)…</string>
+    <string name="external_ai_apply">Menüstruktur anwenden</string>
+    <string name="external_ai_applied">Menüstruktur übernommen</string>
     <string name="about_olauncher">Über und FAQ</string>
     <string name="learn_more">Erfahren Sie mehr</string>
     <string name="did_you_know">Wussten Sie?</string>
