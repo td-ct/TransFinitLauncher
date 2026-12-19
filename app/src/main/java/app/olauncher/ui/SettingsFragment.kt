@@ -313,6 +313,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         }
                     })
                     addView(android.widget.TextView(context).apply {
+                        setText(R.string.external_ai_open_app)
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                        setOnClickListener {
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
+                            AppLog.log("AI", "prompt chars=${prompt.length}")
+                            requireContext().copyToClipboard(prompt)
+                            openAiApp()
+                        }
+                    })
+                    addView(android.widget.TextView(context).apply {
                         setText(R.string.external_ai_export_file)
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
@@ -346,6 +356,32 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             },
         )
         dialog.showRespectingStatusBar()
+    }
+
+    private fun openAiApp() {
+        val pm = requireContext().packageManager
+        val candidates = listOf(
+            "com.openai.chatgpt",
+            "com.google.android.apps.bard",
+            "com.google.ai.generativelanguage",
+            "com.anthropic.claude",
+            "com.microsoft.copilot",
+            "ai.perplexity.app",
+        )
+        for (pkg in candidates) {
+            if (app.olauncher.helper.isPackageInstalled(requireContext(), pkg)) {
+                val launch = pm.getLaunchIntentForPackage(pkg)
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                    requireContext().showToast(R.string.copied_to_clipboard)
+                    return
+                }
+            }
+        }
+        // fallback: chooser over all installed apps
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        startActivity(Intent.createChooser(intent, getString(R.string.external_ai_open_app)))
     }
 
     private fun shareRoutingLog() {

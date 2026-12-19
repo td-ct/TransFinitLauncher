@@ -224,6 +224,7 @@
     <string name="external_ai">Use external AI</string>
     <string name="external_ai_info">Copy the prompt below (with your installed apps) to the clipboard, paste it into any AI, add your sorting criteria, and paste the AI result into the lower field. Apply replaces the whole menu structure.</string>
     <string name="external_ai_copy">Copy prompt to clipboard</string>
+    <string name="external_ai_open_app">Open installed AI app (prompt copied)</string>
     <string name="external_ai_export_file">Export prompt as file (Downloads)</string>
     <string name="external_ai_result_hint">Paste the AI result here (menu lines)…</string>
     <string name="external_ai_apply">Apply menu structure</string>

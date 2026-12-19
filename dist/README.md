@@ -185,3 +185,4 @@ v0.5.126: groups with more entries than home slots get a "weitere…" paging but
 v0.5.127: AI prompt app list compacted (installer=com.android.vending omitted, total count added) to avoid output truncation.
 v0.5.128: AI prompt app list minimal: "- name (package) #categoryNumber" - no installer, no category label.
 v0.5.129: AI dialog also exports the full prompt as a .txt file to Downloads (clipboard-independent); prompt length is logged.
+v0.5.130: AI dialog entry "Open installed AI app" - copies the prompt and deep-links into ChatGPT/Gemini/Claude/Copilot/Perplexity if installed (chooser fallback).
