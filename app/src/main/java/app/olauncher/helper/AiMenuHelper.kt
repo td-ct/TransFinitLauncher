@@ -31,8 +31,9 @@ object AiMenuHelper {
             }
             .distinctBy { it.split("|")[1] }
             .sortedBy { it.split("|")[0].lowercase() }
-        val appLines = apps.joinToString("\n") { (label, pkg, cat, inst) ->
-            "- $label ($pkg) [category=$cat, installer=$inst]"
+        val appLines = apps.joinToString("\n") { entry ->
+            val parts = entry.split("|")
+            "- ${parts[0]} (${parts[1]}) [category=${parts[2]}, installer=${parts[3]}]"
         }
         return buildString {
             appendLine("You reorganize the home screen menu of the Android launcher app TransFinitLauncher.")
@@ -64,7 +65,7 @@ object AiMenuHelper {
         }
         fun resolve(line: String): HomeTile.App? {
             val pkgMatch = Regex("\\(([a-zA-Z0-9_.]+)\\)").find(line)?.groupValues?.get(1)
-            val label = line.remove(Regex("\\([^)]*\\)")).removePrefix("-").trim().removeSuffix(":").trim()
+            val label = Regex("\\([^)]*\\)").replace(line, "").removePrefix("-").trim().removeSuffix(":").trim()
             val pkg = pkgMatch?.takeIf { byPkg.containsKey(it) }
                 ?: byLabel[label.lowercase()]
                 ?: return null
