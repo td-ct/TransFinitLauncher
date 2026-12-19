@@ -184,3 +184,4 @@ v0.5.125: manifest <queries> for LAUNCHER intent so the external-AI prompt lists
 v0.5.126: groups with more entries than home slots get a "weitere…" paging button on the last slot (cycles pages); AI prompt explicitly allows creating groups.
 v0.5.127: AI prompt app list compacted (installer=com.android.vending omitted, total count added) to avoid output truncation.
 v0.5.128: AI prompt app list minimal: "- name (package) #categoryNumber" - no installer, no category label.
+v0.5.129: AI dialog also exports the full prompt as a .txt file to Downloads (clipboard-independent); prompt length is logged.

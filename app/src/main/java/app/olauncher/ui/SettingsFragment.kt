@@ -307,8 +307,24 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
                             val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
+                            AppLog.log("AI", "prompt chars=${prompt.length}")
                             requireContext().copyToClipboard(prompt)
                             requireContext().showToast(R.string.copied_to_clipboard)
+                        }
+                    })
+                    addView(android.widget.TextView(context).apply {
+                        setText(R.string.external_ai_export_file)
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                        setOnClickListener {
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
+                            AppLog.log("AI", "prompt chars=${prompt.length}")
+                            val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
+                            val name = "$stamp-TransFinitLauncher-AI-Prompt.txt"
+                            if (writeToDownloads(name, prompt.toByteArray(), "text/plain")) {
+                                requireContext().showToast("Exportiert: $name (${prompt.length} Zeichen, Downloads)")
+                            } else {
+                                requireContext().showToast(R.string.backup_failed)
+                            }
                         }
                     })
                     resultField = android.widget.EditText(context).apply {
