@@ -81,11 +81,6 @@ class MainActivity : AppCompatActivity() {
         super.attachBaseContext(context)
     }
 
-    override fun onNewIntent(intent: Intent?) {
-        super.onNewIntent(intent)
-        intent?.let { handleImportIntent(it) }
-    }
-
     private fun handleImportIntent(intent: Intent) {
         if (intent.action != Intent.ACTION_VIEW) return
         val uri = intent.data ?: return
@@ -238,6 +233,7 @@ class MainActivity : AppCompatActivity() {
         // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
         //     viewModel.showRecentApps.call()
         super.onNewIntent(intent)
+        intent?.let { handleImportIntent(it) }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
