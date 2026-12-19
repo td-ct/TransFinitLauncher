@@ -85,7 +85,7 @@
     <string name="backup_exported">Backup written</string>
     <string name="backup_imported">Backup restored</string>
     <string name="backup_failed">Could not read or write the file</string>
-    <string name="backup_import_message">This replaces every current setting and the whole home screen with the content of the file. Continue?</string>
+    <string name="backup_import_message">This replaces every current setting and the whole home screen with the content of the file. Continue?\n\nIf the import does not work: open the backup file directly in your file manager (Downloads) and choose "Open with TransFinitLauncher".</string>
     <string name="backup_import_action">Import</string>
     <string name="backup_file_name">olauncher-spinoff-backup.json</string>
     <string name="custom_color">Custom colour</string>
@@ -217,6 +217,9 @@
     <string name="adapter_show">Show</string>
     <string name="adapter_hide">Hide</string>
     <string name="are_you_using_your_phone_or_is_your_phone_using_you">Are you using your phone, or is your phone using you?</string>
+    <string name="set_default_launcher_link">Set as default launcher (system menu)</string>
+    <string name="uninstall_app">Uninstall TransFinitLauncher</string>
+    <string name="uninstall_export_question">Export settings and home screen before uninstalling?</string>
     <string name="about_olauncher">Original FAQ by tanujnotes</string>
     <string name="screen_time">Screen time</string>
     <string name="learn_more">Learn more</string>
