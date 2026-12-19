@@ -291,7 +291,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     addView(android.widget.FrameLayout(context).apply {
                         val bg = android.graphics.drawable.GradientDrawable().apply {
                             cornerRadius = 12.dpToPx().toFloat()
-                            setStroke(2.dpToPx(), requireContext().menuTextColor(prefs.textStyle(requireContext())))
+                            setStroke(2.dpToPx(), context.menuTextColor(prefs.textStyle(context)))
                         }
                         background = bg
                         setPadding(16.dpToPx(), 12.dpToPx(), 16.dpToPx(), 12.dpToPx())
