@@ -27,6 +27,7 @@ import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenDays
 import app.olauncher.helper.ImportPending
+import app.olauncher.helper.SettingsBackup
 import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isDarkThemeOn
@@ -80,11 +81,57 @@ class MainActivity : AppCompatActivity() {
         super.attachBaseContext(context)
     }
 
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        intent?.let { handleImportIntent(it) }
+    }
+
+    private fun handleImportIntent(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        val name = uri.lastPathSegment ?: ""
+        if (!name.endsWith("TransFinitLauncher-Settings.json")) return
+        ImportPending.uri = uri
+        app.olauncher.helper.AppLog.log("Import", "VIEW intent uri=$uri")
+        showImportConfirm(uri)
+    }
+
+    private fun showImportConfirm(uri: android.net.Uri) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.backup_import)
+            .setMessage(R.string.backup_import_message)
+            .setPositiveButton(R.string.backup_import_action) { _, _ ->
+                Thread {
+                    val entries = try {
+                        contentResolver.openInputStream(uri)?.use { stream ->
+                            app.olauncher.helper.SettingsBackup.decode(stream.readBytes().toString(Charsets.UTF_8))
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        null
+                    }
+                    runOnUiThread {
+                        if (entries.isNullOrEmpty()) {
+                            android.widget.Toast.makeText(this, R.string.backup_failed, android.widget.Toast.LENGTH_LONG).show()
+                        } else {
+                            Prefs(this).importEntries(entries)
+                            app.olauncher.helper.AppLog.log("Import", "ok entries=${entries.size} (VIEW intent)")
+                            android.widget.Toast.makeText(this, R.string.backup_imported, android.widget.Toast.LENGTH_LONG).show()
+                            recreate()
+                        }
+                    }
+                }.start()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
         if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
         super.onCreate(savedInstanceState)
+        handleImportIntent(intent)
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
         if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
         binding = ActivityMainBinding.inflate(layoutInflater)
