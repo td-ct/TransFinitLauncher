@@ -25,17 +25,14 @@ object AiMenuHelper {
                 val label = ri.loadLabel(pm).toString()
                 val pkg = ai.packageName
                 val category = if (android.os.Build.VERSION.SDK_INT >= 26)
-                    ai.category?.toString() ?: "-" else "-"
-                val installer = runCatching { pm.getInstallerPackageName(pkg) ?: "" }.getOrDefault("")
-                // Play Store is the common case - omit it to keep the prompt short
-                "$label|$pkg|$category|${if (installer == "com.android.vending") "" else installer}"
+                    ai.category?.toString() ?: "0" else "0"
+                "$label|$pkg|$category"
             }
             .distinctBy { it.split("|")[1] }
             .sortedBy { it.split("|")[0].lowercase() }
         val appLines = apps.joinToString("\n") { entry ->
             val parts = entry.split("|")
-            val inst = parts.getOrElse(3) { "" }
-            "- ${parts[0]} (${parts[1]}) [${parts[2]}${if (inst.isNotBlank()) ", installer=$inst" else ""}]"
+            "- ${parts[0]} (${parts[1]}) #${parts[2]}"
         }
         return buildString {
             appendLine("You reorganize the home screen menu of the Android launcher app TransFinitLauncher.")
@@ -47,7 +44,7 @@ object AiMenuHelper {
             appendLine("- Maximum $maxPerGroup entries inside a group.")
             appendLine("- Output ONLY the menu lines, no explanations.")
             appendLine()
-            appendLine("INSTALLED APPS (${apps.size} total) - format: name (package) [category, installer if not Play Store]:")
+            appendLine("INSTALLED APPS (${apps.size} total) - format: - name (package) #categoryNumber (0 = uncategorized):")
             appendLine(appLines)
             appendLine()
             appendLine("The user will append their own sorting criteria below. Apply them to the list above.")

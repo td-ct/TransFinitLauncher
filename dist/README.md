@@ -183,3 +183,4 @@ v0.5.124: new settings entry "Use external AI" - dialog with rounded info box, c
 v0.5.125: manifest <queries> for LAUNCHER intent so the external-AI prompt lists ALL installed apps (previously cut off by package visibility).
 v0.5.126: groups with more entries than home slots get a "weitere…" paging button on the last slot (cycles pages); AI prompt explicitly allows creating groups.
 v0.5.127: AI prompt app list compacted (installer=com.android.vending omitted, total count added) to avoid output truncation.
+v0.5.128: AI prompt app list minimal: "- name (package) #categoryNumber" - no installer, no category label.
