@@ -369,9 +369,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             "ai.perplexity.app",
         )
         for (pkg in candidates) {
-            if (app.olauncher.helper.isPackageInstalled(requireContext(), pkg)) {
-                val launch = pm.getLaunchIntentForPackage(pkg)
-                if (launch != null) {
+            val launch = runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull()
+            if (launch != null) {
                     launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     startActivity(launch)
                     requireContext().showToast(R.string.copied_to_clipboard)
