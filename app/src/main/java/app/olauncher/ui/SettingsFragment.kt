@@ -1567,7 +1567,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateActionHints() {
         if (prefs.aboutClicked.not())
-            binding.aboutOlauncher.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_info, 0)
+            val infoIcon = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.ic_info)
+            infoIcon?.setTint(requireContext().menuTextColor(prefs.textStyle(requireContext())))
+            binding.aboutOlauncher.setCompoundDrawablesWithIntrinsicBounds(null, null, infoIcon, null)
     }
 
     override fun onDestroyView() {
