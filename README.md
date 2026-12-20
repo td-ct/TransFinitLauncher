@@ -5,6 +5,9 @@
 It builds on [Olauncher](https://github.com/tanujnotes/Olauncher) by Tanuj M, and is released under the
 same license, the GNU General Public License v3.
 
+The complete commit history is available in [CHANGELOG.md](CHANGELOG.md); detailed release notes are in
+[dist/README.md](dist/README.md).
+
 ## Credits
 
 **Olauncher** - the original, and the reason this app exists at all.
