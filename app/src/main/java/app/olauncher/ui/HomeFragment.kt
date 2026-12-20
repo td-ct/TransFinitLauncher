@@ -980,7 +980,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        if (appTile.packageName != context.packageName) {
+        if (appTile.packageName != requireContext().packageName) {
             menu.add(Menu.NONE, MENU_TILE_UNINSTALL, order++, R.string.app_uninstall)
             order = addDivider(menu, order)
         } else {

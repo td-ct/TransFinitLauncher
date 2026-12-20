@@ -266,8 +266,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         requireContext().createDialog(
             title = R.string.uninstall_app,
             message = R.string.uninstall_export_question,
-            action = R.string.yes,
-            neutral = R.string.no,
+            action = R.string.okay,
+            neutral = R.string.cancel,
             onAction = {
                 exportSettingsNow()
                 launchUninstall()
