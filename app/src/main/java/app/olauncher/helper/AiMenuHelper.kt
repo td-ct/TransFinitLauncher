@@ -135,4 +135,4 @@ object AiMenuHelper {
             }
         }
         return sb.toString().trim()
-    }
+}
