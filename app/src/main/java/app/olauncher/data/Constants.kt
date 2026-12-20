@@ -145,6 +145,8 @@ object Constants {
     const val ALARM_STOPS_URL = "$ALARM_KVG_BASE/geoserviceDispatcher/services/stopinfo/stops?$ALARM_STOPS_BBOX"
     const val ALARM_STOPPOINTS_URL = "$ALARM_KVG_BASE/geoserviceDispatcher/services/stopinfo/stopPoints?$ALARM_STOPS_BBOX"
     const val ALARM_PASSAGES_URL = "$ALARM_KVG_BASE/services/passageInfo/stopPassages/stop"
+    const val ALARM_STOPPOINT_PASSAGES_URL = "$ALARM_KVG_BASE/services/passageInfo/stopPassages/stopPoint"
+    const val ALARM_TRIP_PASSAGES_URL = "$ALARM_KVG_BASE/services/tripInfo/tripPassages"
     const val ALARM_HAFAS_GATE = "https://nahsh.hafas.cloud/gate"
     const val ALARM_DEFAULT_HORIZON_MINUTES = 60
     const val ALARM_ON_TIME_SECONDS = 60

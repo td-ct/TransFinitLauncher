@@ -1,0 +1,104 @@
+package app.olauncher.helper
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DepartureAlarmClientTest {
+
+    @Test
+    fun kvgIdsComeFromLocalGeoserviceInsteadOfDelfiPlatformNumbers() {
+        val stops = JSONArray().put(JSONObject().apply {
+            put("shortName", "1564")
+            put("latitude", 195678765)
+            put("longitude", 36257583)
+        })
+        val points = JSONArray()
+            .put(JSONObject().apply {
+                put("stopPoint", "156401")
+                put("latitude", 195678792)
+                put("longitude", 36258018)
+            })
+            .put(JSONObject().apply {
+                put("stopPoint", "156402")
+                put("latitude", 195678738)
+                put("longitude", 36257148)
+            })
+        val ids = DepartureAlarmClient.parseKvgStopIds(stops, points, 54.3552, 10.07154)
+        assertEquals(listOf("1564"), ids.stops)
+        assertEquals(listOf("156401", "156402"), ids.points)
+        assertFalse(ids.stops.contains("48969"))
+        assertFalse(ids.points.contains("305204"))
+    }
+
+    @Test
+    fun kvgBoardParsesDelayDirectionAndTripId() {
+        val json = JSONObject().put("actual", JSONArray().put(JSONObject().apply {
+            put("patternText", "22")
+            put("plannedTime", "20:54")
+            put("actualTime", "20:53")
+            put("direction", "Schwentinental")
+            put("tripId", "1610077840774826261")
+            put("status", "PREDICTED")
+        }))
+        val entry = DepartureAlarmClient.parseKvgBoard(json).single()
+        assertEquals("22", entry.line)
+        assertEquals("20:54", entry.plannedTime)
+        assertEquals(-60, entry.delaySeconds)
+        assertEquals("Schwentinental", entry.direction)
+        assertEquals("1610077840774826261", entry.trip)
+        assertFalse(entry.cancelled)
+    }
+
+    @Test
+    fun kvgBoardKeepsRecentlyDepartedEarlyTrip() {
+        val json = JSONObject().put("old", JSONArray().put(JSONObject().apply {
+            put("patternText", "22")
+            put("plannedTime", "20:54")
+            put("actualTime", "20:53")
+            put("direction", "Schwentinental")
+            put("tripId", "1610077840774826261")
+            put("status", "DEPARTED")
+        }))
+        val entry = DepartureAlarmClient.parseKvgBoard(json).single()
+        assertEquals(-60, entry.delaySeconds)
+        assertFalse(entry.cancelled)
+    }
+
+    @Test
+    fun kvgBoardKeepsExplicitCancellation() {
+        val json = JSONObject().put("actual", JSONArray().put(JSONObject().apply {
+            put("patternText", "22")
+            put("plannedTime", "20:54")
+            put("direction", "Schwentinental")
+            put("tripId", "1610077840774826261")
+            put("status", "CANCELLED")
+        }))
+        assertTrue(DepartureAlarmClient.parseKvgBoard(json).single().cancelled)
+    }
+
+    @Test
+    fun kvgTripTerminalUsesFinalStopAcrossOldAndActualPassages() {
+        val json = JSONObject()
+            .put("old", JSONArray().put(JSONObject().apply {
+                put("stop_seq_num", "1")
+                put("stop", JSONObject().put("name", "Rungholtplatz"))
+            }))
+            .put("actual", JSONArray()
+                .put(JSONObject().apply {
+                    put("stop_seq_num", "36")
+                    put("stop", JSONObject().put("name", "Klausdorf, Ritzebeker Weg"))
+                })
+                .put(JSONObject().apply {
+                    put("stop_seq_num", "5")
+                    put("stop", JSONObject().put("name", "An der Au"))
+                }))
+        assertEquals(
+            "Klausdorf, Ritzebeker Weg",
+            DepartureAlarmClient.parseKvgTripTerminal(json),
+        )
+    }
+}

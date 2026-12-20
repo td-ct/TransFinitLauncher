@@ -25,16 +25,94 @@ class DepartureAlarmTest {
     }
 
     @Test
+    fun earlyDepartureIsOnTime() {
+        val board = listOf(BoardEntry("91", -60, "18:05"))
+        assertEquals(AlarmStatus.ON_TIME, evaluateDeparture(board, watched, nowMinutes = 18 * 60 + 5, horizonMinutes = 60))
+    }
+
+    @Test
     fun minorWhenSlightlyDelayed() {
         val board = listOf(BoardEntry("91", 240, "18:05"))
         assertEquals(AlarmStatus.MINOR, evaluateDeparture(board, watched, nowMinutes = 18 * 60, horizonMinutes = 60))
     }
 
     @Test
-    fun severeWhenHeavilyDelayedOrCancelled() {
+    fun severeWhenHeavilyDelayed() {
         val board = listOf(BoardEntry("91", 900, "18:05"))
         assertEquals(AlarmStatus.SEVERE, evaluateDeparture(board, watched, nowMinutes = 18 * 60, horizonMinutes = 60))
-        assertEquals(AlarmStatus.SEVERE, evaluateDeparture(emptyList(), watched, nowMinutes = 18 * 60, horizonMinutes = 60))
+    }
+
+    @Test
+    fun emptyBoardIsUnknownInsteadOfCancelled() {
+        assertEquals(AlarmStatus.NONE, evaluateDeparture(emptyList(), watched, nowMinutes = 18 * 60, horizonMinutes = 60))
+    }
+
+    @Test
+    fun ambiguousOppositeDirectionsAreNotGuessed() {
+        val board = listOf(
+            BoardEntry("91", 900, "18:05", direction = "Kiel Rungholtplatz"),
+            BoardEntry("91", 0, "18:05", direction = "Kiel Suchsdorf"),
+        )
+        assertEquals(AlarmStatus.NONE, evaluateDeparture(board, watched, nowMinutes = 18 * 60, horizonMinutes = 60))
+    }
+
+    @Test
+    fun tripIdSelectsLine22DespiteDifferentDirectionNames() {
+        val line22 = watched.copy(
+            line = "22",
+            direction = "Klausdorf Ritzebeker Weg",
+            plannedTime = "20:54",
+            tripId = "2963063",
+        )
+        val board = listOf(
+            BoardEntry("22", 900, "20:54", direction = "Suchsdorf", trip = "2963149"),
+            BoardEntry("22", 0, "20:54", direction = "Schwentinental", trip = "2963063"),
+        )
+        assertEquals(AlarmStatus.ON_TIME, evaluateDeparture(board, line22, nowMinutes = 20 * 60 + 52, horizonMinutes = 60))
+    }
+
+    @Test
+    fun tripTerminalDirectionSelectsLine22DespiteShortLiveDirection() {
+        val line22 = watched.copy(
+            line = "22",
+            direction = "Klausdorf Ritzebeker Weg",
+            plannedTime = "20:54",
+            tripId = "2963063",
+        )
+        val board = listOf(
+            BoardEntry(
+                line = "22",
+                delaySeconds = 900,
+                plannedTime = "20:54",
+                direction = "Suchsdorf",
+                trip = "1610077840775006480",
+                tripDirection = "Rungholtplatz",
+            ),
+            BoardEntry(
+                line = "22",
+                delaySeconds = 0,
+                plannedTime = "20:54",
+                direction = "Schwentinental",
+                trip = "1610077840774826261",
+                tripDirection = "Klausdorf, Ritzebeker Weg",
+            ),
+        )
+        assertEquals(AlarmStatus.ON_TIME, evaluateDeparture(board, line22, nowMinutes = 20 * 60 + 52, horizonMinutes = 60))
+    }
+
+    @Test
+    fun explicitCancellationIsSevere() {
+        val board = listOf(BoardEntry("91", 0, "18:05", trip = "trip-1", cancelled = true))
+        val watchedTrip = watched.copy(tripId = "trip-1")
+        assertEquals(AlarmStatus.SEVERE, evaluateDeparture(board, watchedTrip, nowMinutes = 18 * 60, horizonMinutes = 60))
+    }
+
+    @Test
+    fun statusCacheKeepsEachAlarmStatus() {
+        val raw = alarmStatusCacheJson(mapOf("on-time" to AlarmStatus.ON_TIME, "late" to AlarmStatus.SEVERE))
+        val json = org.json.JSONObject(raw)
+        assertEquals(AlarmStatus.ON_TIME.name, json.optString("on-time"))
+        assertEquals(AlarmStatus.SEVERE.name, json.optString("late"))
     }
 
     @Test

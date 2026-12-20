@@ -7,7 +7,11 @@ import app.olauncher.data.Constants
 import app.olauncher.data.DepartureAlarmCodec
 import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.alarmStatusCacheJson
+import app.olauncher.data.currentMinutesNow
+import app.olauncher.data.departureCandidates
 import app.olauncher.data.evaluateDeparture
+import app.olauncher.data.parseHhMm
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.data.worstStatus
 import kotlinx.coroutines.async
@@ -50,6 +54,8 @@ object DepartureAlarmClient {
     ) {
         fun allPoints(): List<Pair<Double, Double>> = (listOf(lat to lon) + points).distinct()
     }
+
+    internal data class KvgStopIds(val stops: List<String>, val points: List<String>)
 
     fun urlFor(source: String): String = when (source) {
         Constants.ALARM_SOURCE_GTFSDE -> Constants.ALARM_URL_GTFSDE
@@ -656,8 +662,8 @@ object DepartureAlarmClient {
     }
 
     /** Live departure board of a stop; the timetable behind every picker list. */
-    fun fetchBoard(source: String, lat: Double, lon: Double, stopId: String = ""): List<BoardEntry> {
-        if (source == Constants.ALARM_SOURCE_KVG) return fetchKvgBoard(stopId)
+    suspend fun fetchBoard(source: String, lat: Double, lon: Double, stopId: String = ""): List<BoardEntry> {
+        if (source == Constants.ALARM_SOURCE_KVG) return fetchKvgBoard(lat, lon, stopId)
         if (source == Constants.ALARM_SOURCE_VBB) return fetchVbbBoard(lat, lon)
         val json = getJson(urlFor(source) + "?lat=$lat&lon=$lon") ?: return emptyList()
         val at = json.optJSONArray("at") ?: return emptyList()
@@ -669,38 +675,127 @@ object DepartureAlarmClient {
                 plannedTime = entry.optString("p"),
                 direction = entry.optString("dir", entry.optString("direction")),
                 trip = entry.optString("trip", entry.optString("t")),
+                tripDirection = entry.optString("tripDir", entry.optString("terminal")),
+                cancelled = entry.optBoolean("cancelled", entry.optBoolean("c", false)) ||
+                    entry.optString("status").contains("cancel", ignoreCase = true),
             )
         }
     }
 
-    /** KVG live board (Kiel): POST stopPassages with the KVG shortName from the DELFI id (de:01002:<nr>::<p> -> <nr>). */
-    private fun fetchKvgBoard(stopId: String): List<BoardEntry> {
-        val shortName = stopId.substringAfter("de:01002:", "").substringBefore(":")
-        if (shortName.isBlank()) return emptyList()
-        val json = postJson(Constants.ALARM_PASSAGES_URL, "stop=${java.net.URLEncoder.encode(shortName, "UTF-8")}", "application/x-www-form-urlencoded")
-            ?: return emptyList()
-        val out = mutableListOf<BoardEntry>()
-        for (key in listOf("actual", "oldActual")) {
-            val arr = json.optJSONArray(key) ?: continue
-            for (i in 0 until arr.length()) {
-                val d = arr.optJSONObject(i) ?: continue
-                val planned = normalizeHhMm(d.optString("plannedTime"))
-                if (planned.isBlank()) continue
-                val actual = normalizeHhMm(d.optString("actualTime"))
-                val delaySec = if (actual.isBlank()) 0 else {
-                    val p = parseHhMmSafe(planned); val a = parseHhMmSafe(actual)
-                    if (p != null && a != null) (a - p) * 60 else 0
-                }
-                out.add(BoardEntry(
-                    line = d.optString("patternText"),
-                    delaySeconds = delaySec,
-                    plannedTime = planned,
-                    direction = d.optString("direction"),
-                    trip = d.optString("tripId", d.optString("trip")),
-                ))
-            }
+    private val kvgStopIdsCache = java.util.concurrent.ConcurrentHashMap<String, KvgStopIds>()
+
+    internal fun parseKvgStopIds(
+        stops: JSONArray?,
+        stopPoints: JSONArray?,
+        lat: Double,
+        lon: Double,
+    ): KvgStopIds {
+        fun near(objectLat: Double, objectLon: Double): Boolean {
+            if (objectLat == 0.0 || objectLon == 0.0) return false
+            val dx = (objectLon - lon) * 111320.0 * kotlin.math.cos(Math.toRadians(lat))
+            val dy = (objectLat - lat) * 111320.0
+            return kotlin.math.hypot(dx, dy) <= 250.0
         }
-        return out.distinct()
+        val stopIds = (0 until (stops?.length() ?: 0)).mapNotNull { index ->
+            val stop = stops?.optJSONObject(index) ?: return@mapNotNull null
+            val id = stop.optString("shortName")
+            val objectLat = normalizeCoord(stop.optDouble("latitude"), stop.optDouble("lat"))
+            val objectLon = normalizeCoord(stop.optDouble("longitude"), stop.optDouble("lon"))
+            id.takeIf { it.isNotBlank() && near(objectLat, objectLon) }
+        }.distinct()
+        val pointIds = (0 until (stopPoints?.length() ?: 0)).mapNotNull { index ->
+            val point = stopPoints?.optJSONObject(index) ?: return@mapNotNull null
+            val id = point.optString("stopPoint")
+            val objectLat = normalizeCoord(point.optDouble("latitude"), point.optDouble("lat"))
+            val objectLon = normalizeCoord(point.optDouble("longitude"), point.optDouble("lon"))
+            id.takeIf { it.isNotBlank() && near(objectLat, objectLon) }
+        }.distinct()
+        return KvgStopIds(stopIds, pointIds)
+    }
+
+    private suspend fun resolveKvgStopIds(lat: Double, lon: Double, stopId: String): KvgStopIds {
+        val legacyId = stopId.takeIf { it.matches(Regex("\\d+")) }.orEmpty()
+        val fallback = KvgStopIds(listOfNotNull(legacyId.takeIf(String::isNotEmpty)), emptyList())
+        if (lat == 0.0 || lon == 0.0) return fallback
+        val cacheKey = "$lat,$lon"
+        kvgStopIdsCache[cacheKey]?.let { return it }
+        val dLat = 0.0016
+        val dLon = 0.0028
+        val bbox = "top=${((lat + dLat) * 3600000).toInt()}&bottom=${((lat - dLat) * 3600000).toInt()}" +
+            "&left=${((lon - dLon) * 3600000).toInt()}&right=${((lon + dLon) * 3600000).toInt()}"
+        val ids = coroutineScope {
+            val stops = async { getJson("${Constants.ALARM_KVG_BASE}/geoserviceDispatcher/services/stopinfo/stops?$bbox") }
+            val points = async { getJson("${Constants.ALARM_KVG_BASE}/geoserviceDispatcher/services/stopinfo/stopPoints?$bbox") }
+            parseKvgStopIds(
+                stops.await()?.optJSONArray("stops"),
+                points.await()?.optJSONArray("stopPoints"),
+                lat,
+                lon,
+            )
+        }
+        if (ids.stops.isEmpty() && ids.points.isEmpty()) return fallback
+        kvgStopIdsCache[cacheKey] = ids
+        return ids
+    }
+
+    private suspend fun fetchKvgBoard(lat: Double, lon: Double, stopId: String): List<BoardEntry> {
+        val ids = resolveKvgStopIds(lat, lon, stopId)
+        return coroutineScope {
+            val requests = ids.stops.map { id ->
+                async {
+                    val encoded = java.net.URLEncoder.encode(id, "UTF-8")
+                    getJson("${Constants.ALARM_PASSAGES_URL}?stop=$encoded&mode=departure")
+                }
+            } + ids.points.map { id ->
+                async {
+                    val encoded = java.net.URLEncoder.encode(id, "UTF-8")
+                    getJson("${Constants.ALARM_STOPPOINT_PASSAGES_URL}?stopPoint=$encoded&mode=departure")
+                }
+            }
+            requests.awaitAll().flatMap { parseKvgBoard(it) }.distinct()
+        }
+    }
+
+    internal fun parseKvgBoard(json: JSONObject?): List<BoardEntry> {
+        if (json == null) return emptyList()
+        return listOf("actual", "old", "oldActual").flatMap { key ->
+            val array = json.optJSONArray(key) ?: return@flatMap emptyList<BoardEntry>()
+            (0 until array.length()).mapNotNull { index ->
+                val departure = array.optJSONObject(index) ?: return@mapNotNull null
+                val planned = normalizeHhMm(departure.optString("plannedTime"))
+                if (planned.isBlank()) return@mapNotNull null
+                val actualTime = normalizeHhMm(departure.optString("actualTime"))
+                val delay = if (actualTime.isBlank()) 0 else {
+                    val plannedMinutes = parseHhMmSafe(planned)
+                    val actualMinutes = parseHhMmSafe(actualTime)
+                    if (plannedMinutes != null && actualMinutes != null) (actualMinutes - plannedMinutes) * 60 else 0
+                }
+                BoardEntry(
+                    line = departure.optString("patternText"),
+                    delaySeconds = delay,
+                    plannedTime = planned,
+                    direction = departure.optString("direction"),
+                    trip = departure.optString("tripId", departure.optString("trip")),
+                    cancelled = departure.optBoolean("cancelled", false) ||
+                        departure.optString("status").contains("cancel", ignoreCase = true),
+                )
+            }
+        }.distinct()
+    }
+
+    internal fun parseKvgTripTerminal(json: JSONObject?): String {
+        if (json == null) return ""
+        return listOf("old", "actual").flatMap { key ->
+            val array = json.optJSONArray(key) ?: return@flatMap emptyList<JSONObject>()
+            (0 until array.length()).mapNotNull { index -> array.optJSONObject(index) }
+        }.sortedBy { passage -> passage.optString("stop_seq_num").toIntOrNull() ?: Int.MAX_VALUE }
+            .lastOrNull()?.optJSONObject("stop")?.optString("name").orEmpty()
+    }
+
+    private fun fetchKvgTripTerminal(tripId: String): String {
+        if (tripId.isBlank()) return ""
+        val encoded = java.net.URLEncoder.encode(tripId, "UTF-8")
+        return parseKvgTripTerminal(getJson("${Constants.ALARM_TRIP_PASSAGES_URL}?tripId=$encoded&mode=departure"))
     }
 
     /** VBB/BVG live board (Berlin/Brandenburg): stops/nearby by coordinate, then departures of the first stop. */
@@ -715,9 +810,7 @@ object DepartureAlarmClient {
         val deps = json.optJSONArray("departures") ?: return emptyList()
         return (0 until deps.length()).mapNotNull { index ->
             val d = deps.optJSONObject(index) ?: return@mapNotNull null
-            if (d.optBoolean("cancelled", false)) return@mapNotNull null
             val plannedIso = d.optString("plannedWhen").ifBlank { d.optString("when") }
-            val actualIso = d.optString("when").ifBlank { plannedIso }
             if (plannedIso.length < 16) return@mapNotNull null
             BoardEntry(
                 line = (d.optJSONObject("line")?.optString("name") ?: "").removePrefix("Bus ").trim(),
@@ -725,6 +818,7 @@ object DepartureAlarmClient {
                 plannedTime = plannedIso.substring(11, 16),
                 direction = d.optString("direction"),
                 trip = d.optString("tripId", d.optString("trip")),
+                cancelled = d.optBoolean("cancelled", false),
             )
         }
     }
@@ -735,43 +829,118 @@ object DepartureAlarmClient {
         val watched = prefs.getWatchedDepartures()
         if (watched.isEmpty()) return AlarmStatus.NONE
         val today = todayCalendarDay()
-        val bySource = watched.filter { it.runsOn(today) }.groupBy { it.source to it.stopId }
-        val statuses = mutableListOf<AlarmStatus>()
+        val nowMinutes = currentMinutesNow()
+        val horizonMinutes = prefs.alarmHorizonMinutes
+        val statusById = watched.associate { it.id to AlarmStatus.NONE }.toMutableMap()
+        val plannedTerminals = mutableMapOf<String, String>()
+        val liveTerminals = mutableMapOf<String, String>()
+        val nearCache = mutableMapOf<Pair<Double, Double>, List<StopInfo>>()
+
+        fun inHorizon(departure: WatchedDeparture): Boolean {
+            val planned = parseHhMm(departure.plannedTime) ?: return false
+            return planned >= nowMinutes && planned - nowMinutes <= horizonMinutes
+        }
+
+        fun preferStatus(current: AlarmStatus, alternative: AlarmStatus): AlarmStatus = when {
+            current == AlarmStatus.NONE -> alternative
+            current == AlarmStatus.SEVERE && alternative == AlarmStatus.ON_TIME -> alternative
+            current == AlarmStatus.SEVERE && alternative == AlarmStatus.MINOR -> alternative
+            else -> current
+        }
+
+        suspend fun plannedTerminal(tripId: String): String {
+            if (tripId.isBlank()) return ""
+            plannedTerminals[tripId]?.let { return it }
+            val terminal = fetchTripStops(tripId).lastOrNull()?.name.orEmpty()
+            plannedTerminals[tripId] = terminal
+            return terminal
+        }
+
+        suspend fun evaluateBoard(
+            source: String,
+            board: List<BoardEntry>,
+            departure: WatchedDeparture,
+        ): AlarmStatus {
+            val planned = parseHhMm(departure.plannedTime) ?: return AlarmStatus.NONE
+            if (!inHorizon(departure) || board.isEmpty()) {
+                return evaluateDeparture(board, departure, nowMinutes, horizonMinutes)
+            }
+            if (source != Constants.ALARM_SOURCE_KVG) {
+                return evaluateDeparture(board, departure, nowMinutes, horizonMinutes)
+            }
+            val plannedDirection = plannedTerminal(departure.tripId)
+            val candidates = departureCandidates(board, departure, planned)
+            val missingTrips = candidates.map { it.second.trip }.filter(String::isNotBlank).distinct()
+                .filterNot(liveTerminals::containsKey)
+            val fetched = coroutineScope {
+                missingTrips.map { tripId ->
+                    async { tripId to fetchKvgTripTerminal(tripId) }
+                }.awaitAll()
+            }
+            fetched.forEach { (tripId, terminal) -> liveTerminals[tripId] = terminal }
+            val enriched = board.map { entry ->
+                val terminal = liveTerminals[entry.trip]
+                if (terminal.isNullOrBlank()) entry else entry.copy(tripDirection = terminal)
+            }
+            val effectiveDeparture = if (plannedDirection.isBlank()) departure
+            else departure.copy(direction = plannedDirection)
+            return evaluateDeparture(enriched, effectiveDeparture, nowMinutes, horizonMinutes)
+        }
+
+        suspend fun nearStops(departure: WatchedDeparture): List<StopInfo> {
+            val key = departure.lat to departure.lon
+            nearCache[key]?.let { return it }
+            val near = searchStopsNear(departure.lat, departure.lon, r = 250)
+            nearCache[key] = near
+            return near
+        }
+
+        val bySource = watched.filter { it.runsOn(today) }
+            .groupBy { Triple(it.source, it.stopId, it.lat to it.lon) }
         bySource.forEach { (_, group) ->
             val first = group.first()
+            val active = group.filter(::inHorizon)
+            if (active.isEmpty()) return@forEach
             val board = fetchBoard(first.source, first.lat, first.lon, first.stopId)
-            group.forEach { watchedDeparture ->
-                var status = evaluateDeparture(board, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
-                if (status == AlarmStatus.SEVERE && (first.lat != 0.0 || first.lon != 0.0)) {
-                    // The id-based board may cover only one platform of the station. Resolve all
-                    // platforms of the chosen station by its coordinates and query the selected
-                    // live provider for each of them.
-                    val near = searchStopsNear(first.lat, first.lon, r = 250)
-                    val platformBoards = near.flatMap { stop ->
-                        val ids = stop.platformNrs.map { nr -> "de:01002:$nr::" } + listOf(stop.id)
-                        ids.map { sid -> fetchBoard(first.source, first.lat, first.lon, sid) }
-                    }
-                    val merged = (board + platformBoards.flatten()).distinct()
-                    if (merged.isNotEmpty()) {
-                        val alt = evaluateDeparture(merged, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
-                        if (alt != AlarmStatus.SEVERE) status = alt
-                    }
-                    if (status == AlarmStatus.SEVERE) {
-                        // Last resort: nationwide live board by coordinates.
-                        val nationwide = fetchBoard(Constants.ALARM_SOURCE_NAHSH, first.lat, first.lon)
-                        if (nationwide.isNotEmpty()) {
-                            val alt = evaluateDeparture(nationwide, watchedDeparture, horizonMinutes = prefs.alarmHorizonMinutes)
-                            if (alt != AlarmStatus.SEVERE) status = alt
-                        }
+            active.forEach { departure ->
+                var status = evaluateBoard(first.source, board, departure)
+                if ((status == AlarmStatus.NONE || status == AlarmStatus.SEVERE) &&
+                    first.source != Constants.ALARM_SOURCE_KVG && first.lat != 0.0 && first.lon != 0.0
+                ) {
+                    val coordinates = nearStops(first).flatMap { stop ->
+                        stop.allPoints() + stop.pointNrs.values
+                    }.distinct()
+                    for ((lat, lon) in coordinates) {
+                        val platformBoard = fetchBoard(first.source, lat, lon, first.stopId)
+                        if (platformBoard.isEmpty()) continue
+                        val alternative = evaluateBoard(
+                            first.source,
+                            (board + platformBoard).distinct(),
+                            departure,
+                        )
+                        status = preferStatus(status, alternative)
+                        if (status == AlarmStatus.ON_TIME || status == AlarmStatus.MINOR) break
                     }
                 }
-                statuses.add(status)
+                if (status == AlarmStatus.NONE || status == AlarmStatus.SEVERE) {
+                    val regional = regionSourceFor(first.lat, first.lon, first.stopId)
+                    val alternatives = listOf(
+                        regional,
+                        Constants.ALARM_SOURCE_NAHSH,
+                        Constants.ALARM_SOURCE_GTFSDE,
+                    ).filter(String::isNotBlank).distinct().filterNot { it == first.source }
+                    for (source in alternatives) {
+                        val alternativeBoard = fetchBoard(source, first.lat, first.lon, first.stopId)
+                        if (alternativeBoard.isEmpty()) continue
+                        val alternative = evaluateBoard(source, alternativeBoard, departure)
+                        status = preferStatus(status, alternative)
+                        if (status == AlarmStatus.ON_TIME || status == AlarmStatus.MINOR) break
+                    }
+                }
+                statusById[departure.id] = status
             }
         }
-        val worst = worstStatus(statuses)
-        val cache = JSONObject()
-        watched.forEach { cache.put(it.id, worst.name) }
-        prefs.alarmStatusCache = cache.toString()
-        return worst
+        prefs.alarmStatusCache = alarmStatusCacheJson(statusById)
+        return worstStatus(statusById.values)
     }
 }
