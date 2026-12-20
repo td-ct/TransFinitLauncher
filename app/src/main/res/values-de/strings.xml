@@ -229,6 +229,7 @@
     <string name="group_rename_action">Umbenennen</string>
     <string name="group_rename_short">Umbenennen</string>
     <string name="group_level_full">Diese Ebene ist voll</string>
+    <string name="app_uninstall">Deinstallieren</string>
     <string name="tile_app_info">App-Info</string>
     <string name="keep_current">Aktuelles behalten</string>
     <string name="backup_export">Export: Einstellungen und Startbildschirm</string>

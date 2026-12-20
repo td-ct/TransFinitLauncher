@@ -262,11 +262,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun confirmUninstall() {
+        // extra dialog: ask about exporting first, independent of the uninstall action
         requireContext().createDialog(
             title = R.string.uninstall_app,
             message = R.string.uninstall_export_question,
-            action = R.string.backup_export,
-            neutral = R.string.uninstall_app,
+            action = R.string.yes,
+            neutral = R.string.no,
             onAction = {
                 exportSettingsNow()
                 launchUninstall()

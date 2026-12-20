@@ -190,3 +190,4 @@ v0.5.131: AI dialog - prompt copy split into two parts (A–M / N–Z) because t
 v0.5.132: AI dialog can load the AI answer directly from a file (bypasses the ~20k clipboard limit that truncated pasted text); result field filled via activity-level result.
 v0.5.133: AI result parser now supports nested groups (indent stack) - fixes overview groups showing only one entry; prompt now specifies "weitere (x/y)" last-slot overview and automatic more(x/y) paging.
 v0.5.135: paste now inserts at any position (shifts entries, delete closes gaps); AI prompt optionally includes the current menu + note about missing apps; system PACKAGE_ADDED/REMOVED receiver purges uninstalled apps from the menu and shows a hint on the home screen.
+v0.5.136: uninstall row moved to second-to-last (above About); export question as separate yes/no step; robust uninstall() with ACTION_UNINSTALL_PACKAGE/DELETE/details fallbacks; per-app "Uninstall" entry directly under App info in tile menus.

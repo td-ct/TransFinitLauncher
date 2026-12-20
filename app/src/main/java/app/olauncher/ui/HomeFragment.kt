@@ -83,6 +83,7 @@ import app.olauncher.helper.openUrl
 import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showPopupMenu
+import app.olauncher.helper.uninstall
 import app.olauncher.helper.showToast
 import app.olauncher.helper.applyTextStyle
 import app.olauncher.helper.textStyle
@@ -103,6 +104,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     companion object {
         private const val MENU_TILE_APP = 1
         private const val MENU_TILE_MOVE = 2
+        private const val MENU_TILE_UNINSTALL = 94
         private const val MENU_TILE_SELECT = 92
         private const val MENU_TILE_PASTE = 93
         private const val MENU_TILE_ADD = 3
@@ -869,6 +871,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         ) { item ->
             when {
                 item.itemId == MENU_TILE_APP_INFO && appTile != null -> openAppInfo(appTile)
+                item.itemId == MENU_TILE_UNINSTALL && appTile != null -> requireContext().uninstall(appTile.packageName)
                 item.itemId >= MENU_SHORTCUT_BASE && appTile != null ->
                     launchAppShortcut(appTile, shortcuts.getOrNull(item.itemId - MENU_SHORTCUT_BASE) ?: return@showPopupMenu)
                 else -> when (item.itemId) {
@@ -919,6 +922,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         ) { item ->
             when {
                 item.itemId == MENU_TILE_APP_INFO && appTile != null -> openAppInfo(appTile)
+                item.itemId == MENU_TILE_UNINSTALL && appTile != null -> requireContext().uninstall(appTile.packageName)
                 item.itemId >= MENU_SHORTCUT_BASE && appTile != null ->
                     launchAppShortcut(appTile, shortcuts.getOrNull(item.itemId - MENU_SHORTCUT_BASE) ?: return@showPopupMenu)
                 else -> when (item.itemId) {
@@ -976,7 +980,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        order = addDivider(menu, order)
+        if (appTile.packageName != context.packageName) {
+            menu.add(Menu.NONE, MENU_TILE_UNINSTALL, order++, R.string.app_uninstall)
+            order = addDivider(menu, order)
+        } else {
+            order = addDivider(menu, order)
+        }
         shortcuts.forEachIndexed { i, sc ->
             menu.add(Menu.NONE, MENU_SHORTCUT_BASE + i, order++,
                 sc.shortLabel?.toString()?.ifBlank { null } ?: sc.longLabel?.toString() ?: sc.id)

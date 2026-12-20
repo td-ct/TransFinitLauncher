@@ -133,6 +133,16 @@
                     android:text="@string/backup_import" />
 
                 <app.olauncher.ui.widget.OutlinedTextView
+                    android:id="@+id/uninstallApp"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/uninstall_app" />
+
+                <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/aboutOlauncher"
                     style="@style/TextSmall"
                     android:layout_width="wrap_content"
@@ -153,16 +163,6 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="8dp"
                     android:text="@string/set_default_launcher_link" />
-
-                <app.olauncher.ui.widget.OutlinedTextView
-                    android:id="@+id/uninstallApp"
-                    style="@style/TextSmall"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp"
-                    android:text="@string/uninstall_app" />
 
                 <app.olauncher.ui.widget.OutlinedTextView
                     android:id="@+id/externalAi"
