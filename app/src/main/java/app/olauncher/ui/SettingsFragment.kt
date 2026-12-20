@@ -312,7 +312,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setText(R.string.external_ai_copy_1)
                         setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum) { it.first().uppercaseChar() <= 'M' }
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum, appFilter = { it.first().uppercaseChar() <= 'M' })
                             AppLog.log("AI", "prompt part1 chars=${prompt.length}")
                             requireContext().copyToClipboard(prompt)
                             requireContext().showToast(R.string.copied_to_clipboard)
@@ -322,7 +322,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setText(R.string.external_ai_copy_2)
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum) { it.first().uppercaseChar() > 'M' }
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum, appFilter = { it.first().uppercaseChar() > 'M' })
                             AppLog.log("AI", "prompt part2 chars=${prompt.length}")
                             requireContext().copyToClipboard(prompt)
                             requireContext().showToast(R.string.copied_to_clipboard)
