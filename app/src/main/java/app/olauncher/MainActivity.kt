@@ -23,10 +23,12 @@ import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.purgePackage
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenDays
 import app.olauncher.helper.AiPending
+import app.olauncher.helper.AppLog
 import app.olauncher.helper.ImportPending
 import app.olauncher.helper.SettingsBackup
 import app.olauncher.helper.hasBeenHours
@@ -185,6 +187,27 @@ class MainActivity : AppCompatActivity() {
         isResumed = true
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
+        try {
+            val filter = android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
+                addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
+                addDataScheme("package")
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                registerReceiver(packageReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+            else
+                registerReceiver(packageReceiver, filter)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try {
+            unregisterReceiver(packageReceiver)
+        } catch (e: Exception) {
+        }
     }
 
     private fun registerShortcutCallback() {
@@ -364,7 +387,9 @@ class MainActivity : AppCompatActivity() {
                     var changed = false
                     for (slot in 1..prefs.homeAppsNum) {
                         val g = prefs.getHomeGroup(slot) ?: continue
-                        val (g2, ch) = g.purgePackage(pkg)
+                        val pr = g.purgePackage(pkg)
+                        val g2 = pr.first
+                        val ch = pr.second
                         if (ch) {
                             prefs.setHomeGroup(slot, g2)
                             changed = true
@@ -392,30 +417,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        val filter = android.content.IntentFilter().apply {
-            addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
-            addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
-            addDataScheme("package")
-        }
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= 33)
-                registerReceiver(packageReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
-            else
-                registerReceiver(packageReceiver, filter)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        try {
-            unregisterReceiver(packageReceiver)
-        } catch (e: Exception) {
-        }
-    }
 
     override fun onDestroy() {
         messageDialog?.dismiss()
