@@ -238,6 +238,10 @@ class Prefs(context: Context) {
         get() = prefs.getInt(WALLPAPER_BRIGHTNESS_THRESHOLD, 128).coerceIn(0, 255)
         set(value) = prefs.edit { putInt(WALLPAPER_BRIGHTNESS_THRESHOLD, value.coerceIn(0, 255)).apply() }
 
+    var lastAppEvent: String
+        get() = prefs.getString("LAST_APP_EVENT", "") ?: ""
+        set(value) = prefs.edit { putString("LAST_APP_EVENT", value); apply() }
+
     var downloadsTreeUri: String
         get() = prefs.getString("DOWNLOADS_TREE_URI", "") ?: ""
         set(value) = prefs.edit { putString("DOWNLOADS_TREE_URI", value); apply() }

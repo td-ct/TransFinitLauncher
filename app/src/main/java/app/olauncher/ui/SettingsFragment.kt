@@ -329,6 +329,17 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         }
                     })
                     addView(android.widget.TextView(context).apply {
+                        setText(R.string.external_ai_copy_menu)
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                        setOnClickListener {
+                            val menu = AiMenuHelper.currentMenuText(prefs)
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum, includeMenu = true, menuText = menu)
+                            AppLog.log("AI", "prompt+menu chars=${prompt.length}")
+                            requireContext().copyToClipboard(prompt)
+                            requireContext().showToast(R.string.copied_to_clipboard)
+                        }
+                    })
+                    addView(android.widget.TextView(context).apply {
                         setText(R.string.external_ai_share)
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {

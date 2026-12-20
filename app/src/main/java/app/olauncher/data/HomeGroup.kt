@@ -216,3 +216,20 @@ object HomeGroupCodec {
         else -> null
     }
 }
+
+/** Remove every App tile with the given package, recursively. Returns true if anything changed. */
+fun HomeTile.Group.purgePackage(pkg: String): Pair<HomeTile.Group, Boolean> {
+    var changed = false
+    val newChildren = children.mapNotNull { c ->
+        when (c) {
+            is HomeTile.App -> if (c.packageName == pkg) { changed = true; null } else c
+            is HomeTile.Group -> {
+                val (g2, ch) = c.purgePackage(pkg)
+                if (ch) changed = true
+                g2
+            }
+            else -> c
+        }
+    }
+    return (if (changed) copy(children = newChildren) else this) to changed
+}

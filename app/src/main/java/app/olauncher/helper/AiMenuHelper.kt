@@ -16,7 +16,7 @@ import app.olauncher.data.HomeTile
  */
 object AiMenuHelper {
 
-    fun buildPrompt(context: Context, homeAppsNum: Int, maxPerGroup: Int = 12, appFilter: (String) -> Boolean = { true }): String {
+    fun buildPrompt(context: Context, homeAppsNum: Int, maxPerGroup: Int = 12, appFilter: (String) -> Boolean = { true }, includeMenu: Boolean = false, menuText: String = ""): String {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = pm.queryIntentActivities(intent, 0)
@@ -51,6 +51,13 @@ object AiMenuHelper {
             appendLine("INSTALLED APPS (${apps.size} total) - format: - name (package) #categoryNumber (0 = uncategorized):")
             appendLine(appLines)
             appendLine()
+            if (includeMenu) {
+                appendLine()
+                appendLine("CURRENT MENU STRUCTURE (keep it unless the user's criteria say otherwise):")
+                appendLine(menuText)
+                appendLine()
+                appendLine("The list above contains ALL installed apps; apps already placed in the current menu must not be duplicated.")
+            }
             appendLine("The user will append their own sorting criteria below. Apply them to the list above.")
         }
     }
@@ -99,3 +106,33 @@ object AiMenuHelper {
         return root.children.map { c -> if (c is Node) toTile(c) else c as HomeTile }.take(homeAppsNum)
     }
 }
+    /** Serialize the current home menu as prompt lines (for the "extend existing menu" prompt). */
+    fun currentMenuText(prefs: app.olauncher.data.Prefs): String {
+        val sb = StringBuilder()
+        fun walk(children: List<app.olauncher.data.HomeTile>, indent: Int) {
+            for (t in children) {
+                val pad = " ".repeat(indent)
+                when (t) {
+                    is app.olauncher.data.HomeTile.App -> sb.appendLine("$pad- ${t.label} (${t.packageName})")
+                    is app.olauncher.data.HomeTile.Group -> {
+                        sb.appendLine("$pad- ${t.label}:")
+                        walk(t.children, indent + 2)
+                    }
+                    else -> {}
+                }
+            }
+        }
+        for (slot in 1..prefs.homeAppsNum) {
+            val t = prefs.getSlotTile(slot)
+            if (t is app.olauncher.data.HomeTile.Empty) continue
+            when (t) {
+                is app.olauncher.data.HomeTile.App -> sb.appendLine("- ${t.label} (${t.packageName})")
+                is app.olauncher.data.HomeTile.Group -> {
+                    sb.appendLine("- ${t.label}:")
+                    walk(t.children, 2)
+                }
+                else -> {}
+            }
+        }
+        return sb.toString().trim()
+    }

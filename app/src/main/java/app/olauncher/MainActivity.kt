@@ -354,6 +354,69 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val packageReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            when (intent.action) {
+                android.content.Intent.ACTION_PACKAGE_REMOVED -> {
+                    if (intent.getBooleanExtra(android.content.Intent.EXTRA_REPLACING, false)) return
+                    val prefs = Prefs(context)
+                    var changed = false
+                    for (slot in 1..prefs.homeAppsNum) {
+                        val g = prefs.getHomeGroup(slot) ?: continue
+                        val (g2, ch) = g.purgePackage(pkg)
+                        if (ch) {
+                            prefs.setHomeGroup(slot, g2)
+                            changed = true
+                        }
+                    }
+                    // also top-level app slots
+                    for (slot in 1..prefs.homeAppsNum) {
+                        val t = prefs.getSlotTile(slot)
+                        if (t is app.olauncher.data.HomeTile.App && t.packageName == pkg) {
+                            prefs.setSlotTile(slot, app.olauncher.data.HomeTile.Empty)
+                            changed = true
+                        }
+                    }
+                    if (changed) {
+                        prefs.lastAppEvent = "app_removed:$pkg"
+                        AppLog.log("Pkg", "removed from menu: $pkg")
+                    }
+                }
+                android.content.Intent.ACTION_PACKAGE_ADDED -> {
+                    if (intent.getBooleanExtra(android.content.Intent.EXTRA_REPLACING, false)) return
+                    Prefs(context).lastAppEvent = "app_added:$pkg"
+                    AppLog.log("Pkg", "installed: $pkg")
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val filter = android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
+            addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
+            addDataScheme("package")
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                registerReceiver(packageReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+            else
+                registerReceiver(packageReceiver, filter)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try {
+            unregisterReceiver(packageReceiver)
+        } catch (e: Exception) {
+        }
+    }
+
     override fun onDestroy() {
         messageDialog?.dismiss()
         messageDialog = null

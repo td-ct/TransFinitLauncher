@@ -189,3 +189,4 @@ v0.5.130: AI dialog entry "Open installed AI app" - copies the prompt and deep-l
 v0.5.131: AI dialog - prompt copy split into two parts (A–M / N–Z) because the clipboard truncates long text; share via ACTION_SEND chooser (any AI app, e.g. Mistral); file export crash fixed (try/catch + log).
 v0.5.132: AI dialog can load the AI answer directly from a file (bypasses the ~20k clipboard limit that truncated pasted text); result field filled via activity-level result.
 v0.5.133: AI result parser now supports nested groups (indent stack) - fixes overview groups showing only one entry; prompt now specifies "weitere (x/y)" last-slot overview and automatic more(x/y) paging.
+v0.5.135: paste now inserts at any position (shifts entries, delete closes gaps); AI prompt optionally includes the current menu + note about missing apps; system PACKAGE_ADDED/REMOVED receiver purges uninstalled apps from the menu and shows a hint on the home screen.

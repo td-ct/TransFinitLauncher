@@ -358,6 +358,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 prefs.homeBottomAlignment = false
                 setHomeAlignment()
             }
+            val appEvent = prefs.lastAppEvent
+            if (appEvent.isNotBlank()) {
+                val msg = if (appEvent.startsWith("app_added:"))
+                    getString(R.string.app_event_added, appEvent.removePrefix("app_added:"))
+                else
+                    getString(R.string.app_event_removed, appEvent.removePrefix("app_removed:"))
+                binding.firstRunTips.text = msg
+                binding.firstRunTips.visibility = View.VISIBLE
+                return@Observer
+            }
             if (binding.firstRunTips.isVisible) return@Observer
             binding.setDefaultLauncher.isVisible = it.not() && prefs.hideSetDefaultLauncher.not()
         })
@@ -851,7 +861,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 if (groupTile != null)
                     menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
                 menu.add(Menu.NONE, MENU_TILE_SELECT, order++, R.string.tile_select)
-                if (pendingMove != null && tile is HomeTile.Empty)
+                if (pendingMove != null)
                     menu.add(Menu.NONE, MENU_TILE_PASTE, order++, R.string.tile_paste)
                 menu.add(Menu.NONE, MENU_TILE_ADD, order++, R.string.tile_add)
                 menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
@@ -902,7 +912,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 if (groupTile != null)
                     menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
                 menu.add(Menu.NONE, MENU_TILE_SELECT, order++, R.string.tile_select)
-                if (pendingMove != null && tile is HomeTile.Empty)
+                if (pendingMove != null)
                     menu.add(Menu.NONE, MENU_TILE_PASTE, order++, R.string.tile_paste)
                 menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
             },
@@ -1110,7 +1120,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             is MoveSource.Tree -> mutateCurrentGroup { g -> g.removeAt(src.path.last()) }
         }
         when (target) {
-            is MoveSource.Slot -> prefs.setSlotTile(target.slot, tile)
+            is MoveSource.Slot -> {
+                // insert at slot, shifting the rest right; last one falls off if full
+                val n = prefs.homeAppsNum
+                val moved = (n downTo target.slot + 1).map { prefs.getSlotTile(it - 1) }
+                for (i in target.slot + 1..n) prefs.setSlotTile(i, moved[i - target.slot - 1])
+                prefs.setSlotTile(target.slot, tile)
+            }
             is MoveSource.Tree -> mutateCurrentGroup { g -> g.insertAt(target.path.last(), tile) }
         }
         pendingMove = null

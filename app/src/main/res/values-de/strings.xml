@@ -121,12 +121,15 @@
     <string name="set_default_launcher_link">Als Standard-Launcher festlegen (Systemmenü)</string>
     <string name="uninstall_app">TransFinitLauncher deinstallieren</string>
     <string name="uninstall_export_question">Einstellungen und Startbildschirm vor dem Deinstallieren exportieren?</string>
+    <string name="app_event_added">Neu installiert: %1$s</string>
+    <string name="app_event_removed">App deinstalliert und aus dem Menü entfernt: %1$s</string>
     <string name="external_ai">Externe KI verwenden</string>
     <string name="external_ai_info">Kopiere den Prompt (mit deinen installierten Apps) in die Zwischenablage, füge ihn in eine beliebige KI ein, ergänze deine Sortierkriterien und füge das Ergebnis der KI in das untere Feld ein. „Anwenden“ ersetzt die komplette Menüstruktur.</string>
     <string name="external_ai_copy_1">Prompt Teil 1 kopieren (A–M)</string>
     <string name="external_ai_copy_2">Prompt Teil 2 kopieren (N–Z)</string>
     <string name="external_ai_share">Prompt teilen über… (z. B. Mistral AI)</string>
     <string name="external_ai_load_file">KI-Antwort aus Datei laden…</string>
+    <string name="external_ai_copy_menu">Prompt + aktuelles Menü kopieren (erweitern)</string>
     <string name="external_ai_export_file">Prompt als Datei exportieren (Downloads)</string>
     <string name="external_ai_result_hint">Ergebnis der KI hier einfügen (Menüzeilen)…</string>
     <string name="external_ai_apply">Menüstruktur anwenden</string>
