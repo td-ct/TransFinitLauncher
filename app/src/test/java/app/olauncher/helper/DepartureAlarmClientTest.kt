@@ -101,4 +101,56 @@ class DepartureAlarmClientTest {
             DepartureAlarmClient.parseKvgTripTerminal(json),
         )
     }
+
+    @Test
+    fun plannedBoardWindowsUsePreviousServiceDayForNightTrips() {
+        val windows = DepartureAlarmClient.plannedBoardWindows("20261221")
+
+        assertEquals(
+            DepartureAlarmClient.PlannedBoardWindow("20261221", "00:00", 1440, false),
+            windows[0],
+        )
+        assertEquals(
+            DepartureAlarmClient.PlannedBoardWindow("20261220", "24:00", 360, true),
+            windows[1],
+        )
+        assertEquals("20251231", DepartureAlarmClient.plannedBoardWindows("20260101")[1].day)
+    }
+
+    @Test
+    fun previousNightBoardMapsAfterMidnightTimesToCurrentDay() {
+        val json = JSONObject().put("deps", JSONArray()
+            .put(JSONObject().apply {
+                put("line", "N22")
+                put("depMin", 1467)
+                put("dep", "24:27")
+                put("dir", "Kiel Rungholtplatz")
+                put("trip", "2957523")
+            })
+            .put(JSONObject().apply {
+                put("line", "N22")
+                put("depMin", 1702)
+                put("dep", "28:22")
+                put("dir", "Kiel Rungholtplatz")
+                put("trip", "2957527")
+            }))
+
+        val passages = DepartureAlarmClient.parseBoard(json, afterMidnight = true)
+
+        assertEquals(listOf("00:27", "04:22"), passages.map { it.time })
+        assertEquals(listOf("2957523", "2957527"), passages.map { it.trip })
+        assertTrue(passages.all { it.direction == "Kiel Rungholtplatz" })
+    }
+
+    @Test
+    fun currentDayBoardDropsTripsBelongingToTheNextDay() {
+        val json = JSONObject().put("deps", JSONArray().put(JSONObject().apply {
+            put("line", "N22")
+            put("depMin", 1467)
+            put("dep", "24:27")
+            put("dir", "Kiel Rungholtplatz")
+        }))
+
+        assertTrue(DepartureAlarmClient.parseBoard(json, afterMidnight = false).isEmpty())
+    }
 }

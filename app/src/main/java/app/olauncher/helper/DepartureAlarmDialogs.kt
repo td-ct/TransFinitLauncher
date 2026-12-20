@@ -214,18 +214,25 @@ private fun Fragment.showAddDepartureDialog() {
         daysHeader?.text = getString(R.string.alarm_days)
     }
 
-    fun loadDayPassages(day: Int, onLoaded: (() -> Unit)? = null) {
+    fun loadDayPassages(day: Int, force: Boolean = false, onLoaded: (() -> Unit)? = null) {
         val selected = stop ?: return
         val key = dayParam(day)
-        if (loadedDays.contains(key) && dayPassageCache.containsKey(key)) {
+        if (!force && loadedDays.contains(key) && dayPassageCache.containsKey(key)) {
             refreshLineRows()
             onLoaded?.invoke()
             return
         }
         loadedDays.add(key)
         GlobalScope.launch(Dispatchers.IO) {
-            val result = DepartureAlarmClient.fetchPlannedDepartures(selected.lat, selected.lon, key)
-            if (result.isNotEmpty()) dayPassageCache[key] = result
+            val result = DepartureAlarmClient.fetchPlannedDepartures(
+                selected.lat,
+                selected.lon,
+                key,
+                selected.allPoints() + selected.pointNrs.values,
+            )
+            if (result.isNotEmpty()) {
+                dayPassageCache[key] = (dayPassageCache[key].orEmpty() + result).distinct()
+            }
             val error = DepartureAlarmClient.lastBoardError
             launch(Dispatchers.Main) {
                 if (result.isEmpty() && error != null)
@@ -242,7 +249,7 @@ private fun Fragment.showAddDepartureDialog() {
                     dayRetries[key] = (dayRetries[key] ?: 0) + 1
                     GlobalScope.launch(Dispatchers.IO) {
                         delay(2000)
-                        loadDayPassages(day)
+                        loadDayPassages(day, force = true)
                     }
                 }
             }
@@ -251,6 +258,7 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun loadAllDays() {
         val selected = stop ?: return
+        val firstDay = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
         catalogJob?.cancel()
         catalogJob = GlobalScope.launch(Dispatchers.IO) {
           try {
@@ -296,7 +304,11 @@ private fun Fragment.showAddDepartureDialog() {
                 }
                 refreshLineRows()
                 onDayLoaded?.invoke()
-                if (catalog.isEmpty()) DAY_ORDER.forEach { day -> loadDayPassages(day) }
+                if (catalog.isEmpty()) {
+                    DAY_ORDER.forEach { day -> loadDayPassages(day) }
+                } else {
+                    loadDayPassages(firstDay, force = true)
+                }
             }
           } catch (e: Exception) {
             launch(Dispatchers.Main) {
@@ -332,20 +344,11 @@ private fun Fragment.showAddDepartureDialog() {
         else -> R.string.alarm_source_gtfsde
     }
 
-    fun timesForDay(day: Int): List<String> {
-        val key = dayParam(day)
-        val cached = dayPassageCache[key]
-        val all = allPassages()
-        if (cached == null && all.isEmpty()) return emptyList()
-        fun List<DepartureAlarmClient.Passage>.byLineDir(): List<String> = filter {
-            normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
-        }.map { it.time }
-        fun List<DepartureAlarmClient.Passage>.byLine(): List<String> = filter {
-            normLine(it.line) == normLine(line)
-        }.map { it.time }
-        return (cached?.byLineDir().orEmpty().ifEmpty { cached?.byLine().orEmpty() }
-            .ifEmpty { all.byLineDir() }.ifEmpty { all.byLine() }).distinct().sortedWith(::compareLines)
-    }
+    fun timesForDay(day: Int): List<String> = passageTimesForDay(
+        dayPassageCache[dayParam(day)].orEmpty(),
+        line,
+        direction,
+    )
 
     fun showPicker(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
         if (items.isEmpty()) {
@@ -899,6 +902,17 @@ private fun compareLines(a: String, b: String): Int {
 
 private fun Fragment.restyle(view: View) {
     view.applyTextStyleRecursively(Prefs(requireContext()).textStyle(requireContext()))
+}
+
+internal fun passageTimesForDay(
+    passages: List<DepartureAlarmClient.Passage>,
+    line: String,
+    direction: String,
+): List<String> {
+    if (line.isBlank() || direction.isBlank()) return emptyList()
+    return passages.filter {
+        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
+    }.map { it.time }.distinct().sortedWith(::compareLines)
 }
 
 private fun normLine(l: String): String =

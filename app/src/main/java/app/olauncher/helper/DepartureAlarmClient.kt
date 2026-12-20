@@ -457,6 +457,30 @@ object DepartureAlarmClient {
     @Volatile
     var lastBoardError: String? = null
 
+    internal data class PlannedBoardWindow(
+        val day: String,
+        val time: String,
+        val durationMinutes: Int,
+        val afterMidnight: Boolean,
+    )
+
+    internal fun plannedBoardWindows(effectiveDay: String): List<PlannedBoardWindow> {
+        val previousDay = run {
+            val c = java.util.Calendar.getInstance()
+            c.set(
+                effectiveDay.substring(0, 4).toInt(),
+                effectiveDay.substring(4, 6).toInt() - 1,
+                effectiveDay.substring(6, 8).toInt()
+            )
+            c.add(java.util.Calendar.DAY_OF_YEAR, -1)
+            "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+        }
+        return listOf(
+            PlannedBoardWindow(effectiveDay, "00:00", 1440, false),
+            PlannedBoardWindow(previousDay, "24:00", 360, true),
+        )
+    }
+
     suspend fun fetchPlannedDepartures(
         lat: Double,
         lon: Double,
@@ -472,18 +496,8 @@ object DepartureAlarmClient {
             val c = java.util.Calendar.getInstance()
             "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
         }
-        val nextDay = run {
-            val c = java.util.Calendar.getInstance()
-            c.set(
-                effectiveDay.substring(0, 4).toInt(),
-                effectiveDay.substring(4, 6).toInt() - 1,
-                effectiveDay.substring(6, 8).toInt()
-            )
-            c.add(java.util.Calendar.DAY_OF_YEAR, 1)
-            "%04d%02d%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
-        }
         val dayParam = "&day=$effectiveDay"
-        val nextParam = "&day=$nextDay"
+        val requestWindows = plannedBoardWindows(effectiveDay)
         val coords = (listOf(lat to lon) + extraPoints).distinct().filter { (la, lo) ->
             la in 47.0..55.6 && lo in 5.8..15.2
         }
@@ -493,16 +507,14 @@ object DepartureAlarmClient {
         }
         val windows = coroutineScope {
             coords.flatMap { (la, lo) ->
-                listOf(
-                    "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=00:00&dur=1440&limit=200$dayParam" to false,
-                    // after-midnight trips (night lines) of the previous day: query NEXT day 00:00-06:00
-                    "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=00:00&dur=360&limit=200$nextParam" to false,
-                ).map { (url, afterMidnight) ->
+                requestWindows.map { window ->
+                    val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=${window.time}" +
+                        "&dur=${window.durationMinutes}&limit=200&day=${window.day}"
                     async {
                         val json = getJson(url)
                         if (json != null && json.optBoolean("ok", true) == false)
                             lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
-                        parseBoard(json, afterMidnight)
+                        parseBoard(json, window.afterMidnight)
                     }
                 }
             }.awaitAll()
@@ -628,11 +640,12 @@ object DepartureAlarmClient {
         return Passage(line, d.optString("dir"), time, platform, d.optString("trip"), d.optInt("seq", -1))
     }
 
-    private fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
+    internal fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
         if (json == null) return emptyList()
         val deps = json.optJSONArray("deps") ?: return emptyList()
         return (0 until deps.length()).mapNotNull { index ->
             val d = deps.optJSONObject(index) ?: return@mapNotNull null
+            if (!afterMidnight && d.optInt("depMin", -1) >= 1440) return@mapNotNull null
             parsePassage(d, afterMidnight)
         }.distinct().sortedBy { it.time }
     }
