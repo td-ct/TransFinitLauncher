@@ -36,6 +36,7 @@ import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.DialogWallpaperKeywordBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.AiMenuHelper
+import app.olauncher.helper.AiPending
 import app.olauncher.helper.AppLog
 import app.olauncher.helper.ImportPending
 import app.olauncher.helper.DepartureAlarmClient
@@ -90,6 +91,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var dialog: OlDialog? = null
     private var pickedColor = 0
     private var colorPreview: View? = null
+    private var aiResultField: android.widget.EditText? = null
     private var colorHex: TextView? = null
 
     private fun writeToDownloads(fileName: String, bytes: ByteArray, mime: String): Boolean {
@@ -162,6 +164,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     override fun onResume() {
+        AiPending.text?.let { t ->
+            AiPending.text = null
+            aiResultField?.setText(t)
+            AppLog.log("AI", "result field filled from file chars=${t.length}")
+        }
         ImportPending.uri?.let { pending ->
             ImportPending.uri = null
             AppLog.log("Import", "resumed with pending uri=$pending")
@@ -282,7 +289,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun showExternalAiDialog() {
-        var resultField: android.widget.EditText? = null
         val dialog = requireContext().createDialog(
             title = R.string.external_ai,
             action = R.string.external_ai_apply,
@@ -356,7 +362,24 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                             }
                         }
                     })
-                    resultField = android.widget.EditText(context).apply {
+                    addView(android.widget.TextView(context).apply {
+                        setText(R.string.external_ai_load_file)
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                        setOnClickListener {
+                            try {
+                                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = "text/plain"
+                                }
+                                @Suppress("DEPRECATION")
+                                startActivityForResult(intent, 4712)
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                                requireContext().showToast(R.string.backup_failed)
+                            }
+                        }
+                    })
+                    aiResultField = android.widget.EditText(context).apply {
                         hint = getString(R.string.external_ai_result_hint)
                         minLines = 6
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
@@ -365,7 +388,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 }
             },
             onAction = {
-                val text = resultField?.text?.toString().orEmpty()
+                val text = aiResultField?.text?.toString().orEmpty()
                 if (text.isBlank()) return@createDialog
                 val tiles = AiMenuHelper.parseResult(requireContext(), text, prefs.homeAppsNum)
                 for (i in 1..prefs.homeAppsNum) {

@@ -26,3 +26,9 @@ object ImportPending {
     @Volatile
     var uri: android.net.Uri? = null
 }
+
+/** Pending AI result text loaded from a file via Activity-level onActivityResult. */
+object AiPending {
+    @Volatile
+    var text: String? = null
+}

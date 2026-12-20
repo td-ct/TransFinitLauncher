@@ -226,6 +226,7 @@
     <string name="external_ai_copy_1">Copy prompt part 1 (A–M)</string>
     <string name="external_ai_copy_2">Copy prompt part 2 (N–Z)</string>
     <string name="external_ai_share">Share prompt via… (e.g. Mistral AI)</string>
+    <string name="external_ai_load_file">Load AI result from file…</string>
     <string name="external_ai_export_file">Export prompt as file (Downloads)</string>
     <string name="external_ai_result_hint">Paste the AI result here (menu lines)…</string>
     <string name="external_ai_apply">Apply menu structure</string>

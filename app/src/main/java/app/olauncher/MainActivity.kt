@@ -26,6 +26,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenDays
+import app.olauncher.helper.AiPending
 import app.olauncher.helper.ImportPending
 import app.olauncher.helper.SettingsBackup
 import app.olauncher.helper.hasBeenHours
@@ -374,6 +375,17 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == 4711 && resultCode == Activity.RESULT_OK && data?.data != null) {
             ImportPending.uri = data.data
             app.olauncher.helper.AppLog.log("Import", "activity-level onActivityResult uri=${data.data}")
+        }
+        if (requestCode == 4712 && resultCode == Activity.RESULT_OK && data?.data != null) {
+            try {
+                val text = contentResolver.openInputStream(data.data!!)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                if (!text.isNullOrEmpty()) {
+                    AiPending.text = text
+                    app.olauncher.helper.AppLog.log("AI", "result file loaded chars=${text.length}")
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
         when (requestCode) {
             Constants.REQUEST_CODE_ENABLE_ADMIN -> {
