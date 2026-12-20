@@ -705,9 +705,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         visible.forEachIndexed { i, tile -> addGroupTileView(tile, from + i) }
         val more = layoutInflater
             .inflate(R.layout.adapter_home_tile, binding.homeAppsLayout, false) as TextView
-        more.text = getString(R.string.tile_more) + " (${page + 1}/$pageCount)"
+        more.text = "(${page + 1}/$pageCount)"
         more.gravity = prefs.homeAlignment
         more.tag = -1
+        more.applyTextStyle(prefs.textStyle(requireContext()))
         more.setOnTouchListener(object : ViewSwipeTouchListener(requireContext(), more) {
             override fun onClick(view: View) {
                 groupPages[key] = (page + 1) % pageCount
@@ -724,6 +725,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         view.text = tile.label
         view.gravity = prefs.homeAlignment
         view.tag = index
+        view.applyTextStyle(prefs.textStyle(requireContext()))
         view.setOnTouchListener(getGroupTileTouchListener(requireContext(), view))
         binding.homeAppsLayout.addView(view)
         groupTileViews.add(view)
