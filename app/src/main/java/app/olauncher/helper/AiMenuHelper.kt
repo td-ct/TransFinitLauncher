@@ -105,7 +105,6 @@ object AiMenuHelper {
             })
         return root.children.map { c -> if (c is Node) toTile(c) else c as HomeTile }.take(homeAppsNum)
     }
-}
     /** Serialize the current home menu as prompt lines (for the "extend existing menu" prompt). */
     fun currentMenuText(prefs: app.olauncher.data.Prefs): String {
         val sb = StringBuilder()
