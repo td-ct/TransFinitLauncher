@@ -271,6 +271,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             else -> {
                 try { // Launch app
                     val appLocation = view.tag.toString().toInt()
+                    if (appLocation == -1) {
+                        val slots = (1..256).filter { prefs.getSlotTile(it) !is HomeTile.Empty }
+                        val pageSize = homeSlotViews().size.coerceAtLeast(1)
+                        val pageCount = (slots.size + pageSize - 2) / (pageSize - 1).coerceAtLeast(1)
+                        homePage = (homePage + 1) % pageCount
+                        populateHomeScreen(false)
+                        return
+                    }
                     homeAppClicked(appLocation)
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -303,16 +311,20 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             )
     }
 
+    private fun slotOf(view: View, fallback: Int): Int = (view.tag as? Int)?.takeIf { it > 0 } ?: fallback
+
+    private var homePage = 0
+
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.homeApp1 -> showSlotMenu(1)
-            R.id.homeApp2 -> showSlotMenu(2)
-            R.id.homeApp3 -> showSlotMenu(3)
-            R.id.homeApp4 -> showSlotMenu(4)
-            R.id.homeApp5 -> showSlotMenu(5)
-            R.id.homeApp6 -> showSlotMenu(6)
-            R.id.homeApp7 -> showSlotMenu(7)
-            R.id.homeApp8 -> showSlotMenu(8)
+            R.id.homeApp1 -> showSlotMenu(slotOf(view, 1))
+            R.id.homeApp2 -> showSlotMenu(slotOf(view, 2))
+            R.id.homeApp3 -> showSlotMenu(slotOf(view, 3))
+            R.id.homeApp4 -> showSlotMenu(slotOf(view, 4))
+            R.id.homeApp5 -> showSlotMenu(slotOf(view, 5))
+            R.id.homeApp6 -> showSlotMenu(slotOf(view, 6))
+            R.id.homeApp7 -> showSlotMenu(slotOf(view, 7))
+            R.id.homeApp8 -> showSlotMenu(slotOf(view, 8))
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -512,30 +524,45 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         resetGroupState()
 
         clearGroupTiles()
-        val homeAppsNum = prefs.homeAppsNum
-        if (homeAppsNum == 0) return
-
-        homeSlotViews().forEachIndexed { index, view ->
-            val slot = index + 1
-            if (slot > homeAppsNum) {
+        val views = homeSlotViews()
+        val pageSize = views.size.coerceAtLeast(1) // 8 by default; no hard limit anymore
+        // gather all occupied top-level slots (1..256), ordered
+        val slots = (1..256).filter { prefs.getSlotTile(it) !is HomeTile.Empty }
+        if (slots.isEmpty()) {
+            views.forEach { it.visibility = View.GONE }
+            return
+        }
+        val pageCount = (slots.size + pageSize - 2) / (pageSize - 1).coerceAtLeast(1)
+        homePage = homePage.coerceIn(0, pageCount - 1)
+        val pageSlots = if (slots.size <= pageSize) slots
+        else slots.subList(homePage * (pageSize - 1), minOf((homePage + 1) * (pageSize - 1), slots.size))
+        val showPager = slots.size > pageSize
+        views.forEachIndexed { index, view ->
+            if (index < pageSlots.size) {
+                val slot = pageSlots[index]
+                view.visibility = View.VISIBLE
+                view.tag = slot
+                val slotGroup = prefs.getHomeGroup(slot)
+                if (slotGroup != null) {
+                    view.text = slotGroup.label
+                    return@forEachIndexed
+                }
+                val installed = setHomeAppText(
+                    view,
+                    prefs.getAppName(slot),
+                    prefs.getAppPackage(slot),
+                    prefs.getAppUser(slot),
+                    prefs.getIsShortcut(slot),
+                    prefs.getShortcutId(slot),
+                )
+                if (!installed) prefs.clearHomeApp(slot)
+            } else if (showPager && index == pageSize - 1) {
+                view.visibility = View.VISIBLE
+                view.tag = -1
+                view.text = "(${homePage + 1}/$pageCount)"
+            } else {
                 view.visibility = View.GONE
-                return@forEachIndexed
             }
-            view.visibility = View.VISIBLE
-            val slotGroup = prefs.getHomeGroup(slot)
-            if (slotGroup != null) {
-                view.text = slotGroup.label
-                return@forEachIndexed
-            }
-            val installed = setHomeAppText(
-                view,
-                prefs.getAppName(slot),
-                prefs.getAppPackage(slot),
-                prefs.getAppUser(slot),
-                prefs.getIsShortcut(slot),
-                prefs.getShortcutId(slot),
-            )
-            if (!installed) prefs.clearHomeApp(slot)
         }
     }
 
