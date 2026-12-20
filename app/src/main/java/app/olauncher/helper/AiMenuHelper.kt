@@ -42,6 +42,9 @@ object AiMenuHelper {
             appendLine("- One entry per line. An app entry: \"- AppName (package.name)\"")
             appendLine("- A group starts with a line \"- GroupName:\"; its apps are listed on the following lines, indented with two extra spaces.")
             appendLine("- Maximum $homeAppsNum entries on the first level (the home screen has exactly $homeAppsNum slots).")
+            appendLine("- Groups may nest (a group inside a group).")
+            appendLine("- Reserve the LAST first-level slot for a group like \"weitere (x/y)\" containing all apps that did not fit elsewhere (this is the standard overview entry and can be overridden by the user's criteria).")
+            appendLine("- When a group would exceed the visible slots, the app automatically shows a \"more (x/y)\" paging button - just put all apps into the group.")
             appendLine("- Maximum $maxPerGroup entries inside a group.")
             appendLine("- Output ONLY the menu lines, no explanations.")
             appendLine()
@@ -52,7 +55,7 @@ object AiMenuHelper {
         }
     }
 
-    /** Parse the AI answer into top-level tiles. Unknown apps are skipped. */
+    /** Parse the AI answer into top-level tiles. Supports nested groups via indentation. */
     fun parseResult(context: Context, text: String, homeAppsNum: Int): List<HomeTile> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -66,36 +69,33 @@ object AiMenuHelper {
         fun resolve(line: String): HomeTile.App? {
             val pkgMatch = Regex("\\(([a-zA-Z0-9_.]+)\\)").find(line)?.groupValues?.get(1)
             val label = Regex("\\([^)]*\\)").replace(line, "").removePrefix("-").trim().removeSuffix(":").trim()
-            val pkg = pkgMatch?.takeIf { byPkg.containsKey(it) }
-                ?: byLabel[label.lowercase()]
-                ?: return null
+            val pkg = pkgMatch?.takeIf { byPkg.containsKey(it) } ?: byLabel[label.lowercase()] ?: return null
             return HomeTile.App(label = byPkg[pkg] ?: pkg, packageName = pkg, activityClassName = "", user = "")
         }
-        val result = mutableListOf<HomeTile>()
-        var currentGroup: HomeTile.Group? = null
+        data class Node(val indent: Int, val isGroup: Boolean, val label: String, val children: MutableList<Any>)
+        val root = Node(-1, true, "", mutableListOf())
+        val stack = ArrayDeque<Node>().apply { addLast(root) }
         for (raw in text.lines()) {
             val line = raw.trimEnd()
             if (line.isBlank() || line.startsWith("```")) continue
             val indent = line.takeWhile { it == ' ' }.length
             val body = line.trimStart().removePrefix("-").trim()
             if (body.isEmpty()) continue
+            while (stack.size > 1 && stack.last().indent >= indent) stack.removeLast()
+            val parent = stack.last()
             if (body.endsWith(":")) {
-                if (indent == 0) {
-                    currentGroup = HomeTile.Group(label = body.removeSuffix(":").trim(), children = emptyList())
-                    result.add(currentGroup!!)
-                }
-                continue
-            }
-            val app = resolve(body) ?: continue
-            if (indent > 0 && currentGroup != null) {
-                currentGroup = currentGroup!!.copy(children = currentGroup!!.children + app)
-                result[result.indexOfLast { it is HomeTile.Group }] = currentGroup!!
+                val g = Node(indent, true, body.removeSuffix(":").trim(), mutableListOf())
+                parent.children.add(g)
+                stack.addLast(g)
             } else {
-                currentGroup = null
-                result.add(app)
+                val app = resolve(body)
+                if (app != null) parent.children.add(app)
             }
-            if (result.size >= homeAppsNum) break
         }
-        return result.take(homeAppsNum)
+        fun toTile(node: Node): HomeTile.Group =
+            HomeTile.Group(label = node.label, children = node.children.map { c ->
+                if (c is Node) toTile(c) else c as HomeTile
+            })
+        return root.children.map { c -> if (c is Node) toTile(c) else c as HomeTile }.take(homeAppsNum)
     }
 }

@@ -188,3 +188,4 @@ v0.5.129: AI dialog also exports the full prompt as a .txt file to Downloads (cl
 v0.5.130: AI dialog entry "Open installed AI app" - copies the prompt and deep-links into ChatGPT/Gemini/Claude/Copilot/Perplexity if installed (chooser fallback).
 v0.5.131: AI dialog - prompt copy split into two parts (A–M / N–Z) because the clipboard truncates long text; share via ACTION_SEND chooser (any AI app, e.g. Mistral); file export crash fixed (try/catch + log).
 v0.5.132: AI dialog can load the AI answer directly from a file (bypasses the ~20k clipboard limit that truncated pasted text); result field filled via activity-level result.
+v0.5.133: AI result parser now supports nested groups (indent stack) - fixes overview groups showing only one entry; prompt now specifies "weitere (x/y)" last-slot overview and automatic more(x/y) paging.
