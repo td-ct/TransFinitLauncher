@@ -593,10 +593,15 @@ fun Context.isSystemApp(packageName: String, user: UserHandle? = null): Boolean 
 }
 
 fun Context.uninstall(packageName: String) {
+    if (packageName.isBlank()) {
+        showToast(R.string.uninstall_failed)
+        return
+    }
+    val packageUri = Uri.parse("package:$packageName")
     val attempts = listOf(
-        Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply { this.data = Uri.parse("package:$packageName"); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
-        Intent(Intent.ACTION_DELETE).apply { this.data = Uri.parse("package:$packageName"); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
-        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply { this.data = Uri.parse("package:$packageName"); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
+        Intent(Intent.ACTION_DELETE, packageUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     )
     for (intent in attempts) {
         try {
@@ -606,6 +611,7 @@ fun Context.uninstall(packageName: String) {
             e.printStackTrace()
         }
     }
+    showToast(R.string.uninstall_failed)
 }
 
 @ColorInt

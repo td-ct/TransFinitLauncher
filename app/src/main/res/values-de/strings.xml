@@ -15,9 +15,11 @@
     <string name="_8">8</string>
     <string name="app_drawer_tips">Tipp: Beginnen Sie mit der Eingabe eines App-Namens, um sie automatisch zu starten</string>
     <string name="okay">Okay</string>
-    <string name="tile_selected_cleared">Auswahl aufgehoben</string>
-    <string name="tile_selected">Eintrag ausgewählt - Ziel antippen und Einfügen wählen</string>
-    <string name="tile_select">Auswählen</string>
+    <string name="tile_selected_cleared">Zwischenablage geleert</string>
+    <string name="tile_copied">Eintrag kopiert - Ziel antippen und Einfügen wählen</string>
+    <string name="tile_cut_pending">Eintrag ausgeschnitten - Ziel antippen und Einfügen wählen</string>
+    <string name="tile_cut">Ausschneiden</string>
+    <string name="tile_pasted_copy">Eintrag kopiert</string>
     <string name="tile_rename_title">Umbenennen</string>
     <string name="tile_rename_reset_failed">Name konnte nicht zurückgesetzt werden</string>
     <string name="tile_rename_reset">Name zurücksetzen</string>
@@ -158,6 +160,7 @@
     <string name="set_default_launcher_link">Als Standard-Launcher festlegen (Systemmenü)</string>
     <string name="uninstall_app">TransFinitLauncher deinstallieren</string>
     <string name="uninstall_export_question">Einstellungen und Startbildschirm vor dem Deinstallieren exportieren?</string>
+    <string name="uninstall_failed">Deinstallation konnte nicht geöffnet werden. Bitte nutze die System-App-Einstellungen.</string>
     <string name="app_event_added">Neu installiert: %1$s</string>
     <string name="app_event_removed">App deinstalliert und aus dem Menü entfernt: %1$s</string>
     <string name="external_ai">Externe KI verwenden</string>

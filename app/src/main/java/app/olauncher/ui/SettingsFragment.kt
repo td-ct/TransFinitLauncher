@@ -70,6 +70,7 @@ import app.olauncher.helper.textColorChoices
 import app.olauncher.helper.textOutlineLabelRes
 import app.olauncher.helper.textOutlineChoices
 import app.olauncher.helper.textStyle
+import app.olauncher.helper.uninstall
 import app.olauncher.helper.wallpaperFrame
 import app.olauncher.helper.wallpaperFrames
 import app.olauncher.listener.DeviceAdmin
@@ -275,16 +276,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun launchUninstall() {
-        try {
-            val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply {
-                data = android.net.Uri.parse("package:" + requireContext().packageName)
-                putExtra(Intent.EXTRA_RETURN_RESULT, false)
-            }
-            startActivity(intent)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            requireContext().showToast(R.string.backup_failed)
-        }
+        requireContext().uninstall(requireContext().packageName)
     }
 
     private fun showExternalAiDialog() {
@@ -401,7 +393,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 val text = aiResultField?.text?.toString().orEmpty()
                 if (text.isBlank()) return@createDialog
                 val tiles = AiMenuHelper.parseResult(requireContext(), text)
-                for (i in 1..Constants.HOME_SLOT_COUNT) {
+                for (i in 1..Constants.MAX_HOME_SLOTS) {
                     prefs.setSlotTile(i, tiles.getOrNull(i - 1) ?: app.olauncher.data.HomeTile.Empty)
                 }
                 requireContext().showToast(R.string.external_ai_applied)

@@ -25,6 +25,7 @@ import app.olauncher.data.HomeAppIdentity
 import app.olauncher.data.HomeTile
 import app.olauncher.data.findHomeApp
 import app.olauncher.data.Prefs
+import app.olauncher.data.TileTransferMode
 import app.olauncher.data.tileAt
 import app.olauncher.data.updateTileAt
 import app.olauncher.databinding.FragmentAppDrawerBinding
@@ -55,7 +56,8 @@ class AppDrawerFragment : BaseFragment() {
         private const val DRAWER_PANEL_ALPHA = 216
         private const val MENU_APP_INFO = 1
         private const val MENU_UNINSTALL = 2
-        private const val MENU_SELECT = 3
+        private const val MENU_COPY = 3
+        private const val MENU_CUT = 4
     }
 
     private lateinit var prefs: Prefs
@@ -131,10 +133,17 @@ class AppDrawerFragment : BaseFragment() {
         binding.root.background?.mutate()?.alpha = DRAWER_PANEL_ALPHA
     }
 
+    private fun homeAppSlot(): Int? = when {
+        flag >= Constants.FLAG_SET_HOME_APP_BASE -> flag - Constants.FLAG_SET_HOME_APP_BASE
+        flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_HOME_APP_8 ->
+            flag - Constants.FLAG_SET_HOME_APP_1 + 1
+        else -> null
+    }
+
     private fun updateHeaderActions() {
-        val homeAppSlot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
+        val homeAppSlot = homeAppSlot()
         val pickingTile = groupSlot != 0
-        val canCreateGroup = pickingTile || homeAppSlot in 1..Constants.HOME_SLOT_COUNT
+        val canCreateGroup = pickingTile || homeAppSlot != null && homeAppSlot in 1..Constants.MAX_HOME_SLOTS
         binding.createGroup.isVisible = canCreateGroup && binding.search.query.isBlank()
         val tile = tileAtGroupPath()
         val renaming = tile is HomeTile.Group
@@ -243,7 +252,8 @@ class AppDrawerFragment : BaseFragment() {
             configure = { menu ->
                 menu.add(Menu.NONE, MENU_APP_INFO, 0, R.string.tile_app_info)
                 menu.add(Menu.NONE, MENU_UNINSTALL, 1, R.string.app_uninstall)
-                menu.add(Menu.NONE, MENU_SELECT, 2, R.string.tile_select)
+                menu.add(Menu.NONE, MENU_COPY, 2, R.string.copy)
+                menu.add(Menu.NONE, MENU_CUT, 3, R.string.tile_cut)
             },
         ) { item ->
             when (item.itemId) {
@@ -252,7 +262,8 @@ class AppDrawerFragment : BaseFragment() {
                     findNavController().popBackStack(R.id.mainFragment, false)
                 }
                 MENU_UNINSTALL -> deleteApp(appModel)
-                MENU_SELECT -> selectAppForMenu(appModel)
+                MENU_COPY -> selectAppForMenu(appModel, TileTransferMode.COPY)
+                MENU_CUT -> selectAppForMenu(appModel, TileTransferMode.CUT)
             }
         }
     }
@@ -282,9 +293,9 @@ class AppDrawerFragment : BaseFragment() {
         viewModel.getAppList()
     }
 
-    private fun selectAppForMenu(appModel: AppModel) {
+    private fun selectAppForMenu(appModel: AppModel, mode: TileTransferMode) {
         val tile = homeTileFor(appModel) ?: return
-        viewModel.requestHomeTile(tile)
+        viewModel.requestHomeTile(tile, mode)
         findNavController().popBackStack(R.id.mainFragment, false)
     }
 
@@ -511,8 +522,8 @@ class AppDrawerFragment : BaseFragment() {
                 createOrRenameGroupTile()
                 return@setOnClickListener
             }
-            val slot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
-            if (slot !in 1..Constants.HOME_SLOT_COUNT) return@setOnClickListener
+            val slot = homeAppSlot() ?: return@setOnClickListener
+            if (slot !in 1..Constants.MAX_HOME_SLOTS) return@setOnClickListener
             showGroupNameDialog { label ->
                 prefs.setHomeGroup(slot, HomeTile.Group(label, listOf(HomeTile.Empty)))
                 prefs.clearHomeApp(slot)
@@ -533,15 +544,10 @@ class AppDrawerFragment : BaseFragment() {
                 return@setOnClickListener
             }
 
-            when (flag) {
-                Constants.FLAG_SET_HOME_APP_1 -> prefs.appName1 = name
-                Constants.FLAG_SET_HOME_APP_2 -> prefs.appName2 = name
-                Constants.FLAG_SET_HOME_APP_3 -> prefs.appName3 = name
-                Constants.FLAG_SET_HOME_APP_4 -> prefs.appName4 = name
-                Constants.FLAG_SET_HOME_APP_5 -> prefs.appName5 = name
-                Constants.FLAG_SET_HOME_APP_6 -> prefs.appName6 = name
-                Constants.FLAG_SET_HOME_APP_7 -> prefs.appName7 = name
-                Constants.FLAG_SET_HOME_APP_8 -> prefs.appName8 = name
+            val slot = homeAppSlot()
+            if (slot != null) {
+                val tile = prefs.getSlotTile(slot)
+                if (tile is HomeTile.App) prefs.setSlotTile(slot, tile.copy(label = name))
             }
             closeDrawer()
         }

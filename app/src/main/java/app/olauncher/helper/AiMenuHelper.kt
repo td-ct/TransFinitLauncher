@@ -13,7 +13,7 @@ import app.olauncher.data.HomeTile
  * Format spec given to the AI:
  *   - one entry per line, "- Name (package)" for apps
  *   - a line ending with ":" starts a group; its entries are indented deeper
- *   - the first level uses the fixed visible slot count
+ *   - the first level pages after the visible slot count
  */
 object AiMenuHelper {
 
@@ -42,9 +42,9 @@ object AiMenuHelper {
             appendLine("OUTPUT FORMAT (follow exactly):")
             appendLine("- One entry per line. An app entry: \"- AppName (package.name)\"")
             appendLine("- A group starts with a line \"- GroupName:\"; its apps are listed on the following lines, indented with two extra spaces.")
-            appendLine("- Maximum ${Constants.HOME_SLOT_COUNT} entries on the first level (the home screen has exactly ${Constants.HOME_SLOT_COUNT} visible slots).")
+            appendLine("- Maximum ${Constants.MAX_HOME_SLOTS} entries on the first level; ${Constants.HOME_SLOT_COUNT} entries are visible per page and further entries page automatically.")
             appendLine("- Groups may nest (a group inside a group).")
-            appendLine("- Reserve the LAST first-level slot for a group like \"weitere (x/y)\" containing all apps that did not fit elsewhere (this is the standard overview entry and can be overridden by the user's criteria).")
+            appendLine("- Do not reserve slots for paging; the app adds the page controls automatically.")
             appendLine("- When a group would exceed the visible slots, the app automatically shows a \"more (x/y)\" paging button - just put all apps into the group.")
             appendLine("- Maximum $maxPerGroup entries inside a group.")
             appendLine("- Output ONLY the menu lines, no explanations.")
@@ -104,7 +104,7 @@ object AiMenuHelper {
             HomeTile.Group(label = node.label, children = node.children.map { c ->
                 if (c is Node) toTile(c) else c as HomeTile
             })
-        return root.children.map { c -> if (c is Node) toTile(c) else c as HomeTile }.take(Constants.HOME_SLOT_COUNT)
+        return root.children.map { c -> if (c is Node) toTile(c) else c as HomeTile }.take(Constants.MAX_HOME_SLOTS)
     }
     /** Serialize the current home menu as prompt lines (for the "extend existing menu" prompt). */
     fun currentMenuText(prefs: app.olauncher.data.Prefs): String {

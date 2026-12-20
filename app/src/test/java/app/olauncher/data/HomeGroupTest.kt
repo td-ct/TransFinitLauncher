@@ -170,6 +170,23 @@ class HomeGroupTest {
     }
 
     @Test
+    fun appSlotCodecRoundTripsRegularAppsAndShortcuts() {
+        val shortcut = mail.copy(isShortcut = true, shortcutId = "shortcut-id")
+        val slots = mapOf(1 to mail, 9 to chat, 27 to shortcut)
+
+        val decoded = HomeGroupCodec.decodeApps(HomeGroupCodec.encodeApps(slots))
+
+        assertEquals(slots, decoded)
+    }
+
+    @Test
+    fun appSlotCodecIgnoresGroupsAndBrokenInput() {
+        val group = """{"9":{"type":"group","label":"G","children":[]}}"""
+        assertTrue(HomeGroupCodec.decodeApps(group).isEmpty())
+        assertTrue(HomeGroupCodec.decodeApps("not json").isEmpty())
+    }
+
+    @Test
     fun codecIgnoresBrokenInput() {
         assertTrue(HomeGroupCodec.decode(null).isEmpty())
         assertTrue(HomeGroupCodec.decode("").isEmpty())

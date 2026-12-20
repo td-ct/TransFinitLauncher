@@ -52,6 +52,23 @@ private fun findGroupApp(
     return null
 }
 
+fun homeVisibleSlots(occupied: Set<Int>, pageSize: Int, maxSlots: Int): List<Int> {
+    if (pageSize <= 0 || maxSlots <= 0) return emptyList()
+    val valid = occupied.filter { it in 1..maxSlots }.sorted()
+    if (valid.isEmpty()) return (1..minOf(pageSize, maxSlots)).toList()
+    val result = valid.toMutableList()
+    var candidate = 1
+    while (result.size < pageSize && candidate <= maxSlots) {
+        if (candidate !in valid) result.add(candidate)
+        candidate++
+    }
+    if (result.size == valid.size) {
+        val empty = (1..maxSlots).firstOrNull { it !in valid }
+        if (empty != null) result.add(empty)
+    }
+    return result.sorted()
+}
+
 fun homePageCount(itemCount: Int, pageSize: Int): Int {
     if (pageSize <= 1 || itemCount <= pageSize) return 1
     return (itemCount + pageSize - 2) / (pageSize - 1)

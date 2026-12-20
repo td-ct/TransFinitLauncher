@@ -64,6 +64,27 @@ class HomeNavigationTest {
     }
 
     @Test
+    fun freshInstallKeepsEightVisibleEmptySlots() {
+        assertEquals((1..8).toList(), homeVisibleSlots(emptySet(), 8, 256))
+    }
+
+    @Test
+    fun ninthSlotRemainsAvailableAfterEightOccupiedSlots() {
+        val visible = homeVisibleSlots((1..8).toSet(), 8, 256)
+
+        assertEquals((1..9).toList(), visible)
+        assertEquals(2, homePageCount(visible.size, 8))
+    }
+
+    @Test
+    fun visibleSlotsUseAnExistingGapBeforeAppending() {
+        val visible = homeVisibleSlots(setOf(1, 2, 4, 5, 6, 7, 8, 9), 8, 256)
+
+        assertEquals((1..9).toList(), visible)
+        assertEquals(3, visible.first { it !in setOf(1, 2, 4, 5, 6, 7, 8, 9) })
+    }
+
+    @Test
     fun computesPagesWithLastSlotReservedForPager() {
         assertEquals(1, homePageCount(0, 8))
         assertEquals(1, homePageCount(8, 8))
