@@ -123,8 +123,9 @@
     <string name="uninstall_export_question">Einstellungen und Startbildschirm vor dem Deinstallieren exportieren?</string>
     <string name="external_ai">Externe KI verwenden</string>
     <string name="external_ai_info">Kopiere den Prompt (mit deinen installierten Apps) in die Zwischenablage, füge ihn in eine beliebige KI ein, ergänze deine Sortierkriterien und füge das Ergebnis der KI in das untere Feld ein. „Anwenden“ ersetzt die komplette Menüstruktur.</string>
-    <string name="external_ai_copy">Prompt in Zwischenablage kopieren</string>
-    <string name="external_ai_open_app">Installierte KI-App öffnen (Prompt kopiert)</string>
+    <string name="external_ai_copy_1">Prompt Teil 1 kopieren (A–M)</string>
+    <string name="external_ai_copy_2">Prompt Teil 2 kopieren (N–Z)</string>
+    <string name="external_ai_share">Prompt teilen über… (z. B. Mistral AI)</string>
     <string name="external_ai_export_file">Prompt als Datei exportieren (Downloads)</string>
     <string name="external_ai_result_hint">Ergebnis der KI hier einfügen (Menüzeilen)…</string>
     <string name="external_ai_apply">Menüstruktur anwenden</string>

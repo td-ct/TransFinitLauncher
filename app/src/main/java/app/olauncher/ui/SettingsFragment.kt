@@ -303,36 +303,55 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         })
                     })
                     addView(android.widget.TextView(context).apply {
-                        setText(R.string.external_ai_copy)
+                        setText(R.string.external_ai_copy_1)
                         setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
-                            AppLog.log("AI", "prompt chars=${prompt.length}")
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum) { it.first().uppercaseChar() <= 'M' }
+                            AppLog.log("AI", "prompt part1 chars=${prompt.length}")
                             requireContext().copyToClipboard(prompt)
                             requireContext().showToast(R.string.copied_to_clipboard)
                         }
                     })
                     addView(android.widget.TextView(context).apply {
-                        setText(R.string.external_ai_open_app)
+                        setText(R.string.external_ai_copy_2)
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                        setOnClickListener {
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum) { it.first().uppercaseChar() > 'M' }
+                            AppLog.log("AI", "prompt part2 chars=${prompt.length}")
+                            requireContext().copyToClipboard(prompt)
+                            requireContext().showToast(R.string.copied_to_clipboard)
+                        }
+                    })
+                    addView(android.widget.TextView(context).apply {
+                        setText(R.string.external_ai_share)
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
                             val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
-                            AppLog.log("AI", "prompt chars=${prompt.length}")
-                            requireContext().copyToClipboard(prompt)
-                            openAiApp()
+                            AppLog.log("AI", "prompt full chars=${prompt.length}")
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, prompt)
+                            }
+                            startActivity(Intent.createChooser(send, getString(R.string.external_ai)))
                         }
                     })
                     addView(android.widget.TextView(context).apply {
                         setText(R.string.external_ai_export_file)
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
-                            AppLog.log("AI", "prompt chars=${prompt.length}")
-                            val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
-                            val name = "$stamp-TransFinitLauncher-AI-Prompt.txt"
-                            if (writeToDownloads(name, prompt.toByteArray(), "text/plain")) {
-                                requireContext().showToast("Exportiert: $name (${prompt.length} Zeichen, Downloads)")
-                            } else {
+                            try {
+                                val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
+                                AppLog.log("AI", "prompt full chars=${prompt.length}")
+                                val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
+                                val name = "$stamp-TransFinitLauncher-AI-Prompt.txt"
+                                if (writeToDownloads(name, prompt.toByteArray(), "text/plain")) {
+                                    requireContext().showToast("Exportiert: $name (${prompt.length} Zeichen, Downloads)")
+                                } else {
+                                    requireContext().showToast(R.string.backup_failed)
+                                }
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                                AppLog.log("AI", "export FAIL ${e.javaClass.simpleName}: ${e.message}")
                                 requireContext().showToast(R.string.backup_failed)
                             }
                         }
@@ -356,30 +375,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             },
         )
         dialog.showRespectingStatusBar()
-    }
-
-    private fun openAiApp() {
-        val pm = requireContext().packageManager
-        val candidates = listOf(
-            "com.openai.chatgpt",
-            "com.google.android.apps.bard",
-            "com.google.ai.generativelanguage",
-            "com.anthropic.claude",
-            "com.microsoft.copilot",
-            "ai.perplexity.app",
-        )
-        for (pkg in candidates) {
-            val launch = runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull()
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(launch)
-                requireContext().showToast(R.string.copied_to_clipboard)
-                return
-            }
-        }
-        // fallback: chooser over all installed apps
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        startActivity(Intent.createChooser(intent, getString(R.string.external_ai_open_app)))
     }
 
     private fun shareRoutingLog() {

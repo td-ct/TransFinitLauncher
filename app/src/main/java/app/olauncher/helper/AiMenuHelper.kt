@@ -16,7 +16,7 @@ import app.olauncher.data.HomeTile
  */
 object AiMenuHelper {
 
-    fun buildPrompt(context: Context, homeAppsNum: Int, maxPerGroup: Int = 12): String {
+    fun buildPrompt(context: Context, homeAppsNum: Int, maxPerGroup: Int = 12, appFilter: (String) -> Boolean = { true }): String {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = pm.queryIntentActivities(intent, 0)
@@ -30,6 +30,7 @@ object AiMenuHelper {
             }
             .distinctBy { it.split("|")[1] }
             .sortedBy { it.split("|")[0].lowercase() }
+            .filter { appFilter(it.split("|")[0]) }
         val appLines = apps.joinToString("\n") { entry ->
             val parts = entry.split("|")
             "- ${parts[0]} (${parts[1]}) #${parts[2]}"
