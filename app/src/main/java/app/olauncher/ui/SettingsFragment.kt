@@ -267,7 +267,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             title = R.string.uninstall_app,
             message = R.string.uninstall_export_question,
             action = R.string.okay,
-            neutral = R.string.cancel,
+            neutral = R.string.no,
             onAction = {
                 exportSettingsNow()
                 launchUninstall()
