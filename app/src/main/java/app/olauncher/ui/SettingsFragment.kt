@@ -384,7 +384,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         minLines = 6
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                     }
-                    addView(resultField)
+                    addView(aiResultField)
                 }
             },
             onAction = {
