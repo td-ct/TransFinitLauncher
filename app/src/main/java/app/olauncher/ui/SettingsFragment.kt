@@ -141,7 +141,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         componentName = ComponentName(requireContext(), DeviceAdmin::class.java)
         checkAdminPermission()
 
-        binding.homeAppsNum.text = prefs.homeAppsNum.toString()
         populateLanguageText()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -198,7 +197,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.appLanguageLayout -> showLanguageMenu(view)
             R.id.autoShowKeyboard -> toggleKeyboardText()
-            R.id.homeAppsNum -> showHomeAppsNumMenu(view)
             R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
             R.id.wallpaperSourceLayout -> showWallpaperSourceMenu(view)
@@ -313,7 +311,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setText(R.string.external_ai_copy_1)
                         setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum, appFilter = { it.first().uppercaseChar() <= 'M' })
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), appFilter = { it.first().uppercaseChar() <= 'M' })
                             AppLog.log("AI", "prompt part1 chars=${prompt.length}")
                             requireContext().copyToClipboard(prompt)
                             requireContext().showToast(R.string.copied_to_clipboard)
@@ -323,7 +321,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setText(R.string.external_ai_copy_2)
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum, appFilter = { it.first().uppercaseChar() > 'M' })
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), appFilter = { it.first().uppercaseChar() > 'M' })
                             AppLog.log("AI", "prompt part2 chars=${prompt.length}")
                             requireContext().copyToClipboard(prompt)
                             requireContext().showToast(R.string.copied_to_clipboard)
@@ -334,7 +332,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
                             val menu = AiMenuHelper.currentMenuText(prefs)
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum, includeMenu = true, menuText = menu)
+                            val prompt = AiMenuHelper.buildPrompt(requireContext(), includeMenu = true, menuText = menu)
                             AppLog.log("AI", "prompt+menu chars=${prompt.length}")
                             requireContext().copyToClipboard(prompt)
                             requireContext().showToast(R.string.copied_to_clipboard)
@@ -344,7 +342,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setText(R.string.external_ai_share)
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
-                            val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
+                            val prompt = AiMenuHelper.buildPrompt(requireContext())
                             AppLog.log("AI", "prompt full chars=${prompt.length}")
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
@@ -358,7 +356,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                         setOnClickListener {
                             try {
-                                val prompt = AiMenuHelper.buildPrompt(requireContext(), prefs.homeAppsNum)
+                                val prompt = AiMenuHelper.buildPrompt(requireContext())
                                 AppLog.log("AI", "prompt full chars=${prompt.length}")
                                 val stamp = java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.US).format(java.util.Date())
                                 val name = "$stamp-TransFinitLauncher-AI-Prompt.txt"
@@ -402,8 +400,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             onAction = {
                 val text = aiResultField?.text?.toString().orEmpty()
                 if (text.isBlank()) return@createDialog
-                val tiles = AiMenuHelper.parseResult(requireContext(), text, prefs.homeAppsNum)
-                for (i in 1..prefs.homeAppsNum) {
+                val tiles = AiMenuHelper.parseResult(requireContext(), text)
+                for (i in 1..Constants.HOME_SLOT_COUNT) {
                     prefs.setSlotTile(i, tiles.getOrNull(i - 1) ?: app.olauncher.data.HomeTile.Empty)
                 }
                 requireContext().showToast(R.string.external_ai_applied)
@@ -464,7 +462,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.toggleLock.setOnClickListener(this)
         // Home button for recents feature disabled
         // binding.homeButtonRecents.setOnClickListener(this)
-        binding.homeAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.dailyWallpaperUrl.setOnClickListener(this)
         binding.dailyWallpaper.setOnClickListener(this)
@@ -542,14 +539,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     // Popup menus
-
-    private fun showHomeAppsNumMenu(anchor: View) {
-        anchor.showPopupMenu(
-            configure = { menu ->
-                for (num in 0..8) menu.add(Menu.NONE, num, num, num.toString())
-            }
-        ) { item -> updateHomeAppsNum(item.itemId) }
-    }
 
     private fun showDateTimeMenu(anchor: View) {
         anchor.showPopupMenu(R.menu.date_time) { item ->
@@ -897,12 +886,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun showWallpaperToasts() {
         requireContext().showToast(getString(R.string.your_wallpaper_will_update_shortly))
-    }
-
-    private fun updateHomeAppsNum(num: Int) {
-        binding.homeAppsNum.text = num.toString()
-        prefs.homeAppsNum = num
-        viewModel.refreshHome(true)
     }
 
     private var pendingTextSizeScale: Float = -1f

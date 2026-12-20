@@ -19,6 +19,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeAppLocation
+import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
@@ -57,6 +59,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
     private var screenTimeJob: Job? = null
+    private var pendingHomeLocation: HomeAppLocation? = null
+    private var pendingHomeTile: HomeTile.App? = null
 
     val privateSpaceApps = MutableLiveData<List<AppModel>?>()
     val privateSpaceLocked = MutableLiveData<Boolean>()
@@ -359,6 +363,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshHome(appCountUpdated: Boolean) {
         refreshHome.value = appCountUpdated
     }
+
+    fun requestHomeLocation(location: HomeAppLocation) {
+        pendingHomeLocation = location
+    }
+
+    fun consumeHomeLocation(): HomeAppLocation? = pendingHomeLocation.also { pendingHomeLocation = null }
+
+    fun requestHomeTile(tile: HomeTile.App) {
+        pendingHomeTile = tile
+    }
+
+    fun consumeHomeTile(): HomeTile.App? = pendingHomeTile.also { pendingHomeTile = null }
 
     fun toggleDateTime() {
         toggleDateTime.postValue(Unit)

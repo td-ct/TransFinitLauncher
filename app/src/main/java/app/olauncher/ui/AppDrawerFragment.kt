@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
@@ -20,7 +21,9 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeAppIdentity
 import app.olauncher.data.HomeTile
+import app.olauncher.data.findHomeApp
 import app.olauncher.data.Prefs
 import app.olauncher.data.tileAt
 import app.olauncher.data.updateTileAt
@@ -39,6 +42,7 @@ import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showKeyboard
+import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
 import app.olauncher.helper.textStyle
 import app.olauncher.helper.loadUsageStats
@@ -49,6 +53,9 @@ class AppDrawerFragment : BaseFragment() {
 
     companion object {
         private const val DRAWER_PANEL_ALPHA = 216
+        private const val MENU_APP_INFO = 1
+        private const val MENU_UNINSTALL = 2
+        private const val MENU_SELECT = 3
     }
 
     private lateinit var prefs: Prefs
@@ -127,7 +134,7 @@ class AppDrawerFragment : BaseFragment() {
     private fun updateHeaderActions() {
         val homeAppSlot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
         val pickingTile = groupSlot != 0
-        val canCreateGroup = pickingTile || homeAppSlot in 1..8
+        val canCreateGroup = pickingTile || homeAppSlot in 1..Constants.HOME_SLOT_COUNT
         binding.createGroup.isVisible = canCreateGroup && binding.search.query.isBlank()
         val tile = tileAtGroupPath()
         val renaming = tile is HomeTile.Group
@@ -216,6 +223,89 @@ class AppDrawerFragment : BaseFragment() {
         })
     }
 
+    private fun onAppLongClick(appModel: AppModel, anchor: View) {
+        val identity = HomeAppIdentity(
+            packageName = appModel.appPackage,
+            user = appModel.user.toString(),
+            activityClassName = (appModel as? AppModel.App)?.activityClassName,
+            shortcutId = (appModel as? AppModel.PinnedShortcut)?.shortcutId,
+        )
+        val slots = (1..Constants.MAX_HOME_SLOTS).mapNotNull { slot ->
+            prefs.getSlotTile(slot).takeUnless { it is HomeTile.Empty }?.let { slot to it }
+        }.toMap()
+        val location = findHomeApp(slots, identity)
+        if (location != null) {
+            viewModel.requestHomeLocation(location)
+            findNavController().popBackStack(R.id.mainFragment, false)
+            return
+        }
+        anchor.showPopupMenu(
+            configure = { menu ->
+                menu.add(Menu.NONE, MENU_APP_INFO, 0, R.string.tile_app_info)
+                menu.add(Menu.NONE, MENU_UNINSTALL, 1, R.string.app_uninstall)
+                menu.add(Menu.NONE, MENU_SELECT, 2, R.string.tile_select)
+            },
+        ) { item ->
+            when (item.itemId) {
+                MENU_APP_INFO -> {
+                    openAppInfo(requireContext(), appModel.user, appModel.appPackage)
+                    findNavController().popBackStack(R.id.mainFragment, false)
+                }
+                MENU_UNINSTALL -> deleteApp(appModel)
+                MENU_SELECT -> selectAppForMenu(appModel)
+            }
+        }
+    }
+
+    private fun deleteApp(appModel: AppModel) {
+        when (appModel) {
+            is AppModel.PrivateSpaceHeader -> Unit
+            is AppModel.PinnedShortcut ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                    requireContext().deletePinnedShortcut(
+                        packageName = appModel.appPackage,
+                        shortcutIdToDelete = appModel.shortcutId,
+                        user = appModel.user,
+                    )
+                }
+            is AppModel.App -> {
+                if (appModel.user != Process.myUserHandle()) {
+                    openAppInfo(requireContext(), appModel.user, appModel.appPackage)
+                } else if (requireContext().isSystemApp(appModel.appPackage, appModel.user)) {
+                    requireContext().showToast(getString(R.string.system_app_cannot_delete))
+                    openAppInfo(requireContext(), appModel.user, appModel.appPackage)
+                } else {
+                    requireContext().uninstall(appModel.appPackage)
+                }
+            }
+        }
+        viewModel.getAppList()
+    }
+
+    private fun selectAppForMenu(appModel: AppModel) {
+        val tile = homeTileFor(appModel) ?: return
+        viewModel.requestHomeTile(tile)
+        findNavController().popBackStack(R.id.mainFragment, false)
+    }
+
+    private fun homeTileFor(appModel: AppModel): HomeTile.App? = when (appModel) {
+        is AppModel.App -> HomeTile.App(
+            label = appModel.appLabel,
+            packageName = appModel.appPackage,
+            activityClassName = appModel.activityClassName ?: "",
+            user = appModel.user.toString(),
+        )
+        is AppModel.PinnedShortcut -> HomeTile.App(
+            label = appModel.appLabel,
+            packageName = appModel.appPackage,
+            activityClassName = "",
+            user = appModel.user.toString(),
+            isShortcut = true,
+            shortcutId = appModel.shortcutId,
+        )
+        is AppModel.PrivateSpaceHeader -> null
+    }
+
     private fun initAdapter() {
         adapter = AppDrawerAdapter(
             flag,
@@ -233,6 +323,7 @@ class AppDrawerFragment : BaseFragment() {
                         closeDrawer()
                 }
             },
+            appLongClickListener = { appModel, anchor -> onAppLongClick(appModel, anchor) },
             appInfoListener = {
                 openAppInfo(
                     requireContext(),
@@ -241,31 +332,7 @@ class AppDrawerFragment : BaseFragment() {
                 )
                 findNavController().popBackStack(R.id.mainFragment, false)
             },
-            appDeleteListener = { appModel ->
-                when (appModel) {
-                    is AppModel.PrivateSpaceHeader -> {}
-                    is AppModel.PinnedShortcut ->
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-                            requireContext().deletePinnedShortcut(
-                                packageName = appModel.appPackage,
-                                shortcutIdToDelete = appModel.shortcutId,
-                                user = appModel.user,
-                            )
-                        }
-
-                    is AppModel.App -> {
-                        if (appModel.user != Process.myUserHandle()) {
-                            openAppInfo(requireContext(), appModel.user, appModel.appPackage)
-                        } else if (requireContext().isSystemApp(appModel.appPackage, appModel.user)) {
-                            requireContext().showToast(getString(R.string.system_app_cannot_delete))
-                            openAppInfo(requireContext(), appModel.user, appModel.appPackage)
-                        } else {
-                            requireContext().uninstall(appModel.appPackage)
-                        }
-                    }
-                }
-                viewModel.getAppList()
-            },
+            appDeleteListener = { appModel -> deleteApp(appModel) },
             appHideListener = { appModel, position ->
                 if (appModel is AppModel.PinnedShortcut) {
                     requireContext().showToast("Hiding pinned shortcuts is not supported")
@@ -433,25 +500,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun saveTileApp(appModel: AppModel) {
-        val tile = when (appModel) {
-            is AppModel.App -> HomeTile.App(
-                label = appModel.appLabel,
-                packageName = appModel.appPackage,
-                activityClassName = appModel.activityClassName ?: "",
-                user = appModel.user.toString(),
-            )
-
-            is AppModel.PinnedShortcut -> HomeTile.App(
-                label = appModel.appLabel,
-                packageName = appModel.appPackage,
-                activityClassName = "",
-                user = appModel.user.toString(),
-                isShortcut = true,
-                shortcutId = appModel.shortcutId,
-            )
-
-            is AppModel.PrivateSpaceHeader -> return
-        }
+        val tile = homeTileFor(appModel) ?: return
         val root = prefs.getHomeGroup(groupSlot) ?: return
         prefs.setHomeGroup(groupSlot, root.updateTileAt(groupPath.toList()) { tile })
     }
@@ -463,7 +512,7 @@ class AppDrawerFragment : BaseFragment() {
                 return@setOnClickListener
             }
             val slot = flag - Constants.FLAG_SET_HOME_APP_1 + 1
-            if (slot !in 1..8) return@setOnClickListener
+            if (slot !in 1..Constants.HOME_SLOT_COUNT) return@setOnClickListener
             showGroupNameDialog { label ->
                 prefs.setHomeGroup(slot, HomeTile.Group(label, listOf(HomeTile.Empty)))
                 prefs.clearHomeApp(slot)

@@ -385,7 +385,7 @@ class MainActivity : AppCompatActivity() {
                     if (intent.getBooleanExtra(android.content.Intent.EXTRA_REPLACING, false)) return
                     val prefs = Prefs(context)
                     var changed = false
-                    for (slot in 1..prefs.homeAppsNum) {
+                    for (slot in 1..Constants.MAX_HOME_SLOTS) {
                         val g = prefs.getHomeGroup(slot) ?: continue
                         val pr = g.purgePackage(pkg)
                         val g2 = pr.first
@@ -396,7 +396,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     // also top-level app slots
-                    for (slot in 1..prefs.homeAppsNum) {
+                    for (slot in 1..Constants.MAX_HOME_SLOTS) {
                         val t = prefs.getSlotTile(slot)
                         if (t is app.olauncher.data.HomeTile.App && t.packageName == pkg) {
                             prefs.setSlotTile(slot, app.olauncher.data.HomeTile.Empty)

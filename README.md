@@ -27,7 +27,7 @@ idea belongs to me.
 
 - **Grouping with nesting of arbitrary depth.** Any slot or tile can become a group, groups can contain
   groups without a depth limit, and tiles can be moved or swapped between all levels - including back to
-  the first one - while the eight entries per level limit stays.
+  the first one - with eight visible entries per level and paging for additional entries.
 - **Images from public domain repositories.** Wallpapers come from Openverse and The Metropolitan Museum
   of Art, with a category and an optional keyword, each image with its title, the artist, the license, a
   link to the original page and an interval down to five minutes. The wallpaper list of the original app
@@ -81,7 +81,7 @@ Slots 1-8 stay plain app slots. To turn one into a group, long-press it as usual
 A filled slot and a tile inside a group share the same long-press menu: `Choose app or group`,
 `Rename app`, `Reset name` (only while a renamed app shows a name of its own), `Rename group` for a
 group tile, `Move` and `Delete tile`; a group adds `Add tile`. The first level leaves out `Add tile`
-only, because there the number of slots comes from the settings. `Rename app` opens the same small
+only; it always shows eight slots and pages additional entries with `(x/y)`. `Rename app` opens the same small
 dialog as `Group`, and `Reset name` puts the installed app name back.
 
 Inside a group the other tiles disappear, and every tile can be
@@ -98,8 +98,12 @@ the name shown on the home screen while package, activity and shortcut stay unto
 nested ones included - and finally for a place inside that level: an existing tile is swapped with
 the moved one, an empty slot or the end of the level takes it over. So a tile can travel from a
 group up to level 1, from level 1 into a group, and between two nested groups in one go. Swapping
-never duplicates a tile and never loses one, and the eight entries per level limit is respected - a
-full level offers swaps only. Long-press on a slot of the first level reaches the same flow.
+never duplicates a tile and never loses one, and the eight visible entries per level are used for
+paging - a full level offers swaps only. Long-press on a slot of the first level reaches the same flow.
+
+Long-pressing an app in the full app list opens its existing menu location, including the correct
+page. If the app is not placed yet, a popup offers `App info`, `Uninstall` and `Select`; `Select`
+marks it for `Paste` into a slot or group.
 
 Groups nest to any depth. System back or a tap on any free area leaves one level while a group is
 open; the swipe left and swipe right gestures keep launching the configured apps on every level.
@@ -196,7 +200,7 @@ settings. Both use the system file picker (Storage Access Framework), so the app
 media permission at all: the user picks where the file goes and which file is read.
 
 The export is a single JSON file with every preference: home groups and the tiles inside them, the
-1-8 slots, hidden apps, wallpaper source, category, keyword, interval, frame colour, text colour and
+eight visible slots and paged first-level entries, hidden apps, wallpaper source, category, keyword, interval, frame colour, text colour and
 outline, theme, alignment, text size and so on. The JSON is versioned and typed per entry (string,
 int, long, float, boolean, string set), and an import replaces everything after a confirmation, then
 restarts the activity so the theme and text scale apply. The wallpaper bitmap itself is not part of

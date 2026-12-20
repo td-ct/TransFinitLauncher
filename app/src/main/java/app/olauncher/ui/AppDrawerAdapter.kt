@@ -36,6 +36,7 @@ class AppDrawerAdapter(
     private val appLabelGravity: Int,
     private val textStyle: TextStyleSpec,
     private val appClickListener: (AppModel) -> Unit,
+    private val appLongClickListener: (AppModel, View) -> Unit,
     private val appInfoListener: (AppModel) -> Unit,
     private val appDeleteListener: (AppModel) -> Unit,
     private val appHideListener: (AppModel, Int) -> Unit,
@@ -138,6 +139,7 @@ class AppDrawerAdapter(
                     myUserHandle,
                     appModel,
                     appClickListener,
+                    appLongClickListener,
                     appDeleteListener,
                     appInfoListener,
                     appHideListener,
@@ -225,6 +227,7 @@ class AppDrawerAdapter(
             myUserHandle: UserHandle,
             appModel: AppModel,
             clickListener: (AppModel) -> Unit,
+            appLongClickListener: (AppModel, View) -> Unit,
             appDeleteListener: (AppModel) -> Unit,
             appInfoListener: (AppModel) -> Unit,
             appHideListener: (AppModel, Int) -> Unit,
@@ -245,7 +248,9 @@ class AppDrawerAdapter(
             appTitle.setOnClickListener { clickListener(appModel) }
 
             appTitle.setOnLongClickListener {
-                if (appModel.appPackage.isNotEmpty()) {
+                if (flag == Constants.FLAG_LAUNCH_APP && appModel.appPackage.isNotEmpty()) {
+                    appLongClickListener(appModel, appTitle)
+                } else if (appModel.appPackage.isNotEmpty()) {
                     appDelete.alpha = when (
                         appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
                     ) {

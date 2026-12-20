@@ -15,7 +15,6 @@ class Prefs(context: Context) {
     private val FIRST_HIDE = "FIRST_HIDE"
     private val USER_STATE = "USER_STATE"
     private val LOCK_MODE = "LOCK_MODE"
-    private val HOME_APPS_NUM = "HOME_APPS_NUM"
     private val HOME_GROUPS = "HOME_GROUPS"
     private val AUTO_SHOW_KEYBOARD = "AUTO_SHOW_KEYBOARD"
     private val KEYBOARD_MESSAGE = "KEYBOARD_MESSAGE"
@@ -270,10 +269,6 @@ class Prefs(context: Context) {
     fun setWallpaperInfo(info: WallpaperInfo?) {
         wallpaperInfo = info?.let { WallpaperInfoCodec.encode(it) } ?: ""
     }
-
-    var homeAppsNum: Int
-        get() = prefs.getInt(HOME_APPS_NUM, 4)
-        set(value) = prefs.edit { putInt(HOME_APPS_NUM, value).apply() }
 
     var departureAlarms: String
         get() = prefs.getString(DEPARTURE_ALARMS, "").toString()
@@ -782,7 +777,7 @@ class Prefs(context: Context) {
     }
 
     fun updateAppActivityClassName(packageName: String, activityClassName: String) {
-        for (i in 1..8) {
+        for (i in 1..Constants.HOME_SLOT_COUNT) {
             if (getAppPackage(i) == packageName) setAppActivityClassName(i, activityClassName)
         }
         if (clockAppPackage == packageName) clockAppClassName = activityClassName

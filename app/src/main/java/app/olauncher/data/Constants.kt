@@ -80,6 +80,9 @@ object Constants {
     const val FLAG_LAUNCH_APP = 100
     const val FLAG_HIDDEN_APPS = 101
 
+    const val HOME_SLOT_COUNT = 8
+    const val MAX_HOME_SLOTS = 256
+
     const val SORT_ALPHABETICAL = 0
     const val SORT_USAGE = 1
 

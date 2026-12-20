@@ -3,6 +3,7 @@ package app.olauncher.helper
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import app.olauncher.data.Constants
 import app.olauncher.data.HomeTile
 
 /**
@@ -12,11 +13,11 @@ import app.olauncher.data.HomeTile
  * Format spec given to the AI:
  *   - one entry per line, "- Name (package)" for apps
  *   - a line ending with ":" starts a group; its entries are indented deeper
- *   - at most [homeAppsNum] entries on the first level
+ *   - the first level uses the fixed visible slot count
  */
 object AiMenuHelper {
 
-    fun buildPrompt(context: Context, homeAppsNum: Int, maxPerGroup: Int = 12, appFilter: (String) -> Boolean = { true }, includeMenu: Boolean = false, menuText: String = ""): String {
+    fun buildPrompt(context: Context, maxPerGroup: Int = 12, appFilter: (String) -> Boolean = { true }, includeMenu: Boolean = false, menuText: String = ""): String {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = pm.queryIntentActivities(intent, 0)
@@ -41,7 +42,7 @@ object AiMenuHelper {
             appendLine("OUTPUT FORMAT (follow exactly):")
             appendLine("- One entry per line. An app entry: \"- AppName (package.name)\"")
             appendLine("- A group starts with a line \"- GroupName:\"; its apps are listed on the following lines, indented with two extra spaces.")
-            appendLine("- Maximum $homeAppsNum entries on the first level (the home screen has exactly $homeAppsNum slots).")
+            appendLine("- Maximum ${Constants.HOME_SLOT_COUNT} entries on the first level (the home screen has exactly ${Constants.HOME_SLOT_COUNT} visible slots).")
             appendLine("- Groups may nest (a group inside a group).")
             appendLine("- Reserve the LAST first-level slot for a group like \"weitere (x/y)\" containing all apps that did not fit elsewhere (this is the standard overview entry and can be overridden by the user's criteria).")
             appendLine("- When a group would exceed the visible slots, the app automatically shows a \"more (x/y)\" paging button - just put all apps into the group.")
@@ -63,7 +64,7 @@ object AiMenuHelper {
     }
 
     /** Parse the AI answer into top-level tiles. Supports nested groups via indentation. */
-    fun parseResult(context: Context, text: String, homeAppsNum: Int): List<HomeTile> {
+    fun parseResult(context: Context, text: String): List<HomeTile> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
         val byLabel = mutableMapOf<String, String>()
@@ -103,7 +104,7 @@ object AiMenuHelper {
             HomeTile.Group(label = node.label, children = node.children.map { c ->
                 if (c is Node) toTile(c) else c as HomeTile
             })
-        return root.children.map { c -> if (c is Node) toTile(c) else c as HomeTile }.take(homeAppsNum)
+        return root.children.map { c -> if (c is Node) toTile(c) else c as HomeTile }.take(Constants.HOME_SLOT_COUNT)
     }
     /** Serialize the current home menu as prompt lines (for the "extend existing menu" prompt). */
     fun currentMenuText(prefs: app.olauncher.data.Prefs): String {
@@ -121,7 +122,7 @@ object AiMenuHelper {
                 }
             }
         }
-        for (slot in 1..prefs.homeAppsNum) {
+        for (slot in 1..Constants.MAX_HOME_SLOTS) {
             val t = prefs.getSlotTile(slot)
             if (t is app.olauncher.data.HomeTile.Empty) continue
             when (t) {

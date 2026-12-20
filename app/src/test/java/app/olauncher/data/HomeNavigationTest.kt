@@ -1,0 +1,77 @@
+package app.olauncher.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HomeNavigationTest {
+
+    private val mail = HomeTile.App(
+        label = "Mail",
+        packageName = "com.mail",
+        activityClassName = "com.mail.MainActivity",
+        user = "UserHandle{0}",
+    )
+    private val chat = HomeTile.App(
+        label = "Chat",
+        packageName = "com.chat",
+        activityClassName = "com.chat.MainActivity",
+        user = "UserHandle{0}",
+    )
+
+    @Test
+    fun findsTopLevelApp() {
+        val location = findHomeApp(
+            mapOf(3 to mail),
+            HomeAppIdentity("com.mail", "UserHandle{0}", "com.mail.MainActivity"),
+        )
+
+        assertEquals(HomeAppLocation.TopLevel(3), location)
+    }
+
+    @Test
+    fun findsAppInNestedGroupWithParentPathAndIndex() {
+        val root = HomeTile.Group(
+            "Root",
+            listOf(
+                HomeTile.Empty,
+                HomeTile.Group("Nested", listOf(chat, mail)),
+            ),
+        )
+
+        val location = findHomeApp(
+            mapOf(4 to root),
+            HomeAppIdentity("com.mail", "UserHandle{0}", "com.mail.MainActivity"),
+        )
+
+        assertEquals(HomeAppLocation.InGroup(4, listOf(1), 1), location)
+    }
+
+    @Test
+    fun matchesAiTilesWithBlankUserAndActivity() {
+        val aiTile = mail.copy(user = "", activityClassName = "")
+
+        assertTrue(aiTile.matches(HomeAppIdentity("com.mail", "UserHandle{0}", "com.mail.MainActivity")))
+    }
+
+    @Test
+    fun doesNotMatchDifferentShortcutOrPackage() {
+        val shortcut = mail.copy(isShortcut = true, shortcutId = "one")
+
+        assertNull(findHomeApp(mapOf(1 to shortcut), HomeAppIdentity("com.mail", "UserHandle{0}")))
+        assertNull(findHomeApp(mapOf(1 to mail), HomeAppIdentity("com.other", "UserHandle{0}")))
+    }
+
+    @Test
+    fun computesPagesWithLastSlotReservedForPager() {
+        assertEquals(1, homePageCount(0, 8))
+        assertEquals(1, homePageCount(8, 8))
+        assertEquals(2, homePageCount(9, 8))
+        assertEquals(3, homePageCount(15, 8))
+        assertEquals(0, homePageForIndex(6, 15, 8))
+        assertEquals(1, homePageForIndex(7, 15, 8))
+        assertEquals(2, homePageForIndex(14, 15, 8))
+        assertEquals(0, homePageForIndex(20, 15, 8))
+    }
+}
