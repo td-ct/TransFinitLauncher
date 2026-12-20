@@ -69,19 +69,46 @@ class HomeNavigationTest {
     }
 
     @Test
-    fun ninthSlotRemainsAvailableAfterEightOccupiedSlots() {
+    fun eightOccupiedSlotsDoNotCreateAnEmptyNinthSlot() {
         val visible = homeVisibleSlots((1..8).toSet(), 8, 256)
+
+        assertEquals((1..8).toList(), visible)
+        assertEquals(1, homePageCount(visible.size, 8))
+    }
+
+    @Test
+    fun fullPageDoesNotFillGapsWithAdditionalEmptySlots() {
+        val occupied = setOf(1, 2, 4, 5, 6, 7, 8, 9)
+        val visible = homeVisibleSlots(occupied, 8, 256)
+
+        assertEquals(occupied.sorted(), visible)
+        assertEquals(1, homePageCount(visible.size, 8))
+    }
+
+    @Test
+    fun freeGapIsFilledOnlyWhenThePageHasFewerThanEightOccupiedSlots() {
+        val visible = homeVisibleSlots((1..7).toSet(), 8, 256)
+
+        assertEquals((1..8).toList(), visible)
+        assertEquals(1, homePageCount(visible.size, 8))
+    }
+
+    @Test
+    fun nineOccupiedSlotsPageWithoutAnySyntheticEmptySlot() {
+        val visible = homeVisibleSlots((1..9).toSet(), 8, 256)
 
         assertEquals((1..9).toList(), visible)
         assertEquals(2, homePageCount(visible.size, 8))
     }
 
     @Test
-    fun visibleSlotsUseAnExistingGapBeforeAppending() {
-        val visible = homeVisibleSlots(setOf(1, 2, 4, 5, 6, 7, 8, 9), 8, 256)
+    fun explicitAddFindsFirstEmptySlotWithoutAddingItToVisibleSlots() {
+        val occupied = (1..8).toSet()
 
-        assertEquals((1..9).toList(), visible)
-        assertEquals(3, visible.first { it !in setOf(1, 2, 4, 5, 6, 7, 8, 9) })
+        assertEquals(9, firstEmptyHomeSlot(occupied, 256))
+        assertEquals((1..8).toList(), homeVisibleSlots(occupied, 8, 256))
+        assertEquals(3, firstEmptyHomeSlot(setOf(1, 2, 4), 256))
+        assertNull(firstEmptyHomeSlot((1..8).toSet(), 8))
     }
 
     @Test

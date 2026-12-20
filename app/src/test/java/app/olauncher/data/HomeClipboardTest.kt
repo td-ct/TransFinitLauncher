@@ -102,4 +102,42 @@ class HomeClipboardTest {
 
         assertNull(result)
     }
+
+    @Test
+    fun removeSlotTileCompactsLaterSlots() {
+        val slots = mapOf(1 to mail, 2 to chat, 3 to work)
+
+        val result = removeSlotTile(slots, 2)
+
+        assertEquals(mail, result[1])
+        assertEquals(work, result[2])
+        assertEquals(HomeTile.Empty, result[3])
+    }
+
+    @Test
+    fun removeEmptyGapCompactsLaterSlots() {
+        val slots = mapOf(1 to mail, 2 to HomeTile.Empty, 3 to chat, 4 to work)
+
+        val result = removeSlotTile(slots, 2)
+
+        assertEquals(mail, result[1])
+        assertEquals(chat, result[2])
+        assertEquals(work, result[3])
+        assertEquals(HomeTile.Empty, result[4])
+    }
+
+    @Test
+    fun removeLastOccupiedSlotClearsIt() {
+        val result = removeSlotTile(mapOf(1 to mail, 2 to chat), 2)
+
+        assertEquals(mail, result[1])
+        assertEquals(HomeTile.Empty, result[2])
+    }
+
+    @Test
+    fun removeTrailingEmptySlotIsNoOp() {
+        val slots = mapOf(1 to mail, 2 to HomeTile.Empty)
+
+        assertEquals(slots, removeSlotTile(slots, 2))
+    }
 }

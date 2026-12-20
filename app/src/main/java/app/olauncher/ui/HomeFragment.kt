@@ -52,6 +52,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.TileTransferMode
 import app.olauncher.data.groupAt
 import app.olauncher.data.groupDestinations
+import app.olauncher.data.firstEmptyHomeSlot
 import app.olauncher.data.homePageCount
 import app.olauncher.data.homePageForIndex
 import app.olauncher.data.homeVisibleSlots
@@ -59,6 +60,7 @@ import app.olauncher.data.transferSlotTile
 import app.olauncher.data.transferChild
 import app.olauncher.data.insertTileAt
 import app.olauncher.data.removeTileAt
+import app.olauncher.data.removeSlotTile
 import app.olauncher.data.appendToGroup
 import app.olauncher.data.moveTileTo
 import app.olauncher.data.swapTiles
@@ -731,11 +733,23 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return prefs.getHomeGroup(openSlot)?.groupAt(openPath)
     }
 
-    private fun visibleHomeSlots(): List<Int> {
-        val occupied = (1..Constants.MAX_HOME_SLOTS)
-            .filter { prefs.getSlotTile(it) !is HomeTile.Empty }
-            .toSet()
-        return homeVisibleSlots(occupied, Constants.HOME_SLOT_COUNT, Constants.MAX_HOME_SLOTS)
+    private fun occupiedHomeSlots(): Set<Int> = (1..Constants.MAX_HOME_SLOTS)
+        .filter { prefs.getSlotTile(it) !is HomeTile.Empty }
+        .toSet()
+
+    private fun visibleHomeSlots(): List<Int> = homeVisibleSlots(
+        occupiedHomeSlots(),
+        Constants.HOME_SLOT_COUNT,
+        Constants.MAX_HOME_SLOTS,
+    )
+
+    private fun showNewSlotAppList() {
+        val slot = firstEmptyHomeSlot(occupiedHomeSlots(), Constants.MAX_HOME_SLOTS)
+        if (slot == null) {
+            requireContext().showToast(R.string.group_level_full)
+            return
+        }
+        showAppList(Constants.homeAppFlag(slot), false, true)
     }
 
     private fun topLevelPageForSlot(slot: Int): Int {
@@ -1003,7 +1017,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun showSlotMenu(slot: Int) {
         val tile = prefs.getSlotTile(slot)
-        if (tile is HomeTile.Empty && pendingMove == null) {
+        val hasLaterTile = tile is HomeTile.Empty && (slot + 1..Constants.MAX_HOME_SLOTS).any {
+            prefs.getSlotTile(it) !is HomeTile.Empty
+        }
+        if (tile is HomeTile.Empty && pendingMove == null && !hasLaterTile) {
             showAppList(Constants.homeAppFlag(slot), false, true)
             return
         }
@@ -1029,6 +1046,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 if (pendingMove != null)
                     menu.add(Menu.NONE, MENU_TILE_PASTE, order++, R.string.tile_paste)
                 if (tile !is HomeTile.Empty)
+                    menu.add(Menu.NONE, MENU_TILE_ADD, order++, R.string.tile_add)
+                if (tile !is HomeTile.Empty || hasLaterTile)
                     menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
             },
         ) { item ->
@@ -1054,13 +1073,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     setPendingClipboard(MoveSource.Slot(slot), tile, TileTransferMode.CUT)
                 }
                 MENU_TILE_PASTE -> pastePending(MoveSource.Slot(slot))
-                MENU_TILE_DELETE -> if (tile !is HomeTile.Empty) {
-                    prefs.setSlotTile(slot, HomeTile.Empty)
-                    populateHomeScreen(false)
-                }
+                MENU_TILE_ADD -> showNewSlotAppList()
+                MENU_TILE_DELETE -> deleteSlot(slot)
                 }
             }
         }
+    }
+
+    private fun deleteSlot(slot: Int) {
+        val lastOccupied = (1..Constants.MAX_HOME_SLOTS)
+            .lastOrNull { prefs.getSlotTile(it) !is HomeTile.Empty } ?: 0
+        if (lastOccupied == 0) {
+            populateHomeScreen(false)
+            return
+        }
+        val slots = (1..lastOccupied).associateWith { prefs.getSlotTile(it) }
+        val updated = removeSlotTile(slots, slot)
+        for (current in 1..lastOccupied) {
+            prefs.setSlotTile(current, updated[current] ?: HomeTile.Empty)
+        }
+        populateHomeScreen(false)
     }
 
     private fun appShortcuts(tile: HomeTile.App): List<ShortcutInfo> = try {

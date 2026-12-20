@@ -30,6 +30,17 @@ fun transferSlotTile(
     return result
 }
 
+fun removeSlotTile(slots: Map<Int, HomeTile>, slot: Int): Map<Int, HomeTile> {
+    val lastOccupied = slots.entries.filter { it.value !is HomeTile.Empty }.maxOfOrNull { it.key } ?: 0
+    if (slot !in 1..lastOccupied) return slots
+    val result = slots.toMutableMap()
+    for (current in slot until lastOccupied) {
+        result[current] = result[current + 1] ?: HomeTile.Empty
+    }
+    result[lastOccupied] = HomeTile.Empty
+    return result
+}
+
 fun HomeTile.Group.insertTileAt(path: List<Int>, tile: HomeTile): HomeTile.Group {
     if (path.isEmpty()) return this
     return updateGroupAt(path.dropLast(1)) { group -> group.insertAt(path.last(), tile) }

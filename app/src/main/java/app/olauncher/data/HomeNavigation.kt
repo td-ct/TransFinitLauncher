@@ -62,11 +62,12 @@ fun homeVisibleSlots(occupied: Set<Int>, pageSize: Int, maxSlots: Int): List<Int
         if (candidate !in valid) result.add(candidate)
         candidate++
     }
-    if (result.size == valid.size) {
-        val empty = (1..maxSlots).firstOrNull { it !in valid }
-        if (empty != null) result.add(empty)
-    }
     return result.sorted()
+}
+
+fun firstEmptyHomeSlot(occupied: Set<Int>, maxSlots: Int): Int? {
+    if (maxSlots <= 0) return null
+    return (1..maxSlots).firstOrNull { it !in occupied }
 }
 
 fun homePageCount(itemCount: Int, pageSize: Int): Int {

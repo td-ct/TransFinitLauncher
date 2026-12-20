@@ -842,10 +842,10 @@ class Prefs(context: Context) {
 
     fun getSlotTile(location: Int): HomeTile {
         getHomeGroup(location)?.let { return it }
-        storedHomeApp(location)?.let { return it }
+        storedHomeApp(location)?.takeIf { it.packageName.isNotBlank() }?.let { return it }
         val label = getAppName(location)
         val packageName = getAppPackage(location)
-        if (label.isBlank() && packageName.isBlank()) return HomeTile.Empty
+        if (packageName.isBlank()) return HomeTile.Empty
         return HomeTile.App(
             label = label,
             packageName = packageName,
