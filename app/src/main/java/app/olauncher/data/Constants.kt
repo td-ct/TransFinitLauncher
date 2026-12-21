@@ -80,6 +80,9 @@ object Constants {
     const val FLAG_LAUNCH_APP = 100
     const val FLAG_HIDDEN_APPS = 101
 
+    const val HOME_SLOT_COUNT = 8
+    const val MAX_HOME_SLOTS = 256
+
     const val SORT_ALPHABETICAL = 0
     const val SORT_USAGE = 1
 
@@ -91,6 +94,9 @@ object Constants {
     const val FLAG_SET_HOME_APP_6 = 6
     const val FLAG_SET_HOME_APP_7 = 7
     const val FLAG_SET_HOME_APP_8 = 8
+    const val FLAG_SET_HOME_APP_BASE = 1000
+
+    fun homeAppFlag(slot: Int): Int = FLAG_SET_HOME_APP_BASE + slot
 
     const val FLAG_SET_SWIPE_LEFT_APP = 11
     const val FLAG_SET_SWIPE_RIGHT_APP = 12
@@ -142,6 +148,8 @@ object Constants {
     const val ALARM_STOPS_URL = "$ALARM_KVG_BASE/geoserviceDispatcher/services/stopinfo/stops?$ALARM_STOPS_BBOX"
     const val ALARM_STOPPOINTS_URL = "$ALARM_KVG_BASE/geoserviceDispatcher/services/stopinfo/stopPoints?$ALARM_STOPS_BBOX"
     const val ALARM_PASSAGES_URL = "$ALARM_KVG_BASE/services/passageInfo/stopPassages/stop"
+    const val ALARM_STOPPOINT_PASSAGES_URL = "$ALARM_KVG_BASE/services/passageInfo/stopPassages/stopPoint"
+    const val ALARM_TRIP_PASSAGES_URL = "$ALARM_KVG_BASE/services/tripInfo/tripPassages"
     const val ALARM_HAFAS_GATE = "https://nahsh.hafas.cloud/gate"
     const val ALARM_DEFAULT_HORIZON_MINUTES = 60
     const val ALARM_ON_TIME_SECONDS = 60

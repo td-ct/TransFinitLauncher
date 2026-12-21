@@ -46,10 +46,21 @@ import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.AlarmStatus
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeAppLocation
 import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
+import app.olauncher.data.TileTransferMode
 import app.olauncher.data.groupAt
 import app.olauncher.data.groupDestinations
+import app.olauncher.data.firstEmptyHomeSlot
+import app.olauncher.data.homePageCount
+import app.olauncher.data.homePageForIndex
+import app.olauncher.data.homeVisibleSlots
+import app.olauncher.data.transferSlotTile
+import app.olauncher.data.transferChild
+import app.olauncher.data.insertTileAt
+import app.olauncher.data.removeTileAt
+import app.olauncher.data.removeSlotTile
 import app.olauncher.data.appendToGroup
 import app.olauncher.data.moveTileTo
 import app.olauncher.data.swapTiles
@@ -105,8 +116,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         private const val MENU_TILE_APP = 1
         private const val MENU_TILE_MOVE = 2
         private const val MENU_TILE_UNINSTALL = 94
-        private const val MENU_TILE_SELECT = 92
+        private const val MENU_TILE_COPY = 92
         private const val MENU_TILE_PASTE = 93
+        private const val MENU_TILE_CUT = 95
         private const val MENU_TILE_ADD = 3
         private const val MENU_TILE_DELETE = 4
         private const val MENU_TILE_RENAME = 5
@@ -169,7 +181,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             exitGroupOnResume = false
             resetGroupState()
         }
-        populateHomeScreen(false)
+        val location = viewModel.consumeHomeLocation()
+        if (location != null) {
+            openHomeLocation(location)
+        } else {
+            viewModel.consumeHomeTile()?.let { (tile, mode) ->
+                setPendingClipboard(MoveSource.External, tile, mode)
+            }
+            populateHomeScreen(false)
+        }
         viewModel.isOlauncherDefault()
         startWallpaperTicker()
         requestWallpaperInfoIfMissing()
@@ -272,9 +292,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 try { // Launch app
                     val appLocation = view.tag.toString().toInt()
                     if (appLocation == -1) {
-                        val slots = (1..256).filter { prefs.getSlotTile(it) !is HomeTile.Empty }
-                        val pageSize = homeSlotViews().size.coerceAtLeast(1)
-                        val pageCount = (slots.size + pageSize - 2) / (pageSize - 1).coerceAtLeast(1)
+                        val slots = visibleHomeSlots()
+                        val pageCount = homePageCount(slots.size, Constants.HOME_SLOT_COUNT)
                         homePage = (homePage + 1) % pageCount
                         populateHomeScreen(false)
                         return
@@ -525,43 +544,50 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         clearGroupTiles()
         val views = homeSlotViews()
-        val pageSize = views.size.coerceAtLeast(1) // 8 by default; no hard limit anymore
-        // gather all occupied top-level slots (1..256), ordered
-        val slots = (1..256).filter { prefs.getSlotTile(it) !is HomeTile.Empty }
-        if (slots.isEmpty()) {
-            views.forEach { it.visibility = View.GONE }
-            return
-        }
-        val pageCount = (slots.size + pageSize - 2) / (pageSize - 1).coerceAtLeast(1)
+        val pageSize = Constants.HOME_SLOT_COUNT
+        val slots = visibleHomeSlots()
+        val pageCount = homePageCount(slots.size, pageSize)
         homePage = homePage.coerceIn(0, pageCount - 1)
-        val pageSlots = if (slots.size <= pageSize) slots
-        else slots.subList(homePage * (pageSize - 1), minOf((homePage + 1) * (pageSize - 1), slots.size))
         val showPager = slots.size > pageSize
+        val pageSlots = if (showPager) {
+            slots.subList(
+                homePage * (pageSize - 1),
+                minOf((homePage + 1) * (pageSize - 1), slots.size),
+            )
+        } else {
+            slots
+        }
         views.forEachIndexed { index, view ->
-            if (index < pageSlots.size) {
-                val slot = pageSlots[index]
-                view.visibility = View.VISIBLE
-                view.tag = slot
-                val slotGroup = prefs.getHomeGroup(slot)
-                if (slotGroup != null) {
-                    view.text = slotGroup.label
-                    return@forEachIndexed
-                }
-                val installed = setHomeAppText(
-                    view,
-                    prefs.getAppName(slot),
-                    prefs.getAppPackage(slot),
-                    prefs.getAppUser(slot),
-                    prefs.getIsShortcut(slot),
-                    prefs.getShortcutId(slot),
-                )
-                if (!installed) prefs.clearHomeApp(slot)
-            } else if (showPager && index == pageSize - 1) {
+            if (showPager && index == pageSize - 1) {
                 view.visibility = View.VISIBLE
                 view.tag = -1
                 view.text = "(${homePage + 1}/$pageCount)"
-            } else {
+                return@forEachIndexed
+            }
+            val slot = pageSlots.getOrNull(index)
+            if (slot == null) {
                 view.visibility = View.GONE
+                return@forEachIndexed
+            }
+            view.visibility = View.VISIBLE
+            view.tag = slot
+            when (val tile = prefs.getSlotTile(slot)) {
+                is HomeTile.Group -> view.text = tile.label
+                is HomeTile.App -> {
+                    val installed = setHomeAppText(
+                        view,
+                        tile.label,
+                        tile.packageName,
+                        tile.user,
+                        tile.isShortcut,
+                        tile.shortcutId,
+                    )
+                    if (!installed) {
+                        prefs.clearHomeApp(slot)
+                        view.text = ""
+                    }
+                }
+                HomeTile.Empty -> view.text = ""
             }
         }
     }
@@ -707,6 +733,70 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return prefs.getHomeGroup(openSlot)?.groupAt(openPath)
     }
 
+    private fun occupiedHomeSlots(): Set<Int> = (1..Constants.MAX_HOME_SLOTS)
+        .filter { prefs.getSlotTile(it) !is HomeTile.Empty }
+        .toSet()
+
+    private fun visibleHomeSlots(): List<Int> = homeVisibleSlots(
+        occupiedHomeSlots(),
+        Constants.HOME_SLOT_COUNT,
+        Constants.MAX_HOME_SLOTS,
+    )
+
+    private fun showNewSlotAppList() {
+        val slot = firstEmptyHomeSlot(occupiedHomeSlots(), Constants.MAX_HOME_SLOTS)
+        if (slot == null) {
+            requireContext().showToast(R.string.group_level_full)
+            return
+        }
+        showAppList(Constants.homeAppFlag(slot), false, true)
+    }
+
+    private fun topLevelPageForSlot(slot: Int): Int {
+        val slots = visibleHomeSlots()
+        val index = slots.indexOf(slot)
+        return if (index < 0) 0 else homePageForIndex(index, slots.size, Constants.HOME_SLOT_COUNT)
+    }
+
+    private fun openHomeLocation(location: HomeAppLocation) {
+        when (location) {
+            is HomeAppLocation.TopLevel -> {
+                resetGroupState()
+                homePage = topLevelPageForSlot(location.slot)
+            }
+            is HomeAppLocation.InGroup -> {
+                val root = prefs.getHomeGroup(location.slot)
+                val parent = root?.groupAt(location.parentPath)
+                if (root == null || parent == null) {
+                    resetGroupState()
+                    homePage = 0
+                } else {
+                    homePage = topLevelPageForSlot(location.slot)
+                    openSlot = location.slot
+                    openPath.clear()
+                    openPath.addAll(location.parentPath)
+                    backCallback.isEnabled = true
+                    var path = emptyList<Int>()
+                    for (index in location.parentPath) {
+                        val group = root.groupAt(path) ?: break
+                        groupPages[groupPageKey(location.slot, path)] = homePageForIndex(
+                            index,
+                            group.children.size,
+                            Constants.HOME_SLOT_COUNT,
+                        )
+                        path = path + index
+                    }
+                    groupPages[groupPageKey(location.slot, location.parentPath)] = homePageForIndex(
+                        location.childIndex,
+                        parent.children.size,
+                        Constants.HOME_SLOT_COUNT,
+                    )
+                }
+            }
+        }
+        populateHomeScreen(false)
+    }
+
     private fun openGroup(slot: Int, path: List<Int> = emptyList()) {
         openSlot = slot
         openPath.clear()
@@ -724,19 +814,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private val groupPages = mutableMapOf<String, Int>()
 
+    private fun groupPageKey(slot: Int = openSlot, path: List<Int> = openPath): String =
+        "$slot:${path.joinToString("/")}"
+
     private fun populateGroupTiles(group: HomeTile.Group) {
         homeSlotViews().forEach { it.visibility = View.GONE }
         clearGroupTiles()
-        val pageSize = prefs.homeAppsNum
+        val pageSize = Constants.HOME_SLOT_COUNT
         val total = group.children.size
+        val key = groupPageKey()
         if (total <= pageSize) {
-            groupPages.remove(openPath.joinToString("/"))
+            groupPages.remove(key)
             group.children.forEachIndexed { index, tile -> addGroupTileView(tile, index) }
             return
         }
-        // paging: last slot is a "weitere…" button cycling through pages
-        val key = openPath.joinToString("/")
-        val pageCount = (total + pageSize - 2) / (pageSize - 1) // last slot reserved for "more"
+        val pageCount = homePageCount(total, pageSize)
         val page = (groupPages[key] ?: 0).coerceIn(0, pageCount - 1)
         groupPages[key] = page
         val from = page * (pageSize - 1)
@@ -889,7 +981,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     menu.add(Menu.NONE, MENU_TILE_RESET, order++, R.string.tile_rename_reset)
                 if (groupTile != null)
                     menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
-                menu.add(Menu.NONE, MENU_TILE_SELECT, order++, R.string.tile_select)
+                if (tile !is HomeTile.Empty) {
+                    menu.add(Menu.NONE, MENU_TILE_COPY, order++, R.string.copy)
+                    menu.add(Menu.NONE, MENU_TILE_CUT, order++, R.string.tile_cut)
+                }
                 if (pendingMove != null)
                     menu.add(Menu.NONE, MENU_TILE_PASTE, order++, R.string.tile_paste)
                 menu.add(Menu.NONE, MENU_TILE_ADD, order++, R.string.tile_add)
@@ -906,13 +1001,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 MENU_TILE_RENAME -> renameGroupAppTile(index)
                 MENU_TILE_RESET -> resetGroupAppName(index)
                 MENU_TILE_GROUP -> renameGroupTile(index)
-                MENU_TILE_SELECT -> {
-                    if (tile !is HomeTile.Empty) {
-                        pendingMove = MoveSource.Tree(openPath + index) to tile
-                        requireContext().showToast(R.string.tile_selected)
-                    }
+                MENU_TILE_COPY -> if (tile !is HomeTile.Empty) {
+                    setPendingClipboard(MoveSource.Tree(openSlot, openPath + index), tile, TileTransferMode.COPY)
                 }
-                MENU_TILE_PASTE -> pastePending(MoveSource.Tree(openPath + index))
+                MENU_TILE_CUT -> if (tile !is HomeTile.Empty) {
+                    setPendingClipboard(MoveSource.Tree(openSlot, openPath + index), tile, TileTransferMode.CUT)
+                }
+                MENU_TILE_PASTE -> pastePending(MoveSource.Tree(openSlot, openPath + index))
                 MENU_TILE_ADD -> addEmptyTile()
                 MENU_TILE_DELETE -> mutateCurrentGroup { it.removeAt(index) }
                 }
@@ -922,11 +1017,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun showSlotMenu(slot: Int) {
         val tile = prefs.getSlotTile(slot)
-        if (tile !is HomeTile.App && tile !is HomeTile.Group) {
-            showAppList(Constants.FLAG_SET_HOME_APP_1 + slot - 1, false, true)
+        val hasLaterTile = tile is HomeTile.Empty && (slot + 1..Constants.MAX_HOME_SLOTS).any {
+            prefs.getSlotTile(it) !is HomeTile.Empty
+        }
+        if (tile is HomeTile.Empty && pendingMove == null && !hasLaterTile) {
+            showAppList(Constants.homeAppFlag(slot), false, true)
             return
         }
-        val anchor = homeSlotViews().getOrNull(slot - 1) ?: return
+        val anchor = homeSlotViews().firstOrNull { it.tag == slot } ?: return
         val appTile = tile as? HomeTile.App
         val groupTile = tile as? HomeTile.Group
         val customName = appTile != null && hasCustomName(appTile)
@@ -941,10 +1039,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     menu.add(Menu.NONE, MENU_TILE_RESET, order++, R.string.tile_rename_reset)
                 if (groupTile != null)
                     menu.add(Menu.NONE, MENU_TILE_GROUP, order++, R.string.group_rename_title)
-                menu.add(Menu.NONE, MENU_TILE_SELECT, order++, R.string.tile_select)
+                if (tile !is HomeTile.Empty) {
+                    menu.add(Menu.NONE, MENU_TILE_COPY, order++, R.string.copy)
+                    menu.add(Menu.NONE, MENU_TILE_CUT, order++, R.string.tile_cut)
+                }
                 if (pendingMove != null)
                     menu.add(Menu.NONE, MENU_TILE_PASTE, order++, R.string.tile_paste)
-                menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
+                if (tile !is HomeTile.Empty)
+                    menu.add(Menu.NONE, MENU_TILE_ADD, order++, R.string.tile_add)
+                if (tile !is HomeTile.Empty || hasLaterTile)
+                    menu.add(Menu.NONE, MENU_TILE_DELETE, order++, R.string.tile_delete)
             },
         ) { item ->
             when {
@@ -954,7 +1058,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     launchAppShortcut(appTile, shortcuts.getOrNull(item.itemId - MENU_SHORTCUT_BASE) ?: return@showPopupMenu)
                 else -> when (item.itemId) {
                 MENU_TILE_APP -> showAppList(
-                    Constants.FLAG_SET_HOME_APP_1 + slot - 1,
+                    Constants.homeAppFlag(slot),
                     appTile != null,
                     true,
                 )
@@ -962,18 +1066,33 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 MENU_TILE_RENAME -> renameSlotApp(slot)
                 MENU_TILE_RESET -> resetSlotAppName(slot)
                 MENU_TILE_GROUP -> renameSlotGroup(slot)
-                MENU_TILE_SELECT -> {
-                    pendingMove = MoveSource.Slot(slot) to tile
-                    requireContext().showToast(R.string.tile_selected)
+                MENU_TILE_COPY -> if (tile !is HomeTile.Empty) {
+                    setPendingClipboard(MoveSource.Slot(slot), tile, TileTransferMode.COPY)
+                }
+                MENU_TILE_CUT -> if (tile !is HomeTile.Empty) {
+                    setPendingClipboard(MoveSource.Slot(slot), tile, TileTransferMode.CUT)
                 }
                 MENU_TILE_PASTE -> pastePending(MoveSource.Slot(slot))
-                MENU_TILE_DELETE -> {
-                    prefs.setSlotTile(slot, HomeTile.Empty)
-                    populateHomeScreen(false)
-                }
+                MENU_TILE_ADD -> showNewSlotAppList()
+                MENU_TILE_DELETE -> deleteSlot(slot)
                 }
             }
         }
+    }
+
+    private fun deleteSlot(slot: Int) {
+        val lastOccupied = (1..Constants.MAX_HOME_SLOTS)
+            .lastOrNull { prefs.getSlotTile(it) !is HomeTile.Empty } ?: 0
+        if (lastOccupied == 0) {
+            populateHomeScreen(false)
+            return
+        }
+        val slots = (1..lastOccupied).associateWith { prefs.getSlotTile(it) }
+        val updated = removeSlotTile(slots, slot)
+        for (current in 1..lastOccupied) {
+            prefs.setSlotTile(current, updated[current] ?: HomeTile.Empty)
+        }
+        populateHomeScreen(false)
     }
 
     private fun appShortcuts(tile: HomeTile.App): List<ShortcutInfo> = try {
@@ -1135,44 +1254,122 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun addEmptyTile() {
         val group = currentGroup() ?: return
-        if (group.children.size >= prefs.homeAppsNum) {
-            requireContext().showToast(R.string.group_level_full)
-            return
-        }
         mutateCurrentGroup { it.insertAt(it.children.size, HomeTile.Empty) }
     }
 
-    private var pendingMove: Pair<MoveSource, HomeTile>? = null
+    private data class PendingClipboard(
+        val source: MoveSource,
+        val tile: HomeTile,
+        val mode: TileTransferMode,
+    )
+
+    private var pendingMove: PendingClipboard? = null
+
+    private fun setPendingClipboard(source: MoveSource, tile: HomeTile, mode: TileTransferMode) {
+        pendingMove = PendingClipboard(source, tile, mode)
+        requireContext().showToast(
+            if (mode == TileTransferMode.COPY) R.string.tile_copied else R.string.tile_cut_pending
+        )
+    }
 
     private fun pastePending(target: MoveSource) {
-        val (src, tile) = pendingMove ?: return
+        val (src, tile, mode) = pendingMove ?: return
         if (src == target) {
             pendingMove = null
             requireContext().showToast(R.string.tile_selected_cleared)
             return
         }
-        when (src) {
-            is MoveSource.Slot -> prefs.setSlotTile(src.slot, HomeTile.Empty)
-            is MoveSource.Tree -> mutateCurrentGroup { g -> g.removeAt(src.path.last()) }
+        if (src is MoveSource.Slot && target is MoveSource.Tree && src.slot == target.slot) {
+            requireContext().showToast(R.string.tile_move_nowhere)
+            return
+        }
+        if (src is MoveSource.Tree && (target !is MoveSource.Tree || src.slot != target.slot)) {
+            val sourceRoot = prefs.getHomeGroup(src.slot)
+            if (sourceRoot?.tileAt(src.path) == null) {
+                requireContext().showToast(R.string.tile_move_nowhere)
+                return
+            }
         }
         when (target) {
             is MoveSource.Slot -> {
-                // insert at slot, shifting the rest right; last one falls off if full
-                val n = prefs.homeAppsNum
-                val moved = (n downTo target.slot + 1).map { prefs.getSlotTile(it - 1) }
-                for (i in target.slot + 1..n) prefs.setSlotTile(i, moved[i - target.slot - 1])
-                prefs.setSlotTile(target.slot, tile)
+                val sourceSlot = when (src) {
+                    is MoveSource.Slot -> src.slot
+                    is MoveSource.Tree -> src.slot
+                    is MoveSource.External -> 0
+                }
+                val lastOccupied = (1..Constants.MAX_HOME_SLOTS)
+                    .lastOrNull { prefs.getSlotTile(it) !is HomeTile.Empty } ?: 0
+                val readThrough = maxOf(
+                    Constants.HOME_SLOT_COUNT,
+                    target.slot,
+                    sourceSlot,
+                    lastOccupied,
+                ).coerceAtMost(Constants.MAX_HOME_SLOTS)
+                val slots = (1..readThrough).associateWith { prefs.getSlotTile(it) }
+                val updated = transferSlotTile(
+                    slots,
+                    (src as? MoveSource.Slot)?.slot,
+                    target.slot,
+                    tile,
+                    mode,
+                    Constants.MAX_HOME_SLOTS,
+                )
+                if (updated == slots) {
+                    requireContext().showToast(R.string.tile_move_nowhere)
+                    return
+                }
+                val writeThrough = maxOf(readThrough, updated.keys.maxOrNull() ?: 0)
+                for (slot in 1..writeThrough) {
+                    prefs.setSlotTile(slot, updated[slot] ?: HomeTile.Empty)
+                }
             }
-            is MoveSource.Tree -> mutateCurrentGroup { g -> g.insertAt(target.path.last(), tile) }
+            is MoveSource.Tree -> {
+                val root = prefs.getHomeGroup(target.slot)
+                if (root == null || root.groupAt(target.path.dropLast(1)) == null) {
+                    requireContext().showToast(R.string.tile_move_nowhere)
+                    return
+                }
+                val updated = if (src is MoveSource.Tree && src.slot == target.slot) {
+                    transferChild(root, src.path, target.path, tile, mode)
+                } else {
+                    root.insertTileAt(target.path, tile)
+                }
+                if (updated == null || updated == root) {
+                    requireContext().showToast(R.string.tile_move_nowhere)
+                    return
+                }
+                prefs.setHomeGroup(target.slot, updated)
+            }
+            is MoveSource.External -> return
+        }
+        if (mode == TileTransferMode.CUT) {
+            when (src) {
+                is MoveSource.Slot -> if (target !is MoveSource.Slot) {
+                    prefs.setSlotTile(src.slot, HomeTile.Empty)
+                }
+                is MoveSource.Tree -> if (target !is MoveSource.Tree || src.slot != target.slot) {
+                    val sourceSlot = if (target is MoveSource.Slot && src.slot >= target.slot) {
+                        src.slot + 1
+                    } else {
+                        src.slot
+                    }
+                    val root = prefs.getHomeGroup(sourceSlot) ?: return
+                    prefs.setHomeGroup(sourceSlot, root.removeTileAt(src.path))
+                }
+                is MoveSource.External -> Unit
+            }
         }
         pendingMove = null
-        requireContext().showToast(R.string.tile_pasted)
+        requireContext().showToast(
+            if (mode == TileTransferMode.COPY) R.string.tile_pasted_copy else R.string.tile_pasted
+        )
         populateHomeScreen(true)
     }
 
     private sealed interface MoveSource {
         data class Slot(val slot: Int) : MoveSource
-        data class Tree(val path: List<Int>) : MoveSource
+        data class Tree(val slot: Int, val path: List<Int>) : MoveSource
+        data object External : MoveSource
     }
 
     private sealed interface MoveLevel {
@@ -1183,7 +1380,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun showMoveMenu(anchor: View, index: Int) {
         val tile = currentGroup()?.children?.getOrNull(index) ?: return
         if (tile is HomeTile.Empty) return
-        startMove(anchor, MoveSource.Tree(openPath + index), tile)
+        startMove(anchor, MoveSource.Tree(openSlot, openPath + index), tile)
     }
 
     private fun startMoveForSlot(slot: Int) {
@@ -1192,7 +1389,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             requireContext().showToast(R.string.tile_move_nowhere)
             return
         }
-        val anchor = homeSlotViews().getOrNull(slot - 1) ?: return
+        val anchor = homeSlotViews().firstOrNull { it.tag == slot } ?: return
         startMove(anchor, MoveSource.Slot(slot), tile)
     }
 
@@ -1227,19 +1424,22 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun moveSourceSlot(source: MoveSource): Int = when (source) {
         is MoveSource.Slot -> source.slot
-        is MoveSource.Tree -> openSlot
+        is MoveSource.Tree -> source.slot
+        is MoveSource.External -> 0
     }
 
     private fun moveLevels(source: MoveSource): List<Pair<String, MoveLevel>> {
         val levels = mutableListOf<Pair<String, MoveLevel>>()
-        levels.add(getString(R.string.move_level_one, prefs.homeAppsNum) to MoveLevel.Level1)
+        levels.add(getString(R.string.move_level_one, Constants.MAX_HOME_SLOTS) to MoveLevel.Level1)
         val current = when (source) {
             is MoveSource.Tree -> source.path.dropLast(1)
             is MoveSource.Slot -> null
+            is MoveSource.External -> null
         }
         val slots = when (source) {
-            is MoveSource.Slot -> (1..prefs.homeAppsNum).toList()
+            is MoveSource.Slot -> (1..Constants.MAX_HOME_SLOTS).toList()
             is MoveSource.Tree -> listOf(moveSourceSlot(source))
+            is MoveSource.External -> emptyList()
         }
         for (slot in slots) {
             if (source is MoveSource.Slot && source.slot == slot &&
@@ -1276,11 +1476,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         tile: HomeTile,
         level: MoveLevel,
     ) {
-        val maxEntries = prefs.homeAppsNum
         val positions = mutableListOf<Pair<String, Int?>>()
         when (level) {
             MoveLevel.Level1 -> {
-                for (slot in 1..maxEntries) {
+                for (slot in 1..Constants.MAX_HOME_SLOTS) {
                     if (source is MoveSource.Slot && source.slot == slot) continue
                     val slotTile = prefs.getSlotTile(slot)
                     val label = if (slotTile is HomeTile.Empty)
@@ -1298,12 +1497,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                         moveSourceSlot(source) == level.slot &&
                         source.path.dropLast(1) == level.path
                 group.children.forEachIndexed { index, child ->
-                    if (sourceHere && source is MoveSource.Tree && source.path.last() == index) return@forEachIndexed
+                    if (sourceHere && source.path.last() == index) return@forEachIndexed
                     val label = if (child is HomeTile.Empty) getString(R.string.move_empty_tile) else child.label
                     positions.add(getString(R.string.move_position_swap, label) to index)
                 }
-                val used = group.children.size - if (sourceHere) 1 else 0
-                if (used < maxEntries) positions.add(getString(R.string.move_position_end) to null)
+                positions.add(getString(R.string.move_position_end) to null)
             }
         }
         if (positions.isEmpty()) {
@@ -1320,7 +1518,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun applyMove(source: MoveSource, level: MoveLevel, position: Int?, tile: HomeTile) {
-        val maxEntries = prefs.homeAppsNum
+        val maxEntries = Int.MAX_VALUE
         when (level) {
             MoveLevel.Level1 -> {
                 val targetSlot = position ?: return
@@ -1355,6 +1553,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             prefs.setSlotTile(source.slot, HomeTile.Empty)
             root.appendToGroup(levelPath, tile)
         }
+        is MoveSource.External -> root.appendToGroup(levelPath, tile)
     }
 
     private fun swapMove(
@@ -1369,15 +1568,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             prefs.setSlotTile(source.slot, targetTile)
             root.updateTileAt(targetPath) { tile }
         }
+        is MoveSource.External -> root.updateTileAt(targetPath) { tile }
     }
 
     private fun writeMoveSource(source: MoveSource, tile: HomeTile) {
         when (source) {
             is MoveSource.Slot -> prefs.setSlotTile(source.slot, tile)
             is MoveSource.Tree -> {
-                val root = prefs.getHomeGroup(openSlot) ?: return
-                prefs.setHomeGroup(openSlot, root.updateTileAt(source.path) { tile })
+                val root = prefs.getHomeGroup(source.slot) ?: return
+                prefs.setHomeGroup(source.slot, root.updateTileAt(source.path) { tile })
             }
+            is MoveSource.External -> Unit
         }
     }
 

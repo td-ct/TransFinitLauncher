@@ -11,7 +11,8 @@ class SettingsBackupTest {
     fun allTypesSurviveTheRoundTrip() {
         val entries = mapOf(
             "HOME_GROUPS" to """{"1":{"type":"group","label":"Mail","children":[]}}""",
-            "HOME_APPS_NUM" to 6,
+            "HOME_TILES" to """{"9":{"type":"app","label":"Mail","package":"com.mail","activity":"","user":"UserHandle{0}"}}""",
+            "TEXT_COLOR" to 6,
             "FIRST_OPEN_TIME" to 1_700_000_000_000L,
             "TEXT_SIZE_SCALE" to 1.2f,
             "DAILY_WALLPAPER" to true,

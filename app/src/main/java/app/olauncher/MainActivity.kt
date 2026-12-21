@@ -87,10 +87,9 @@ class MainActivity : AppCompatActivity() {
     private fun handleImportIntent(intent: Intent) {
         if (intent.action != Intent.ACTION_VIEW) return
         val uri = intent.data ?: return
-        val name = uri.lastPathSegment ?: ""
-        if (!name.endsWith("TransFinitLauncher-Settings.json")) return
-        ImportPending.uri = uri
+        ImportPending.uri = null
         app.olauncher.helper.AppLog.log("Import", "VIEW intent uri=$uri")
+        setIntent(Intent(Intent.ACTION_MAIN))
         showImportConfirm(uri)
     }
 
@@ -129,7 +128,6 @@ class MainActivity : AppCompatActivity() {
         if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
         super.onCreate(savedInstanceState)
-        handleImportIntent(intent)
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
         if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -175,6 +173,7 @@ class MainActivity : AppCompatActivity() {
             }
             registerReceiver(profileReceiver, filter)
         }
+        handleImportIntent(intent)
     }
 
     override fun onStart() {
@@ -385,7 +384,7 @@ class MainActivity : AppCompatActivity() {
                     if (intent.getBooleanExtra(android.content.Intent.EXTRA_REPLACING, false)) return
                     val prefs = Prefs(context)
                     var changed = false
-                    for (slot in 1..prefs.homeAppsNum) {
+                    for (slot in 1..Constants.MAX_HOME_SLOTS) {
                         val g = prefs.getHomeGroup(slot) ?: continue
                         val pr = g.purgePackage(pkg)
                         val g2 = pr.first
@@ -396,7 +395,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     // also top-level app slots
-                    for (slot in 1..prefs.homeAppsNum) {
+                    for (slot in 1..Constants.MAX_HOME_SLOTS) {
                         val t = prefs.getSlotTile(slot)
                         if (t is app.olauncher.data.HomeTile.App && t.packageName == pkg) {
                             prefs.setSlotTile(slot, app.olauncher.data.HomeTile.Empty)

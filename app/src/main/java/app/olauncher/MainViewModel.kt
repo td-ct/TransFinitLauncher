@@ -19,7 +19,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeAppLocation
+import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
+import app.olauncher.data.TileTransferMode
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
 import app.olauncher.helper.reapplyWallpaperFrame
@@ -57,6 +60,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
     private var screenTimeJob: Job? = null
+    private var pendingHomeLocation: HomeAppLocation? = null
+    private var pendingHomeTile: Pair<HomeTile.App, TileTransferMode>? = null
 
     val privateSpaceApps = MutableLiveData<List<AppModel>?>()
     val privateSpaceLocked = MutableLiveData<Boolean>()
@@ -73,6 +78,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectedApp(appModel: AppModel, flag: Int) {
         if (appModel is AppModel.PrivateSpaceHeader) return
+        if (flag >= Constants.FLAG_SET_HOME_APP_BASE) {
+            saveHomeApp(appModel, flag - Constants.FLAG_SET_HOME_APP_BASE)
+            return
+        }
         when (flag) {
             Constants.FLAG_LAUNCH_APP -> {
                 when (appModel) {
@@ -127,162 +136,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun saveHomeApp(appModel: AppModel, position: Int) {
-        when (appModel) {
+        val tile = when (appModel) {
+            is AppModel.App -> HomeTile.App(
+                label = appModel.appLabel,
+                packageName = appModel.appPackage,
+                activityClassName = appModel.activityClassName.orEmpty(),
+                user = appModel.user.toString(),
+            )
+            is AppModel.PinnedShortcut -> HomeTile.App(
+                label = appModel.appLabel,
+                packageName = appModel.appPackage,
+                activityClassName = "",
+                user = appModel.user.toString(),
+                isShortcut = true,
+                shortcutId = appModel.shortcutId,
+            )
             is AppModel.PrivateSpaceHeader -> return
-            is AppModel.App -> {
-                prefs.removeHomeGroup(position)
-                when (position) {
-                    1 -> {
-                        prefs.appName1 = appModel.appLabel
-                        prefs.appPackage1 = appModel.appPackage
-                        prefs.appUser1 = appModel.user.toString()
-                        prefs.appActivityClassName1 = appModel.activityClassName
-                        prefs.isShortcut1 = false
-                        prefs.shortcutId1 = ""
-                    }
-
-                    2 -> {
-                        prefs.appName2 = appModel.appLabel
-                        prefs.appPackage2 = appModel.appPackage
-                        prefs.appUser2 = appModel.user.toString()
-                        prefs.appActivityClassName2 = appModel.activityClassName
-                        prefs.isShortcut2 = false
-                        prefs.shortcutId2 = ""
-                    }
-
-                    3 -> {
-                        prefs.appName3 = appModel.appLabel
-                        prefs.appPackage3 = appModel.appPackage
-                        prefs.appUser3 = appModel.user.toString()
-                        prefs.appActivityClassName3 = appModel.activityClassName
-                        prefs.isShortcut3 = false
-                        prefs.shortcutId3 = ""
-                    }
-
-                    4 -> {
-                        prefs.appName4 = appModel.appLabel
-                        prefs.appPackage4 = appModel.appPackage
-                        prefs.appUser4 = appModel.user.toString()
-                        prefs.appActivityClassName4 = appModel.activityClassName
-                        prefs.isShortcut4 = false
-                        prefs.shortcutId4 = ""
-                    }
-
-                    5 -> {
-                        prefs.appName5 = appModel.appLabel
-                        prefs.appPackage5 = appModel.appPackage
-                        prefs.appUser5 = appModel.user.toString()
-                        prefs.appActivityClassName5 = appModel.activityClassName
-                        prefs.isShortcut5 = false
-                        prefs.shortcutId5 = ""
-                    }
-
-                    6 -> {
-                        prefs.appName6 = appModel.appLabel
-                        prefs.appPackage6 = appModel.appPackage
-                        prefs.appUser6 = appModel.user.toString()
-                        prefs.appActivityClassName6 = appModel.activityClassName
-                        prefs.isShortcut6 = false
-                        prefs.shortcutId6 = ""
-                    }
-
-                    7 -> {
-                        prefs.appName7 = appModel.appLabel
-                        prefs.appPackage7 = appModel.appPackage
-                        prefs.appUser7 = appModel.user.toString()
-                        prefs.appActivityClassName7 = appModel.activityClassName
-                        prefs.isShortcut7 = false
-                        prefs.shortcutId7 = ""
-                    }
-
-                    8 -> {
-                        prefs.appName8 = appModel.appLabel
-                        prefs.appPackage8 = appModel.appPackage
-                        prefs.appUser8 = appModel.user.toString()
-                        prefs.appActivityClassName8 = appModel.activityClassName
-                        prefs.isShortcut8 = false
-                        prefs.shortcutId8 = ""
-                    }
-                }
-            }
-
-            is AppModel.PinnedShortcut -> {
-                prefs.removeHomeGroup(position)
-                when (position) {
-                    1 -> {
-                        prefs.appName1 = appModel.appLabel
-                        prefs.appPackage1 = appModel.appPackage
-                        prefs.appUser1 = appModel.user.toString()
-                        prefs.appActivityClassName1 = null
-                        prefs.isShortcut1 = true
-                        prefs.shortcutId1 = appModel.shortcutId
-                    }
-
-                    2 -> {
-                        prefs.appName2 = appModel.appLabel
-                        prefs.appPackage2 = appModel.appPackage
-                        prefs.appUser2 = appModel.user.toString()
-                        prefs.appActivityClassName2 = null
-                        prefs.isShortcut2 = true
-                        prefs.shortcutId2 = appModel.shortcutId
-                    }
-
-                    3 -> {
-                        prefs.appName3 = appModel.appLabel
-                        prefs.appPackage3 = appModel.appPackage
-                        prefs.appUser3 = appModel.user.toString()
-                        prefs.appActivityClassName3 = null
-                        prefs.isShortcut3 = true
-                        prefs.shortcutId3 = appModel.shortcutId
-                    }
-
-                    4 -> {
-                        prefs.appName4 = appModel.appLabel
-                        prefs.appPackage4 = appModel.appPackage
-                        prefs.appUser4 = appModel.user.toString()
-                        prefs.appActivityClassName4 = null
-                        prefs.isShortcut4 = true
-                        prefs.shortcutId4 = appModel.shortcutId
-                    }
-
-                    5 -> {
-                        prefs.appName5 = appModel.appLabel
-                        prefs.appPackage5 = appModel.appPackage
-                        prefs.appUser5 = appModel.user.toString()
-                        prefs.appActivityClassName5 = null
-                        prefs.isShortcut5 = true
-                        prefs.shortcutId5 = appModel.shortcutId
-                    }
-
-                    6 -> {
-                        prefs.appName6 = appModel.appLabel
-                        prefs.appPackage6 = appModel.appPackage
-                        prefs.appUser6 = appModel.user.toString()
-                        prefs.appActivityClassName6 = null
-                        prefs.isShortcut6 = true
-                        prefs.shortcutId6 = appModel.shortcutId
-                    }
-
-                    7 -> {
-                        prefs.appName7 = appModel.appLabel
-                        prefs.appPackage7 = appModel.appPackage
-                        prefs.appUser7 = appModel.user.toString()
-                        prefs.appActivityClassName7 = null
-                        prefs.isShortcut7 = true
-                        prefs.shortcutId7 = appModel.shortcutId
-                    }
-
-                    8 -> {
-                        prefs.appName8 = appModel.appLabel
-                        prefs.appPackage8 = appModel.appPackage
-                        prefs.appUser8 = appModel.user.toString()
-                        prefs.appActivityClassName8 = null
-                        prefs.isShortcut8 = true
-                        prefs.shortcutId8 = appModel.shortcutId
-                    }
-                }
-            }
         }
+        prefs.setSlotTile(position, tile)
         refreshHome(false)
     }
 
@@ -359,6 +230,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshHome(appCountUpdated: Boolean) {
         refreshHome.value = appCountUpdated
     }
+
+    fun requestHomeLocation(location: HomeAppLocation) {
+        pendingHomeLocation = location
+    }
+
+    fun consumeHomeLocation(): HomeAppLocation? = pendingHomeLocation.also { pendingHomeLocation = null }
+
+    fun requestHomeTile(tile: HomeTile.App, mode: TileTransferMode) {
+        pendingHomeTile = tile to mode
+    }
+
+    fun consumeHomeTile(): Pair<HomeTile.App, TileTransferMode>? = pendingHomeTile.also { pendingHomeTile = null }
 
     fun toggleDateTime() {
         toggleDateTime.postValue(Unit)

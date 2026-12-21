@@ -15,8 +15,8 @@ class Prefs(context: Context) {
     private val FIRST_HIDE = "FIRST_HIDE"
     private val USER_STATE = "USER_STATE"
     private val LOCK_MODE = "LOCK_MODE"
-    private val HOME_APPS_NUM = "HOME_APPS_NUM"
     private val HOME_GROUPS = "HOME_GROUPS"
+    private val HOME_TILES = "HOME_TILES"
     private val AUTO_SHOW_KEYBOARD = "AUTO_SHOW_KEYBOARD"
     private val KEYBOARD_MESSAGE = "KEYBOARD_MESSAGE"
     private val DAILY_WALLPAPER = "DAILY_WALLPAPER"
@@ -271,10 +271,6 @@ class Prefs(context: Context) {
         wallpaperInfo = info?.let { WallpaperInfoCodec.encode(it) } ?: ""
     }
 
-    var homeAppsNum: Int
-        get() = prefs.getInt(HOME_APPS_NUM, 4)
-        set(value) = prefs.edit { putInt(HOME_APPS_NUM, value).apply() }
-
     var departureAlarms: String
         get() = prefs.getString(DEPARTURE_ALARMS, "").toString()
         set(value) = prefs.edit { putString(DEPARTURE_ALARMS, value).apply() }
@@ -298,6 +294,10 @@ class Prefs(context: Context) {
     var homeGroups: String
         get() = prefs.getString(HOME_GROUPS, "").toString()
         set(value) = prefs.edit { putString(HOME_GROUPS, value).apply() }
+
+    var homeTiles: String
+        get() = prefs.getString(HOME_TILES, "").toString()
+        set(value) = prefs.edit { putString(HOME_TILES, value).apply() }
 
     var homeAlignment: Int
         get() = prefs.getInt(HOME_ALIGNMENT, Gravity.START)
@@ -684,7 +684,16 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(IS_SHORTCUT_SWIPE_RIGHT, false)
         set(value) = prefs.edit { putBoolean(IS_SHORTCUT_SWIPE_RIGHT, value) }
 
+    private fun storedHomeApp(location: Int): HomeTile.App? = HomeGroupCodec.decodeApps(homeTiles)[location]
+
+    private fun setStoredHomeApp(location: Int, tile: HomeTile.App?) {
+        val apps = HomeGroupCodec.decodeApps(homeTiles).toMutableMap()
+        if (tile == null) apps.remove(location) else apps[location] = tile
+        homeTiles = HomeGroupCodec.encodeApps(apps)
+    }
+
     fun getAppName(location: Int): String {
+        storedHomeApp(location)?.let { return it.label }
         return when (location) {
             1 -> prefs.getString(APP_NAME_1, "").toString()
             2 -> prefs.getString(APP_NAME_2, "").toString()
@@ -699,6 +708,7 @@ class Prefs(context: Context) {
     }
 
     fun getAppPackage(location: Int): String {
+        storedHomeApp(location)?.let { return it.packageName }
         return when (location) {
             1 -> prefs.getString(APP_PACKAGE_1, "").toString()
             2 -> prefs.getString(APP_PACKAGE_2, "").toString()
@@ -713,6 +723,7 @@ class Prefs(context: Context) {
     }
 
     fun getAppActivityClassName(location: Int): String {
+        storedHomeApp(location)?.let { return it.activityClassName }
         return when (location) {
             1 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_1, "").toString()
             2 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_2, "").toString()
@@ -727,6 +738,7 @@ class Prefs(context: Context) {
     }
 
     fun getAppUser(location: Int): String {
+        storedHomeApp(location)?.let { return it.user }
         return when (location) {
             1 -> prefs.getString(APP_USER_1, "").toString()
             2 -> prefs.getString(APP_USER_2, "").toString()
@@ -741,6 +753,7 @@ class Prefs(context: Context) {
     }
 
     fun getShortcutId(location: Int): String {
+        storedHomeApp(location)?.let { return it.shortcutId }
         return when (location) {
             1 -> shortcutId1
             2 -> shortcutId2
@@ -755,6 +768,7 @@ class Prefs(context: Context) {
     }
 
     fun getIsShortcut(location: Int): Boolean {
+        storedHomeApp(location)?.let { return it.isShortcut }
         return when (location) {
             1 -> isShortcut1
             2 -> isShortcut2
@@ -769,6 +783,10 @@ class Prefs(context: Context) {
     }
 
     fun setAppActivityClassName(location: Int, activityClassName: String) {
+        storedHomeApp(location)?.let {
+            setStoredHomeApp(location, it.copy(activityClassName = activityClassName))
+            return
+        }
         when (location) {
             1 -> appActivityClassName1 = activityClassName
             2 -> appActivityClassName2 = activityClassName
@@ -782,7 +800,7 @@ class Prefs(context: Context) {
     }
 
     fun updateAppActivityClassName(packageName: String, activityClassName: String) {
-        for (i in 1..8) {
+        for (i in 1..Constants.MAX_HOME_SLOTS) {
             if (getAppPackage(i) == packageName) setAppActivityClassName(i, activityClassName)
         }
         if (clockAppPackage == packageName) clockAppClassName = activityClassName
@@ -809,6 +827,7 @@ class Prefs(context: Context) {
     }
 
     fun clearHomeApp(location: Int) {
+        setStoredHomeApp(location, null)
         when (location) {
             1 -> { appName1 = ""; appPackage1 = ""; appActivityClassName1 = null; appUser1 = ""; isShortcut1 = false; shortcutId1 = "" }
             2 -> { appName2 = ""; appPackage2 = ""; appActivityClassName2 = null; appUser2 = ""; isShortcut2 = false; shortcutId2 = "" }
@@ -823,9 +842,10 @@ class Prefs(context: Context) {
 
     fun getSlotTile(location: Int): HomeTile {
         getHomeGroup(location)?.let { return it }
+        storedHomeApp(location)?.takeIf { it.packageName.isNotBlank() }?.let { return it }
         val label = getAppName(location)
         val packageName = getAppPackage(location)
-        if (label.isBlank() && packageName.isBlank()) return HomeTile.Empty
+        if (packageName.isBlank()) return HomeTile.Empty
         return HomeTile.App(
             label = label,
             packageName = packageName,
@@ -846,16 +866,8 @@ class Prefs(context: Context) {
 
             is HomeTile.App -> {
                 removeHomeGroup(location)
-                when (location) {
-                    1 -> { appName1 = tile.label; appPackage1 = tile.packageName; appActivityClassName1 = tile.activityClassName; appUser1 = tile.user; isShortcut1 = tile.isShortcut; shortcutId1 = tile.shortcutId }
-                    2 -> { appName2 = tile.label; appPackage2 = tile.packageName; appActivityClassName2 = tile.activityClassName; appUser2 = tile.user; isShortcut2 = tile.isShortcut; shortcutId2 = tile.shortcutId }
-                    3 -> { appName3 = tile.label; appPackage3 = tile.packageName; appActivityClassName3 = tile.activityClassName; appUser3 = tile.user; isShortcut3 = tile.isShortcut; shortcutId3 = tile.shortcutId }
-                    4 -> { appName4 = tile.label; appPackage4 = tile.packageName; appActivityClassName4 = tile.activityClassName; appUser4 = tile.user; isShortcut4 = tile.isShortcut; shortcutId4 = tile.shortcutId }
-                    5 -> { appName5 = tile.label; appPackage5 = tile.packageName; appActivityClassName5 = tile.activityClassName; appUser5 = tile.user; isShortcut5 = tile.isShortcut; shortcutId5 = tile.shortcutId }
-                    6 -> { appName6 = tile.label; appPackage6 = tile.packageName; appActivityClassName6 = tile.activityClassName; appUser6 = tile.user; isShortcut6 = tile.isShortcut; shortcutId6 = tile.shortcutId }
-                    7 -> { appName7 = tile.label; appPackage7 = tile.packageName; appActivityClassName7 = tile.activityClassName; appUser7 = tile.user; isShortcut7 = tile.isShortcut; shortcutId7 = tile.shortcutId }
-                    8 -> { appName8 = tile.label; appPackage8 = tile.packageName; appActivityClassName8 = tile.activityClassName; appUser8 = tile.user; isShortcut8 = tile.isShortcut; shortcutId8 = tile.shortcutId }
-                }
+                clearHomeApp(location)
+                setStoredHomeApp(location, tile)
             }
 
             HomeTile.Empty -> {

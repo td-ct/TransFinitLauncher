@@ -174,6 +174,28 @@ object HomeGroupCodec {
         }
     }
 
+    fun encodeApps(slots: Map<Int, HomeTile.App>): String {
+        val json = JSONObject()
+        slots.toSortedMap().forEach { (slot, tile) -> json.put(slot.toString(), encodeTile(tile)) }
+        return json.toString()
+    }
+
+    fun decodeApps(raw: String?): Map<Int, HomeTile.App> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            val json = JSONObject(raw)
+            json.keys().asSequence()
+                .mapNotNull { key ->
+                    val slot = key.toIntOrNull() ?: return@mapNotNull null
+                    val tile = json.optJSONObject(key)?.let { decodeTile(it) }
+                    if (tile is HomeTile.App) slot to tile else null
+                }
+                .toMap()
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
     private fun encodeTile(tile: HomeTile): JSONObject = when (tile) {
         is HomeTile.App -> JSONObject()
             .put(KEY_TYPE, TYPE_APP)

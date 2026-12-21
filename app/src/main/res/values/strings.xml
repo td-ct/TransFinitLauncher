@@ -41,11 +41,13 @@
     <string name="tile_choose_app">Choose app</string>
     <string name="tile_choose_app_or_group">Choose app or group</string>
     <string name="tile_move">Move</string>
-    <string name="tile_select">Select</string>
+    <string name="tile_cut">Cut</string>
     <string name="tile_paste">Paste</string>
-    <string name="tile_selected">Entry selected - tap a free slot and choose Paste</string>
-    <string name="tile_selected_cleared">Selection cleared</string>
+    <string name="tile_copied">Entry copied - tap a target and choose Paste</string>
+    <string name="tile_cut_pending">Entry cut - tap a target and choose Paste</string>
+    <string name="tile_selected_cleared">Clipboard cleared</string>
     <string name="tile_pasted">Entry moved</string>
+    <string name="tile_pasted_copy">Entry copied</string>
     <string name="tile_more">more</string>
     <string name="tile_add">Add tile</string>
     <string name="tile_move_up">Up one level</string>
@@ -223,6 +225,7 @@
     <string name="set_default_launcher_link">Set as default launcher (system menu)</string>
     <string name="uninstall_app">Uninstall TransFinitLauncher</string>
     <string name="uninstall_export_question">Export settings and home screen before uninstalling?</string>
+    <string name="uninstall_failed">Uninstall could not be opened. Please use the system app settings.</string>
     <string name="app_event_added">Newly installed: %1$s</string>
     <string name="app_event_removed">App uninstalled and removed from menu: %1$s</string>
     <string name="external_ai">Use external AI</string>
@@ -355,6 +358,7 @@
     <string name="alarm_line">Line</string>
     <string name="alarm_direction">Direction</string>
     <string name="alarm_destination">Destination</string>
+    <string name="alarm_destination_station_optional">Destination station (optional)</string>
     <string name="alarm_time">Departure (HH:MM)</string>
     <string name="alarm_days">Days</string>
     <string name="alarm_confirm_title">Confirm connection</string>
