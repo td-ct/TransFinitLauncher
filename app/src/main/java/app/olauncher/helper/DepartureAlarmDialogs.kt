@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.UUID
 
@@ -166,6 +167,8 @@ private fun Fragment.showAddDepartureDialog() {
     var daysHeader: OutlinedTextView? = null
     var searchJob: Job? = null
     var catalogJob: Job? = null
+    var destinationJob: Job? = null
+    var destinationListDialog: OlDialog? = null
     var searchSpinner: ProgressBar? = null
     var pickingStop = false
     var boardLoading = false
@@ -360,10 +363,10 @@ private fun Fragment.showAddDepartureDialog() {
         ) { item -> onPick(item.itemId); true }
     }
 
-    fun showListDialog(title: Int, items: List<String>, onPick: (Int) -> Unit) {
+    fun showListDialog(title: Int, items: List<String>, onPick: (Int) -> Unit): OlDialog? {
         if (items.isEmpty()) {
             requireContext().showToast(R.string.alarm_empty)
-            return
+            return null
         }
         var listDialog: OlDialog? = null
         listDialog = requireContext().createDialog(
@@ -386,6 +389,7 @@ private fun Fragment.showAddDepartureDialog() {
             },
         )
         listDialog.showRespectingStatusBar()
+        return listDialog
     }
 
     fun tintSpinner(sp: ProgressBar?) {
@@ -397,6 +401,7 @@ private fun Fragment.showAddDepartureDialog() {
     tintSpinner(lineSpinner)
     tintSpinner(directionSpinner)
     var dialog: OlDialog? = null
+    fun dialogActive(): Boolean = dialog?.let { it.isShowing && !it.isDismissing } == true
     dialog = requireContext().createDialog(
         title = R.string.alarm_add,
         action = R.string.alarm_confirm_title,
@@ -648,10 +653,9 @@ private fun Fragment.showAddDepartureDialog() {
                     })
                     addView(directionSpinner)
                 })
-                var destStops: List<DepartureAlarmClient.TripStop> = emptyList()
                 destinationRow = pickerRow(R.string.alarm_destination).apply {
                     setOnClickListener { _ ->
-                        if (line.isBlank()) {
+                        if (line.isBlank() || direction.isBlank()) {
                             requireContext().showToast(R.string.alarm_need_line_direction)
                             return@setOnClickListener
                         }
@@ -668,21 +672,46 @@ private fun Fragment.showAddDepartureDialog() {
                             requireContext().showToast(R.string.alarm_need_line_direction)
                             return@setOnClickListener
                         }
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            val stops = DepartureAlarmClient.fetchTripStops(passage.trip)
-                                .filter { it.seq > passage.seq }
-                            launch(Dispatchers.Main) {
-                                destStops = stops
+                        val requestedLine = line
+                        val requestedDirection = direction
+                        val requestedDay = currentDay
+                        val requestedTime = dayTimes[currentDay]
+                        destinationJob?.cancel()
+                        destinationRow.isEnabled = false
+                        destinationRow.setText(R.string.alarm_loading)
+                        destinationJob = lifecycleScope.launch {
+                            try {
+                                val stops = withContext(Dispatchers.IO) {
+                                    DepartureAlarmClient.fetchTripStops(passage.trip)
+                                        .filter { it.seq > passage.seq }
+                                }
+                                if (!isAdded || !dialogActive() ||
+                                    requestedLine != line || requestedDirection != direction ||
+                                    requestedDay != currentDay || requestedTime != dayTimes[currentDay]
+                                ) return@launch
                                 if (stops.isEmpty()) {
                                     requireContext().showToast(R.string.alarm_empty)
                                     return@launch
                                 }
-                                showListDialog(R.string.alarm_destination, stops.map { it.name }) { index ->
+                                destinationListDialog = showListDialog(
+                                    R.string.alarm_destination,
+                                    stops.map { it.name },
+                                ) { index ->
                                     val stop = stops.getOrNull(index) ?: return@showListDialog
                                     destination = stop.name
                                     destLat = stop.lat
                                     destLon = stop.lon
-                                    setText(destination)
+                                    destinationRow.setText(destination)
+                                    destinationListDialog = null
+                                }
+                            } finally {
+                                if (isActive && isAdded && dialogActive()) {
+                                    destinationRow.isEnabled = true
+                                    if (destination.isBlank()) {
+                                        destinationRow.setText(R.string.alarm_destination)
+                                    } else {
+                                        destinationRow.setText(destination)
+                                    }
                                 }
                             }
                         }
@@ -857,6 +886,10 @@ private fun Fragment.showAddDepartureDialog() {
             showConfirmDepartureDialog(watchedList)
         },
     )
+    dialog?.setOnDismissListener {
+        destinationJob?.cancel()
+        destinationListDialog?.dismiss()
+    }
     dialog.showRespectingStatusBar()
 }
 

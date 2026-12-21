@@ -245,8 +245,11 @@ private fun ListPopupWindow.showPermanentScrollBar() = try {
 class OlDialog(context: Context) : AlertDialog(context) {
 
     private var blur: WindowBlur? = null
+    var isDismissing: Boolean = false
+        private set
 
     fun showRespectingStatusBar() {
+        isDismissing = false
         val window = window
         if (window == null || Prefs(context).showStatusBar) {
             show()
@@ -260,6 +263,7 @@ class OlDialog(context: Context) : AlertDialog(context) {
     }
 
     override fun dismiss() {
+        isDismissing = true
         val blur = blur ?: return super.dismiss()
         this.blur = null
         blur.fadeOut { super.dismiss() }
