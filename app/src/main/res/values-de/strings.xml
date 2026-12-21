@@ -53,6 +53,7 @@
     <string name="alarm_refresh">Aktualisieren</string>
     <string name="alarm_dialog_title_short">Abfahrt</string>
     <string name="alarm_destination">Ziel</string>
+    <string name="alarm_destination_station_optional">Zielstation (optional)</string>
     <string name="no">Nein</string>
     <string name="cool">Cool!</string>
     <string name="tip_start_typing_for_rename">Tipp: Tippen Sie los, um die Option zum Umbenennen der App zu erhalten</string>

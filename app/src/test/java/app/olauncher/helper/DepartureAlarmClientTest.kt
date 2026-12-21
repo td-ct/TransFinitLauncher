@@ -153,4 +153,46 @@ class DepartureAlarmClientTest {
 
         assertTrue(DepartureAlarmClient.parseBoard(json, afterMidnight = false).isEmpty())
     }
+
+    @Test
+    fun directDestinationRequiresSameTripAndLaterSequenceOnSameDay() {
+        fun passage(trip: String, seq: Int, time: String) = DepartureAlarmClient.Passage(
+            line = "RE7",
+            direction = "Hamburg Hbf",
+            time = time,
+            trip = trip,
+            seq = seq,
+        )
+        val direct = passage("A", 1, "08:00")
+        val wrongDirection = passage("B", 2, "09:00")
+        val blankTrip = passage("", 1, "10:00")
+        val otherDay = passage("C", 1, "11:00")
+        val departure = mapOf("20261221" to listOf(direct, wrongDirection, blankTrip, otherDay))
+        val destination = mapOf(
+            "20261221" to listOf(passage("A", 2, "09:00"), passage("B", 1, "08:00")),
+            "20261222" to listOf(passage("C", 2, "12:00")),
+        )
+
+        val result = DepartureAlarmClient.directPassagesToDestination(departure, destination)
+
+        assertEquals(listOf(direct), result.getValue("20261221"))
+    }
+
+    @Test
+    fun catalogFiltersEncodeDestinationAndLines() {
+        assertEquals(
+            "&destination=53.5,10.0&lines=RE+7,N22",
+            DepartureAlarmClient.catalogFilters(53.5 to 10.0, listOf("RE 7", "N22")),
+        )
+        assertEquals("", DepartureAlarmClient.catalogFilters(null, emptyList()))
+    }
+
+    @Test
+    fun stationNamesNormalizeDbSuffixAndHauptbahnhof() {
+        assertTrue(DepartureAlarmClient.sameStationName("Kiel Hbf (DB)", "Kiel Hbf"))
+        assertTrue(DepartureAlarmClient.sameStationName("Kiel Hbf", "Kiel Hauptbahnhof"))
+        assertTrue(DepartureAlarmClient.sameStationName("Hamburg Hbf", "Hamburg Hauptbahnhof"))
+        assertFalse(DepartureAlarmClient.sameStationName("Hamburg Hbf", "HBF/Spitalerstraße"))
+        assertFalse(DepartureAlarmClient.sameStationName("Kiel Hbf", "Kiel Hbf/Kaistraße"))
+    }
 }

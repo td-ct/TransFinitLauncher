@@ -358,6 +358,7 @@
     <string name="alarm_line">Line</string>
     <string name="alarm_direction">Direction</string>
     <string name="alarm_destination">Destination</string>
+    <string name="alarm_destination_station_optional">Destination station (optional)</string>
     <string name="alarm_time">Departure (HH:MM)</string>
     <string name="alarm_days">Days</string>
     <string name="alarm_confirm_title">Confirm connection</string>

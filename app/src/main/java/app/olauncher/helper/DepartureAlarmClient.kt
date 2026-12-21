@@ -151,6 +151,15 @@ object DepartureAlarmClient {
     private fun stopMergeKey(name: String): String =
         name.lowercase().replace(Regex("[^a-z\u00e0-\u00f6\u00f8-\u00ff]"), "")
 
+    internal fun stationNameKey(name: String): String = name
+        .replace(Regex("\\s*\\([^)]*\\)\\s*$"), "")
+        .lowercase()
+        .replace("hauptbahnhof", "hbf")
+        .replace(Regex("[^a-z0-9\\u00e4\\u00f6\\u00fc\\u00df]"), "")
+
+    internal fun sameStationName(a: String, b: String): Boolean =
+        stationNameKey(a).isNotBlank() && stationNameKey(a) == stationNameKey(b)
+
     /** Bundled DB stations matching [query]; instant, no network. */
     fun searchStopsLocal(context: Context, query: String): List<StopInfo> {
         val needle = query.trim().lowercase()
@@ -527,6 +536,37 @@ object DepartureAlarmClient {
         return result.distinct()
     }
 
+    data class CatalogResult(
+        val days: Map<String, List<Passage>>,
+        val destinationFiltered: Boolean = false,
+    )
+
+    internal fun directPassagesToDestination(
+        departure: Map<String, List<Passage>>,
+        destination: Map<String, List<Passage>>,
+    ): Map<String, List<Passage>> = departure.mapValues { (day, passages) ->
+        val destinationByTrip = destination[day].orEmpty()
+            .filter { it.trip.isNotBlank() }
+            .groupBy { it.trip }
+        passages.filter { passage ->
+            passage.trip.isNotBlank() && destinationByTrip[passage.trip]
+                ?.any { it.seq > passage.seq } == true
+        }
+    }
+
+    internal fun catalogFilters(
+        destination: Pair<Double, Double>?,
+        lines: List<String>,
+    ): String {
+        val destinationPart = destination?.let { "&destination=${it.first},${it.second}" }.orEmpty()
+        val linesPart = lines.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { selected ->
+            "&lines=" + selected.joinToString(",") {
+                java.net.URLEncoder.encode(it.trim(), "UTF-8")
+            }
+        }.orEmpty()
+        return destinationPart + linesPart
+    }
+
     /**
      * Whole-week planned timetable of a stop in ONE request via the new
      * ?stopcatalog / ?stopnr endpoint (days are consecutive calendar days from
@@ -542,11 +582,13 @@ object DepartureAlarmClient {
         platformNames: Map<Long, String> = emptyMap(),
         pointNrs: Map<Long, Pair<Double, Double>> = emptyMap(),
         stationCenters: List<Pair<Double, Double>> = emptyList(),
-    ): Map<String, List<Passage>> {
+        destination: Pair<Double, Double>? = null,
+        lines: List<String> = emptyList(),
+    ): CatalogResult {
         lastBoardError = null
         if (lat == 0.0 && lon == 0.0) {
             lastBoardError = "no coordinates"
-            return emptyMap()
+            return CatalogResult(emptyMap())
         }
         val nameByNr = platformNames.toMutableMap().apply {
             pointNrs.keys.forEach { nr -> if (!containsKey(nr)) put(nr, nr.toString()) }
@@ -563,17 +605,29 @@ object DepartureAlarmClient {
         val centers = (listOf(lat to lon) + stationCenters)
             .filter { (la, lo) -> la != 0.0 || lo != 0.0 }.distinct().take(8)
         val out = mutableMapOf<String, MutableList<Passage>>()
+        val filters = catalogFilters(destination, lines)
         var anyAggregated = false
+        var destinationFiltered = destination != null
         centers.forEach { (cla, clo) ->
-            val json = getJson("${Constants.ALARM_BOARD_URL}?stopcatalog=$cla,$clo&days=$days") ?: return@forEach
+            val json = getJson(
+                "${Constants.ALARM_BOARD_URL}?stopcatalog=$cla,$clo&days=$days$filters"
+            )
+            if (json == null) {
+                destinationFiltered = false
+                return@forEach
+            }
             if (json.optBoolean("ok", true) == false) {
                 lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+                destinationFiltered = false
                 return@forEach
+            }
+            if (destination != null && !json.optBoolean("destinationFiltered", false)) {
+                destinationFiltered = false
             }
             if (json.optJSONObject("stop")?.optJSONArray("platforms") != null) anyAggregated = true
             mergeInto(out, parseCatalogDays(json, nameByNr))
         }
-        if (anyAggregated) return finish(out)
+        if (anyAggregated) return CatalogResult(finish(out), destinationFiltered)
         // legacy server without platform aggregation: one query per platform coordinate
         val nrs = (listOf(stopNr) + platformNrs).filter { it > 0 }.distinct()
         val entries = nrs.mapNotNull { nr ->
@@ -583,7 +637,7 @@ object DepartureAlarmClient {
         val results = coroutineScope {
             entries.map { (entry, label) ->
                 async {
-                    val json = getJson("${Constants.ALARM_BOARD_URL}?$entry&days=$days")
+                    val json = getJson("${Constants.ALARM_BOARD_URL}?$entry&days=$days$filters")
                     if (json == null || json.optBoolean("ok", true) == false) {
                         lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
                         emptyMap()
@@ -596,7 +650,7 @@ object DepartureAlarmClient {
             }.awaitAll()
         }
         results.forEach { mergeInto(out, it) }
-        return finish(out)
+        return CatalogResult(finish(out))
     }
 
     private fun parseCatalogDays(json: JSONObject, nameByNr: Map<Long, String> = emptyMap()): Map<String, List<Passage>> {

@@ -30,7 +30,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.UUID
 
@@ -146,6 +145,196 @@ fun Fragment.showDepartureAlarmDialog() {
     dialog.showRespectingStatusBar()
 }
 
+private class StopSearchField(
+    private val fragment: Fragment,
+    hint: Int,
+    private val onSelected: (DepartureAlarmClient.StopInfo) -> Unit,
+    private val onCleared: () -> Unit,
+) {
+    private val context = fragment.requireContext()
+    private var pickingStop = false
+    private var searchJob: Job? = null
+    private var serverQuery = ""
+    private var allServerMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
+    private val searchHandler = Handler(Looper.getMainLooper())
+    private var serverRunnable: Runnable? = null
+
+    var selectedStop: DepartureAlarmClient.StopInfo? = null
+        private set
+
+    private val stopListContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val stopListScroll = ScrollView(context).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 180.dpToPx()
+        )
+        addView(stopListContainer)
+        visibility = View.GONE
+    }
+    private val stopListHeader = OutlinedTextView(context).apply {
+        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+        setOnClickListener {
+            stopListScroll.visibility =
+                if (stopListScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+    }
+    private val searchSpinner = ProgressBar(context).apply {
+        visibility = View.GONE
+        layoutParams = LinearLayout.LayoutParams(24.dpToPx(), 24.dpToPx()).apply {
+            marginStart = 8.dpToPx()
+        }
+        indeterminateTintList = android.content.res.ColorStateList.valueOf(
+            context.menuTextColor(Prefs(context).textStyle(context))
+        )
+    }
+    private val stopSearch = EditText(context).apply {
+        setHint(hint)
+        setSingleLine()
+        imeOptions = EditorInfo.IME_ACTION_SEARCH
+        setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                serverRunnable?.let { searchHandler.removeCallbacks(it) }
+                launchServerSearch()
+                true
+            } else false
+        }
+        addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {
+                if (pickingStop) {
+                    pickingStop = false
+                    return
+                }
+                val query = s?.toString()?.trim().orEmpty()
+                serverRunnable?.let { searchHandler.removeCallbacks(it) }
+                serverRunnable = null
+                if (query.length < 3) {
+                    searchJob?.cancel()
+                    allServerMatches = emptyList()
+                    serverQuery = ""
+                    searchSpinner.visibility = View.GONE
+                    stopListContainer.removeAllViews()
+                    stopListScroll.visibility = View.GONE
+                    stopListHeader.text = ""
+                    return
+                }
+                renderStopList(filterLocal(query))
+                val needServer = serverQuery.isEmpty() ||
+                    !query.startsWith(serverQuery, ignoreCase = true)
+                if (needServer) {
+                    searchSpinner.visibility = View.VISIBLE
+                    serverRunnable = Runnable { launchServerSearch() }
+                    searchHandler.postDelayed(serverRunnable!!, 1500)
+                }
+            }
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        })
+    }
+
+    val root = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(stopSearch.apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(OutlinedTextView(context).apply {
+                text = "\u2715"
+                setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                setOnClickListener { clear() }
+            })
+        })
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(stopListHeader.apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(searchSpinner)
+        })
+        addView(stopListScroll)
+    }
+
+    private fun currentQuery(): String = stopSearch.text.toString().trim()
+
+    private fun filterLocal(query: String) = allServerMatches.filter {
+        it.name.contains(query, ignoreCase = true)
+    }
+
+    private fun renderStopList(matches: List<DepartureAlarmClient.StopInfo>) {
+        stopListContainer.removeAllViews()
+        matches.forEach { match ->
+            val selected = selectedStop?.id == match.id && selectedStop?.name == match.name
+            stopListContainer.addView(OutlinedTextView(context).apply {
+                text = (if (selected) "\u2713 " else "") + match.name
+                alpha = if (selected) 1f else 0.7f
+                setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
+                setOnClickListener {
+                    selectedStop = match
+                    pickingStop = true
+                    stopSearch.setText(match.name)
+                    pickingStop = false
+                    renderStopList(allServerMatches)
+                    stopListScroll.visibility = View.GONE
+                    stopListHeader.text = match.name
+                    onSelected(match)
+                }
+            })
+        }
+        stopListHeader.text = matches.size.toString() + " " + context.getString(R.string.alarm_stop)
+        stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
+        fragment.restyle(stopListContainer)
+        fragment.restyle(stopListHeader)
+    }
+
+    private fun launchServerSearch() {
+        val query = currentQuery()
+        if (query.length < 3) return
+        serverQuery = query
+        searchJob?.cancel()
+        searchSpinner.visibility = View.VISIBLE
+        searchJob = fragment.lifecycleScope.launch(Dispatchers.IO) {
+            val local = DepartureAlarmClient.searchStopsLocal(context, query)
+            launch(Dispatchers.Main) {
+                if (!isActive) return@launch
+                allServerMatches = local
+                renderStopList(filterLocal(currentQuery()))
+            }
+            val matches = DepartureAlarmClient.searchStopsOnline(context, query)
+            launch(Dispatchers.Main) {
+                if (!isActive) return@launch
+                searchSpinner.visibility = View.GONE
+                allServerMatches = matches
+                renderStopList(filterLocal(currentQuery()))
+            }
+        }
+    }
+
+    fun clear() {
+        pickingStop = true
+        searchJob?.cancel()
+        serverRunnable?.let { searchHandler.removeCallbacks(it) }
+        serverRunnable = null
+        serverQuery = ""
+        allServerMatches = emptyList()
+        selectedStop = null
+        searchSpinner.visibility = View.GONE
+        stopSearch.setText("")
+        pickingStop = false
+        stopListContainer.removeAllViews()
+        stopListScroll.visibility = View.GONE
+        stopListHeader.text = ""
+        onCleared()
+    }
+
+    fun cancel() {
+        searchJob?.cancel()
+        serverRunnable?.let { searchHandler.removeCallbacks(it) }
+        serverRunnable = null
+    }
+}
+
 private fun Fragment.showAddDepartureDialog() {
     var source = Constants.ALARM_SOURCE_GTFSDE
     var stop: DepartureAlarmClient.StopInfo? = null
@@ -157,34 +346,23 @@ private fun Fragment.showAddDepartureDialog() {
     var framedDay: Int? = null
     val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
     lateinit var sourceRow: OutlinedTextView
-    lateinit var stopSearch: EditText
     lateinit var lineRow: OutlinedTextView
     lateinit var directionRow: OutlinedTextView
-    lateinit var destinationRow: OutlinedTextView
+    var destinationStop: DepartureAlarmClient.StopInfo? = null
     var destination = ""
     var destLat = 0.0
     var destLon = 0.0
     var daysHeader: OutlinedTextView? = null
-    var searchJob: Job? = null
     var catalogJob: Job? = null
-    var destinationJob: Job? = null
-    var destinationListDialog: OlDialog? = null
-    var searchSpinner: ProgressBar? = null
-    var pickingStop = false
     var boardLoading = false
     var lineSpinner: ProgressBar? = null
     var directionSpinner: ProgressBar? = null
-    var onClearSearch: (() -> Unit)? = null
     var refreshDaysHook: (() -> Unit)? = null
     var lastPickedTime: String? = null
     var platformLabel: OutlinedTextView? = null
     val loadedDays = mutableSetOf<String>()
     val dayRetries = mutableMapOf<String, Int>()
     var onDayLoaded: (() -> Unit)? = null
-    var serverQuery = ""
-    var allServerMatches: List<DepartureAlarmClient.StopInfo> = emptyList()
-    val searchHandler = Handler(Looper.getMainLooper())
-    var serverRunnable: Runnable? = null
 
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
@@ -217,6 +395,21 @@ private fun Fragment.showAddDepartureDialog() {
         daysHeader?.text = getString(R.string.alarm_days)
     }
 
+    fun resetConnectionLoad() {
+        line = ""
+        direction = ""
+        dayTimes.clear()
+        selectedDays.clear()
+        dayPassageCache.clear()
+        loadedDays.clear()
+        dayRetries.clear()
+        boardLoading = true
+        lineSpinner?.visibility = View.VISIBLE
+        directionSpinner?.visibility = View.VISIBLE
+        refreshDaysHook?.invoke()
+        refreshLineRows()
+    }
+
     fun loadDayPassages(day: Int, force: Boolean = false, onLoaded: (() -> Unit)? = null) {
         val selected = stop ?: return
         val key = dayParam(day)
@@ -233,14 +426,26 @@ private fun Fragment.showAddDepartureDialog() {
                 key,
                 selected.allPoints() + selected.pointNrs.values,
             )
-            if (result.isNotEmpty()) {
-                dayPassageCache[key] = (dayPassageCache[key].orEmpty() + result).distinct()
+            val directResult = destinationStop?.let { destination ->
+                val destinationResult = DepartureAlarmClient.fetchPlannedDepartures(
+                    destination.lat,
+                    destination.lon,
+                    key,
+                    destination.allPoints() + destination.pointNrs.values,
+                )
+                DepartureAlarmClient.directPassagesToDestination(
+                    mapOf(key to result),
+                    mapOf(key to destinationResult),
+                )[key].orEmpty()
+            } ?: result
+            if (directResult.isNotEmpty()) {
+                dayPassageCache[key] = (dayPassageCache[key].orEmpty() + directResult).distinct()
             }
             val error = DepartureAlarmClient.lastBoardError
             launch(Dispatchers.Main) {
-                if (result.isEmpty() && error != null)
+                if (directResult.isEmpty() && error != null)
                     requireContext().showToast(getString(R.string.alarm_load_failed, error))
-                if (result.isNotEmpty()) {
+                if (directResult.isNotEmpty() || (dayRetries[key] ?: 0) >= 3) {
                     boardLoading = false
                     lineSpinner?.visibility = View.GONE
                     directionSpinner?.visibility = View.GONE
@@ -248,75 +453,143 @@ private fun Fragment.showAddDepartureDialog() {
                 refreshLineRows()
                 onLoaded?.invoke()
                 onDayLoaded?.invoke()
-                if (result.isEmpty() && (dayRetries[key] ?: 0) < 3) {
+                if (directResult.isEmpty() && (dayRetries[key] ?: 0) < 3) {
                     dayRetries[key] = (dayRetries[key] ?: 0) + 1
                     GlobalScope.launch(Dispatchers.IO) {
                         delay(2000)
                         loadDayPassages(day, force = true)
                     }
+                } else if (directResult.isEmpty() && error == null) {
+                    requireContext().showToast(R.string.alarm_empty)
                 }
             }
         }
     }
 
-    fun loadAllDays() {
+    data class CatalogStation(
+        val stop: DepartureAlarmClient.StopInfo,
+        val nrs: List<Long>,
+        val names: Map<Long, String>,
+        val pointNrs: Map<Long, Pair<Double, Double>>,
+        val centers: List<Pair<Double, Double>>,
+    )
+
+    suspend fun resolveCatalogStation(selected: DepartureAlarmClient.StopInfo): CatalogStation {
+        val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 400)
+            .filter { DepartureAlarmClient.sameStationName(it.name, selected.name) }
+        val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
+            selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
+            .filter { it > 0 }.distinct()
+        val names = (near.flatMap { it.platformNames.entries.map { e -> e.key to e.value } } +
+            selected.platformNames.entries.map { e -> e.key to e.value } +
+            listOfNotNull(selected.stopNr.takeIf { it > 0 }?.let { it to selected.name }))
+            .toMap()
+        val pointNrs = (near.flatMap { it.pointNrs.entries.map { e -> e.key to e.value } } +
+            selected.pointNrs.entries.map { e -> e.key to e.value })
+            .toMap()
+        val kvgLabels = try {
+            DepartureAlarmClient.kvgPlatformLabels(selected.lat, selected.lon, pointNrs)
+        } catch (e: Exception) { emptyMap() }
+        return CatalogStation(
+            stop = selected,
+            nrs = nrs,
+            names = names + kvgLabels,
+            pointNrs = pointNrs,
+            centers = near.map { it.lat to it.lon } + (selected.lat to selected.lon),
+        )
+    }
+
+    suspend fun fetchCatalog(
+        station: CatalogStation,
+        days: Int,
+        lines: List<String>,
+        destination: Pair<Double, Double>?,
+    ): DepartureAlarmClient.CatalogResult = DepartureAlarmClient.fetchStopCatalog(
+        lat = station.stop.lat,
+        lon = station.stop.lon,
+        stopNr = station.stop.stopNr,
+        platformNrs = station.nrs,
+        days = days,
+        platformNames = station.names,
+        pointNrs = station.pointNrs,
+        stationCenters = station.centers,
+        destination = destination,
+        lines = lines,
+    )
+
+    fun loadAllDays(
+        days: Int = if (destinationStop == null) 7 else 1,
+        lines: List<String> = emptyList(),
+    ) {
         val selected = stop ?: return
+        val directDestination = destinationStop
         val firstDay = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
         catalogJob?.cancel()
         catalogJob = GlobalScope.launch(Dispatchers.IO) {
           try {
-            val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 400)
-                .filter { it.name.trim().lowercase() == selected.name.trim().lowercase() }
-            val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
-                selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
-                .filter { it > 0 }.distinct()
-            val names = (near.flatMap { it.platformNames.entries.map { e -> e.key to e.value } } +
-                selected.platformNames.entries.map { e -> e.key to e.value } +
-                listOfNotNull(selected.stopNr.takeIf { it > 0 }?.let { it to selected.name }))
-                .toMap()
-            val pointNrs = (near.flatMap { it.pointNrs.entries.map { e -> e.key to e.value } } +
-                selected.pointNrs.entries.map { e -> e.key to e.value })
-                .toMap()
-            val kvgLabels = try {
-                DepartureAlarmClient.kvgPlatformLabels(selected.lat, selected.lon, pointNrs)
-            } catch (e: Exception) { emptyMap() }
-            val namesWithLabels = names + kvgLabels
-            val catalog = DepartureAlarmClient.fetchStopCatalog(
-                selected.lat, selected.lon, selected.stopNr, nrs, 7, namesWithLabels, pointNrs,
-                stationCenters = near
-                    .filter { it.name.trim().lowercase() == selected.name.trim().lowercase() }
-                    .map { it.lat to it.lon } + (selected.lat to selected.lon),
+            val departureStation = resolveCatalogStation(selected)
+            val departureResult = fetchCatalog(
+                departureStation,
+                days,
+                lines,
+                directDestination?.let { it.lat to it.lon },
             )
+            val catalog = if (directDestination != null && !departureResult.destinationFiltered) {
+                val destinationStation = resolveCatalogStation(directDestination)
+                val destinationResult = fetchCatalog(destinationStation, days, lines, null)
+                DepartureAlarmClient.directPassagesToDestination(
+                    departureResult.days,
+                    destinationResult.days,
+                )
+            } else {
+                departureResult.days
+            }
             launch(Dispatchers.Main) {
-                if (catalog.isNotEmpty()) {
-                    catalog.forEach { (day, passages) ->
-                        if (passages.isNotEmpty()) {
-                            dayPassageCache[day] = passages
-                            loadedDays.add(day)
-                        }
+                val hasPassages = catalog.values.any { it.isNotEmpty() }
+                catalog.forEach { (day, passages) ->
+                    if (passages.isNotEmpty()) {
+                        dayPassageCache[day] = (dayPassageCache[day].orEmpty() + passages).distinct()
+                        loadedDays.add(day)
                     }
-                    boardLoading = false
-                    lineSpinner?.visibility = View.GONE
-                    directionSpinner?.visibility = View.GONE
-                } else if (DepartureAlarmClient.lastBoardError != null) {
-                    requireContext().showToast(getString(R.string.alarm_load_failed, DepartureAlarmClient.lastBoardError))
                 }
+                if (lines.isNotEmpty() && hasPassages) {
+                    DAY_ORDER.forEach { day ->
+                        val key = dayParam(day)
+                        loadedDays.add(key)
+                        if (!dayPassageCache.containsKey(key)) dayPassageCache[key] = emptyList()
+                    }
+                }
+                if (!hasPassages && DepartureAlarmClient.lastBoardError != null) {
+                    requireContext().showToast(
+                        getString(R.string.alarm_load_failed, DepartureAlarmClient.lastBoardError)
+                    )
+                }
+                boardLoading = false
+                lineSpinner?.visibility = View.GONE
+                directionSpinner?.visibility = View.GONE
                 DAY_ORDER.forEach { day ->
                     val key = dayParam(day)
                     if (dayPassageCache.containsKey(key) && !loadedDays.contains(key)) loadedDays.add(key)
                 }
                 refreshLineRows()
                 onDayLoaded?.invoke()
-                if (catalog.isEmpty()) {
+                if (!hasPassages && directDestination != null && lines.isEmpty()) {
+                    loadDayPassages(firstDay, force = true)
+                } else if (!hasPassages && directDestination != null && DepartureAlarmClient.lastBoardError == null) {
+                    requireContext().showToast(R.string.alarm_empty)
+                } else if (!hasPassages) {
                     DAY_ORDER.forEach { day -> loadDayPassages(day) }
-                } else {
+                } else if (lines.isEmpty()) {
                     loadDayPassages(firstDay, force = true)
                 }
             }
           } catch (e: Exception) {
             launch(Dispatchers.Main) {
+                boardLoading = false
+                lineSpinner?.visibility = View.GONE
+                directionSpinner?.visibility = View.GONE
                 requireContext().showToast(getString(R.string.alarm_load_failed, e.message ?: "error"))
-                DAY_ORDER.forEach { day -> loadDayPassages(day) }
+                if (directDestination == null) DAY_ORDER.forEach { day -> loadDayPassages(day) }
             }
           }
         }
@@ -392,182 +665,76 @@ private fun Fragment.showAddDepartureDialog() {
         return listDialog
     }
 
+    val departureSearch = StopSearchField(
+        fragment = this,
+        hint = R.string.alarm_stop,
+        onSelected = { match ->
+            stop = match
+            resetConnectionLoad()
+            source = defaultSourceFor(match)
+            sourceRow.setText(sourceLabelRes(source))
+            loadAllDays()
+        },
+        onCleared = {
+            stop = null
+            resetConnectionLoad()
+            boardLoading = false
+            lineSpinner?.visibility = View.GONE
+            directionSpinner?.visibility = View.GONE
+            source = Constants.ALARM_SOURCE_GTFSDE
+            sourceRow.setText(R.string.alarm_source_gtfsde)
+            refreshLineRows()
+        },
+    )
+    val destinationSearch = StopSearchField(
+        fragment = this,
+        hint = R.string.alarm_destination_station_optional,
+        onSelected = { match ->
+            destinationStop = match
+            destination = match.name
+            destLat = match.lat
+            destLon = match.lon
+            resetConnectionLoad()
+            if (stop != null) {
+                loadAllDays()
+            } else {
+                boardLoading = false
+                lineSpinner?.visibility = View.GONE
+                directionSpinner?.visibility = View.GONE
+            }
+        },
+        onCleared = {
+            destinationStop = null
+            destination = ""
+            destLat = 0.0
+            destLon = 0.0
+            resetConnectionLoad()
+            if (stop != null) {
+                loadAllDays()
+            } else {
+                boardLoading = false
+                lineSpinner?.visibility = View.GONE
+                directionSpinner?.visibility = View.GONE
+            }
+        },
+    )
+
     fun tintSpinner(sp: ProgressBar?) {
         sp?.indeterminateTintList = android.content.res.ColorStateList.valueOf(
             requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext()))
         )
     }
-    tintSpinner(searchSpinner)
     tintSpinner(lineSpinner)
     tintSpinner(directionSpinner)
     var dialog: OlDialog? = null
-    fun dialogActive(): Boolean = dialog?.let { it.isShowing && !it.isDismissing } == true
     dialog = requireContext().createDialog(
         title = R.string.alarm_add,
         action = R.string.alarm_confirm_title,
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL
-                val stopListContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-                val stopListScroll = ScrollView(context).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, 180.dpToPx()
-                    )
-                    addView(stopListContainer)
-                    visibility = View.GONE
-                }
-                val stopListHeader = OutlinedTextView(context).apply {
-                    setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
-                    setOnClickListener {
-                        stopListScroll.visibility =
-                            if (stopListScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                    }
-                }
-                fun renderStopList(matches: List<DepartureAlarmClient.StopInfo>) {
-                    stopListContainer.removeAllViews()
-                    matches.forEach { match ->
-                        val selected = stop?.id == match.id && stop?.name == match.name
-                        stopListContainer.addView(OutlinedTextView(context).apply {
-                            text = (if (selected) "\u2713 " else "") + match.name
-                            alpha = if (selected) 1f else 0.7f
-                            setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 6.dpToPx())
-                            setOnClickListener {
-                                stop = match
-                                pickingStop = true
-                                stopSearch.setText(match.name)
-                                renderStopList(allServerMatches)
-                                stopListScroll.visibility = View.GONE
-                                stopListHeader.text = match.name
-                                line = ""
-                                direction = ""
-                            destination = ""
-                            destLat = 0.0
-                            destLon = 0.0
-                                destination = ""
-                            destLat = 0.0
-                            destLon = 0.0
-                                destLat = 0.0
-                                destLon = 0.0
-                                dayTimes.clear()
-                                selectedDays.clear()
-                                refreshDaysHook?.invoke()
-                                dayPassageCache.clear()
-                                loadedDays.clear()
-                                dayRetries.clear()
-                                boardLoading = true
-                                lineSpinner?.visibility = View.VISIBLE
-                                directionSpinner?.visibility = View.VISIBLE
-                                source = defaultSourceFor(match)
-                                sourceRow.setText(sourceLabelRes(source))
-                                refreshLineRows()
-                                loadAllDays()
-                            }
-                        })
-                    }
-                    stopListHeader.text = matches.size.toString() + " " + getString(R.string.alarm_stop)
-                    stopListScroll.visibility = if (matches.isEmpty()) View.GONE else View.VISIBLE
-                    restyle(stopListContainer)
-                    restyle(stopListHeader)
-                }
-
-                fun currentQuery(): String = stopSearch.text.toString().trim()
-
-                fun filterLocal(query: String) = allServerMatches.filter {
-                    it.name.contains(query, ignoreCase = true)
-                }
-
-                fun launchServerSearch() {
-                    val query = currentQuery()
-                    if (query.length < 3) return
-                    serverQuery = query
-                    searchJob?.cancel()
-                    searchSpinner?.visibility = View.VISIBLE
-                    searchJob = GlobalScope.launch(Dispatchers.IO) {
-                        val local = DepartureAlarmClient.searchStopsLocal(requireContext(), query)
-                        launch(Dispatchers.Main) {
-                            if (!isActive) return@launch
-                            allServerMatches = local
-                            renderStopList(filterLocal(currentQuery()))
-                        }
-                        val matches = DepartureAlarmClient.searchStopsOnline(requireContext(), query)
-                        launch(Dispatchers.Main) {
-                            if (!isActive) return@launch
-                            searchSpinner?.visibility = View.GONE
-                            allServerMatches = matches
-                            renderStopList(filterLocal(currentQuery()))
-                        }
-                    }
-                }
-
-                stopSearch = EditText(context).apply {
-                    hint = getString(R.string.alarm_stop)
-                    setSingleLine()
-                    imeOptions = EditorInfo.IME_ACTION_SEARCH
-                    setOnEditorActionListener { _, actionId, _ ->
-                        if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                            serverRunnable?.let { searchHandler.removeCallbacks(it) }
-                            launchServerSearch()
-                            true
-                        } else false
-                    }
-                    addTextChangedListener(object : TextWatcher {
-                        override fun afterTextChanged(s: Editable?) {
-                            if (pickingStop) {
-                                pickingStop = false
-                                return
-                            }
-                            val query = s?.toString()?.trim().orEmpty()
-                            serverRunnable?.let { searchHandler.removeCallbacks(it) }
-                            serverRunnable = null
-                            if (query.length < 3) {
-                                searchJob?.cancel()
-                                allServerMatches = emptyList()
-                                serverQuery = ""
-                                searchSpinner?.visibility = View.GONE
-                                stopListContainer.removeAllViews()
-                                stopListScroll.visibility = View.GONE
-                                stopListHeader.text = ""
-                                return
-                            }
-                            renderStopList(filterLocal(query))
-                            val needServer = serverQuery.isEmpty() ||
-                                !query.startsWith(serverQuery, ignoreCase = true)
-                            if (needServer) {
-                                searchSpinner?.visibility = View.VISIBLE
-                                serverRunnable = Runnable { launchServerSearch() }
-                                searchHandler.postDelayed(serverRunnable!!, 1500)
-                            }
-                        }
-                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                    })
-                }
-                addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(stopSearch.apply {
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    })
-                    addView(OutlinedTextView(context).apply {
-                        text = "\u2715"
-                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
-                        setOnClickListener { onClearSearch?.invoke() }
-                    })
-                })
-                addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    addView(stopListHeader.apply {
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    })
-                    searchSpinner = ProgressBar(context).apply {
-                        visibility = View.GONE
-                        layoutParams = LinearLayout.LayoutParams(24.dpToPx(), 24.dpToPx()).apply {
-                            marginStart = 8.dpToPx()
-                        }
-                    }.also { addView(it) }
-                })
-                addView(stopListScroll)
+                addView(departureSearch.root)
+                addView(destinationSearch.root)
                 var timeLabel: OutlinedTextView? = null
                 fun refreshTimeRow() {
                     if (!loadedDays.contains(dayParam(currentDay))) loadDayPassages(currentDay)
@@ -597,13 +764,16 @@ private fun Fragment.showAddDepartureDialog() {
                             line = lines.getOrNull(index).orEmpty()
                             setText(line)
                             direction = ""
-                            destination = ""
-                            destLat = 0.0
-                            destLon = 0.0
                             dayTimes.clear()
                             selectedDays.clear()
                             refreshDaysHook?.invoke()
                             directionRow.setText(R.string.alarm_direction)
+                            if (destinationStop != null && line.isNotBlank()) {
+                                boardLoading = true
+                                directionSpinner?.visibility = View.VISIBLE
+                                refreshLineRows()
+                                loadAllDays(days = 7, lines = listOf(line))
+                            }
                         }
                     }
                 }
@@ -653,71 +823,6 @@ private fun Fragment.showAddDepartureDialog() {
                     })
                     addView(directionSpinner)
                 })
-                destinationRow = pickerRow(R.string.alarm_destination).apply {
-                    setOnClickListener { _ ->
-                        if (line.isBlank() || direction.isBlank()) {
-                            requireContext().showToast(R.string.alarm_need_line_direction)
-                            return@setOnClickListener
-                        }
-                        val exact = dayPassageCache[dayParam(currentDay)]
-                            ?.firstOrNull {
-                                normLine(it.line) == normLine(line) &&
-                                    dirMatch(direction, it.direction) &&
-                                    it.time == dayTimes[currentDay]
-                            }
-                        val passage = exact ?: allPassages().firstOrNull {
-                            normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
-                        }
-                        if (passage == null || passage.trip.isBlank()) {
-                            requireContext().showToast(R.string.alarm_need_line_direction)
-                            return@setOnClickListener
-                        }
-                        val requestedLine = line
-                        val requestedDirection = direction
-                        val requestedDay = currentDay
-                        val requestedTime = dayTimes[currentDay]
-                        destinationJob?.cancel()
-                        destinationRow.isEnabled = false
-                        destinationRow.setText(R.string.alarm_loading)
-                        destinationJob = lifecycleScope.launch {
-                            try {
-                                val stops = withContext(Dispatchers.IO) {
-                                    DepartureAlarmClient.fetchTripStops(passage.trip)
-                                        .filter { it.seq > passage.seq }
-                                }
-                                if (!isAdded || !dialogActive() ||
-                                    requestedLine != line || requestedDirection != direction ||
-                                    requestedDay != currentDay || requestedTime != dayTimes[currentDay]
-                                ) return@launch
-                                if (stops.isEmpty()) {
-                                    requireContext().showToast(R.string.alarm_empty)
-                                    return@launch
-                                }
-                                destinationListDialog = showListDialog(
-                                    R.string.alarm_destination,
-                                    stops.map { it.name },
-                                ) { index ->
-                                    val stop = stops.getOrNull(index) ?: return@showListDialog
-                                    destination = stop.name
-                                    destLat = stop.lat
-                                    destLon = stop.lon
-                                    destinationRow.setText(destination)
-                                    destinationListDialog = null
-                                }
-                            } finally {
-                                if (isActive && isAdded && dialogActive()) {
-                                    destinationRow.isEnabled = true
-                                    if (destination.isBlank()) {
-                                        destinationRow.setText(R.string.alarm_destination)
-                                    } else {
-                                        destinationRow.setText(destination)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                addView(destinationRow)
                 addView(OutlinedTextView(context).apply {
                     setText(R.string.alarm_days)
                     setPadding(12.dpToPx(), 8.dpToPx(), 0, 0)
@@ -827,30 +932,6 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                 }
                 addView(sourceRow)
-                onClearSearch = {
-                    pickingStop = true
-                    searchSpinner?.visibility = View.GONE
-                    stopSearch.setText("")
-                    stop = null
-                    line = ""
-                    direction = ""
-                    dayTimes.clear()
-                    selectedDays.clear()
-                    dayPassageCache.clear()
-                    loadedDays.clear()
-                    dayRetries.clear()
-                    boardLoading = false
-                    lineSpinner?.visibility = View.GONE
-                    directionSpinner?.visibility = View.GONE
-                    source = Constants.ALARM_SOURCE_GTFSDE
-                    sourceRow.setText(R.string.alarm_source_gtfsde)
-                    stopListContainer.removeAllViews()
-                    stopListScroll.visibility = View.GONE
-                    stopListHeader.text = ""
-                    refreshLineRows()
-                    dayViews.forEach { (d, v) -> refreshDayView(v, d) }
-                    refreshTimeRow()
-                }
             }
         },
         onAction = {
@@ -887,8 +968,9 @@ private fun Fragment.showAddDepartureDialog() {
         },
     )
     dialog?.setOnDismissListener {
-        destinationJob?.cancel()
-        destinationListDialog?.dismiss()
+        catalogJob?.cancel()
+        departureSearch.cancel()
+        destinationSearch.cancel()
     }
     dialog.showRespectingStatusBar()
 }
