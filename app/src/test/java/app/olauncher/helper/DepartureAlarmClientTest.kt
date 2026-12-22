@@ -1,5 +1,9 @@
 package app.olauncher.helper
 
+import app.olauncher.data.AlarmStatus
+import app.olauncher.data.Constants
+import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.evaluateDeparture
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -229,6 +233,57 @@ class DepartureAlarmClientTest {
         assertEquals(
             listOf("22", "N22", "RE7"),
             DepartureAlarmClient.catalogLineFilter(days),
+        )
+    }
+
+    @Test
+    fun delfiLiveBoardMatchesRe7TripAndUsesRealtimeDelay() {
+        val json = JSONObject().put("deps", JSONArray()
+            .put(JSONObject().apply {
+                put("line", "RE7")
+                put("dir", "Hamburg Hbf")
+                put("dep", "18:04")
+                put("trip", 935196)
+                put("dly", 0)
+                put("depRT", "18:04")
+            })
+            .put(JSONObject().apply {
+                put("line", "RE7")
+                put("dir", "Kiel Hbf")
+                put("dep", "18:55")
+                put("trip", 935558)
+                put("dly", 2)
+                put("depRT", "18:57")
+            })
+            .put(JSONObject().apply {
+                put("line", "RE7")
+                put("dir", "Hamburg Hbf")
+                put("dep", "19:04")
+                put("trip", 935199)
+            }))
+
+        val board = DepartureAlarmClient.parseDelfiLiveBoard(json)
+
+        assertEquals(2, board.size)
+        assertEquals("935196", board[0].trip)
+        assertEquals(0, board[0].delaySeconds)
+        assertEquals("18:04", board[0].plannedTime)
+        assertEquals(120, board[1].delaySeconds)
+        val watched = WatchedDeparture(
+            id = "re7",
+            source = Constants.ALARM_SOURCE_KVG,
+            stopName = "Kiel Hbf (DB)",
+            lat = 54.31499,
+            lon = 10.13198,
+            line = "RE7",
+            direction = "Hamburg Hbf",
+            plannedTime = "18:04",
+            days = setOf(2),
+            tripId = "935196",
+        )
+        assertEquals(
+            AlarmStatus.ON_TIME,
+            evaluateDeparture(board, watched, nowMinutes = 17 * 60 + 52),
         )
     }
 

@@ -1,6 +1,7 @@
 package app.olauncher.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,6 +99,23 @@ class DepartureAlarmTest {
             ),
         )
         assertEquals(AlarmStatus.ON_TIME, evaluateDeparture(board, line22, nowMinutes = 20 * 60 + 52, horizonMinutes = 60))
+    }
+
+    @Test
+    fun missingLineIsUnknownInsteadOfCancelled() {
+        val board = listOf(BoardEntry("91", 0, "18:04", direction = "Holtenau"))
+        val re7 = watched.copy(line = "RE7", direction = "Hamburg Hbf", plannedTime = "18:04")
+
+        assertEquals(AlarmStatus.NONE, evaluateDeparture(board, re7, nowMinutes = 17 * 60 + 52))
+    }
+
+    @Test
+    fun railLineDetectionSeparatesTrainsFromBuses() {
+        assertTrue(isRailLine("RE7"))
+        assertTrue(isRailLine("RE 7"))
+        assertTrue(isRailLine("ICE 28"))
+        assertFalse(isRailLine("22"))
+        assertFalse(isRailLine("N22"))
     }
 
     @Test

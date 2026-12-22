@@ -51,6 +51,9 @@ fun currentMinutesNow(): Int {
 
 fun todayCalendarDay(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
 
+fun isRailLine(line: String): Boolean =
+    Regex("^(ICE|IC|EC|RE|RB|IR|S|U)M?\\d*$").matches(line.uppercase().replace(Regex("\\s+"), ""))
+
 /**
  * Status of [watched] against the current [entries] of its departure board.
  * NONE when the departure is outside the horizon, already gone, or cannot be
@@ -66,7 +69,7 @@ fun evaluateDeparture(
     if (planned - nowMinutes > horizonMinutes || planned < nowMinutes) return AlarmStatus.NONE
     if (entries.isEmpty()) return AlarmStatus.NONE
     val candidates = departureCandidates(entries, watched, planned)
-    if (candidates.isEmpty()) return AlarmStatus.SEVERE
+    if (candidates.isEmpty()) return AlarmStatus.NONE
     fun directionMatches(entry: BoardEntry) =
         dirMatches(watched.direction, entry.direction) || dirMatches(watched.direction, entry.tripDirection)
     val match = candidates.firstOrNull { (delta, entry) ->

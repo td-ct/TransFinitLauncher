@@ -22,6 +22,7 @@ import app.olauncher.data.BoardEntry
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.isRailLine
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.ui.widget.OutlinedTextView
 import kotlinx.coroutines.CoroutineScope
@@ -773,8 +774,7 @@ private fun Fragment.showAddDepartureDialog() {
                     timeLabel?.text = dayTimes[currentDay].orEmpty()
                     val sel = dayTimes[currentDay].orEmpty()
                     val stationPlatforms = maxOf(stop?.platformNrs?.size ?: 0, stop?.pointNrs?.size ?: 0)
-                    val isTrainLine = Regex("(?i)^(ICE|IC|EC|RE|RB|IR|S|U)M?\\d*$").matches(line.trim())
-                    val showLabel = stationPlatforms > 4 || isTrainLine
+                    val showLabel = stationPlatforms > 4 || isRailLine(line)
                     val plat = if (sel.isEmpty() || !showLabel) null else dayPassageCache[dayParam(currentDay)]?.firstOrNull {
                         normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == sel
                     }?.platform?.takeIf { it.isNotBlank() }
