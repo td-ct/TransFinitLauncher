@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 
 class DepartureAlarmTest {
 
@@ -138,6 +139,20 @@ class DepartureAlarmTest {
     }
 
     @Test
+    fun observationWindowUsesEachDepartureDayAndHorizon() {
+        val departure = watched.copy(
+            plannedTime = "18:00",
+            days = setOf(Calendar.MONDAY),
+        )
+
+        assertTrue(isDepartureInObservationWindow(departure, Calendar.MONDAY, 17 * 60, 60))
+        assertFalse(isDepartureInObservationWindow(departure, Calendar.MONDAY, 16 * 60 + 59, 60))
+        assertTrue(isDepartureInObservationWindow(departure, Calendar.MONDAY, 18 * 60, 60))
+        assertFalse(isDepartureInObservationWindow(departure, Calendar.MONDAY, 18 * 60 + 1, 60))
+        assertFalse(isDepartureInObservationWindow(departure, Calendar.TUESDAY, 17 * 60, 60))
+    }
+
+    @Test
     fun explicitCancellationIsSevere() {
         val board = listOf(BoardEntry("91", 0, "18:05", trip = "trip-1", cancelled = true))
         val watchedTrip = watched.copy(tripId = "trip-1")
@@ -150,6 +165,11 @@ class DepartureAlarmTest {
         val json = org.json.JSONObject(raw)
         assertEquals(AlarmStatus.ON_TIME.name, json.optString("on-time"))
         assertEquals(AlarmStatus.SEVERE.name, json.optString("late"))
+        assertEquals(
+            mapOf("on-time" to AlarmStatus.ON_TIME, "late" to AlarmStatus.SEVERE),
+            alarmStatusCacheMap(raw),
+        )
+        assertTrue(alarmStatusCacheMap("not json").isEmpty())
     }
 
     @Test

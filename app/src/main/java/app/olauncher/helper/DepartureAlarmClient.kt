@@ -8,6 +8,7 @@ import app.olauncher.data.DepartureAlarmCodec
 import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
 import app.olauncher.data.alarmStatusCacheJson
+import app.olauncher.data.alarmStatusCacheMap
 import app.olauncher.data.currentMinutesNow
 import app.olauncher.data.departureCandidates
 import app.olauncher.data.evaluateDeparture
@@ -1038,9 +1039,10 @@ object DepartureAlarmClient {
     }
 
     /** Refreshes the cached status of every watched departure that runs today. */
-    suspend fun refreshStatuses(context: Context): AlarmStatus {
+    suspend fun refreshStatuses(context: Context, onlyId: String? = null): AlarmStatus {
         val prefs = Prefs(context)
-        val watched = prefs.getWatchedDepartures()
+        val allWatched = prefs.getWatchedDepartures()
+        val watched = if (onlyId == null) allWatched else allWatched.filter { it.id == onlyId }
         if (watched.isEmpty()) return AlarmStatus.NONE
         val today = todayCalendarDay()
         val nowMinutes = currentMinutesNow()
@@ -1217,7 +1219,12 @@ object DepartureAlarmClient {
                 statusById[departure.id] = status
             }
         }
-        prefs.alarmStatusCache = alarmStatusCacheJson(statusById)
+        val statusesToStore = if (onlyId == null) {
+            statusById
+        } else {
+            alarmStatusCacheMap(prefs.alarmStatusCache) + statusById
+        }
+        prefs.alarmStatusCache = alarmStatusCacheJson(statusesToStore)
         return worstStatus(statusById.values)
     }
 }

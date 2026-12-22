@@ -1,5 +1,7 @@
 package app.olauncher.helper
 
+import android.graphics.Color
+import app.olauncher.data.AlarmStatus
 import app.olauncher.data.Constants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +58,15 @@ class DepartureAlarmDialogsTest {
         assertFalse(shouldRetryCatalogRequest(1, "HTTP 502"))
         assertFalse(shouldRetryCatalogRequest(0, null))
         assertFalse(shouldRetryCatalogRequest(0, ""))
+    }
+
+    @Test
+    fun entryColorsAreBlackOutsideWindowAndStatusColoredInside() {
+        assertEquals(Color.BLACK, colorForAlarmEntry(AlarmStatus.ON_TIME, false))
+        assertEquals(Color.BLACK, colorForAlarmEntry(AlarmStatus.NONE, true))
+        assertEquals(Color.GREEN, colorForAlarmEntry(AlarmStatus.ON_TIME, true))
+        assertEquals(0xFFFFC107.toInt(), colorForAlarmEntry(AlarmStatus.MINOR, true))
+        assertEquals(Color.RED, colorForAlarmEntry(AlarmStatus.SEVERE, true))
     }
 
     @Test

@@ -51,6 +51,20 @@ fun currentMinutesNow(): Int {
 
 fun todayCalendarDay(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
 
+internal fun isDepartureInObservationWindow(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): Boolean {
+    val planned = parseHhMm(departure.plannedTime) ?: return false
+    return departure.days.any { day ->
+        val occurrence = ((day - nowDay + 7) % 7) * 1440 + planned
+        val remaining = occurrence - nowMinutes
+        remaining in 0..horizonMinutes.coerceAtLeast(0)
+    }
+}
+
 fun isRailLine(line: String): Boolean =
     Regex("^(ICE|IC|EC|RE|RB|IR|S|U)M?\\d*$").matches(line.uppercase().replace(Regex("\\s+"), ""))
 
@@ -150,6 +164,23 @@ fun alarmStatusCacheJson(statuses: Map<String, AlarmStatus>): String {
     val cache = JSONObject()
     statuses.forEach { (id, status) -> cache.put(id, status.name) }
     return cache.toString()
+}
+
+fun alarmStatusCacheMap(raw: String?): Map<String, AlarmStatus> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    return try {
+        val json = JSONObject(raw)
+        val result = mutableMapOf<String, AlarmStatus>()
+        val keys = json.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val status = runCatching { AlarmStatus.valueOf(json.optString(key)) }.getOrNull()
+            if (status != null) result[key] = status
+        }
+        result
+    } catch (e: Exception) {
+        emptyMap()
+    }
 }
 
 object DepartureAlarmCodec {

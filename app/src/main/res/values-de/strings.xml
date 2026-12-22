@@ -229,7 +229,7 @@
         <item quantity="other">Alle %1$d Stunden</item>
     </plurals>
     <string name="alarm_lamp_title">Abfahrts-Alarm</string>
-    <string name="alarm_dialog_title">Abfahrts-Alarme</string>
+    <string name="alarm_dialog_title">Abfahrtsalarm</string>
     <string name="alarm_add">Verbindung hinzufügen</string>
     <string name="alarm_empty">Noch keine Verbindungen beobachtet</string>
     <string name="alarm_no_results">Keine Verbindungen für diese Auswahl gefunden</string>
