@@ -48,4 +48,25 @@ class DepartureAlarmDialogsTest {
         assertTrue(stopSelectionNeedsClear("Kiel Rungholtplatz", "Kiel An der Au"))
         assertTrue(stopSelectionNeedsClear("Kiel Rungholtplatz", ""))
     }
+
+    @Test
+    fun catalogRetriesOnlyOneNetworkFailure() {
+        assertTrue(shouldRetryCatalogRequest(0, "HTTP 502"))
+        assertFalse(shouldRetryCatalogRequest(1, "HTTP 502"))
+        assertFalse(shouldRetryCatalogRequest(0, null))
+        assertFalse(shouldRetryCatalogRequest(0, ""))
+    }
+
+    @Test
+    fun nightSupplementRequiresSelectedNightLineAndCurrentDay() {
+        val night = passage("N22", "00:40", "Klausdorf Ritzebeker Weg")
+            .copy(afterMidnight = true)
+        val day = passage("22", "08:00", "Klausdorf Ritzebeker Weg")
+
+        assertTrue(shouldLoadNightSupplement(listOf(night, day), "N22", false, 2, 2))
+        assertFalse(shouldLoadNightSupplement(listOf(night, day), "22", false, 2, 2))
+        assertFalse(shouldLoadNightSupplement(listOf(night, day), "N22", true, 2, 2))
+        assertFalse(shouldLoadNightSupplement(listOf(night, day), "N22", false, 3, 2))
+        assertFalse(shouldLoadNightSupplement(listOf(night, day), "", false, 2, 2))
+    }
 }

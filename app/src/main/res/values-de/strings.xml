@@ -232,6 +232,8 @@
     <string name="alarm_dialog_title">Abfahrts-Alarme</string>
     <string name="alarm_add">Verbindung hinzufügen</string>
     <string name="alarm_empty">Noch keine Verbindungen beobachtet</string>
+    <string name="alarm_no_results">Keine Verbindungen für diese Auswahl gefunden</string>
+    <string name="alarm_incomplete_selection">Bitte Station, Linie, Richtung und mindestens einen Tag mit Abfahrtszeit auswählen</string>
     <string name="alarm_source">Echtzeit-Quelle (Status)</string>
     <string name="alarm_source_nahsh">nah.sh / DELFI-Pool (Schleswig-Holstein)</string>
     <string name="alarm_source_gtfsde">gtfs.de free (bundesweit)</string>

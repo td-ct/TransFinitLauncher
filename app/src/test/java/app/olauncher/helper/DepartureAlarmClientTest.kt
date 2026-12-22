@@ -140,6 +140,33 @@ class DepartureAlarmClientTest {
         assertEquals(listOf("00:27", "04:22"), passages.map { it.time })
         assertEquals(listOf("2957523", "2957527"), passages.map { it.trip })
         assertTrue(passages.all { it.direction == "Kiel Rungholtplatz" })
+        assertTrue(passages.all { it.afterMidnight })
+    }
+
+    @Test
+    fun catalogMapsNightTripsToNextDayAndMarksThem() {
+        val json = JSONObject().put("days", JSONArray()
+            .put(JSONObject().put("day", "20261222").put("deps", JSONArray()
+                .put(JSONObject().apply {
+                    put("line", "N22")
+                    put("depMin", 1420)
+                    put("dir", "Klausdorf Ritzebeker Weg")
+                    put("trip", "3344582")
+                })
+                .put(JSONObject().apply {
+                    put("line", "N22")
+                    put("depMin", 1480)
+                    put("dir", "Klausdorf Ritzebeker Weg")
+                    put("trip", "3344584")
+                })))
+            .put(JSONObject().put("day", "20261223").put("deps", JSONArray())))
+
+        val days = DepartureAlarmClient.parseCatalogDays(json)
+
+        assertEquals(listOf("23:40"), days.getValue("20261222").map { it.time })
+        assertEquals(listOf("00:40"), days.getValue("20261223").map { it.time })
+        assertFalse(days.getValue("20261222").single().afterMidnight)
+        assertTrue(days.getValue("20261223").single().afterMidnight)
     }
 
     @Test
@@ -185,6 +212,24 @@ class DepartureAlarmClientTest {
             DepartureAlarmClient.catalogFilters(53.5 to 10.0, listOf("RE 7", "N22")),
         )
         assertEquals("", DepartureAlarmClient.catalogFilters(null, emptyList()))
+    }
+
+    @Test
+    fun catalogLineFilterUsesOnlyLinesFromFirstStation() {
+        fun passage(line: String) = DepartureAlarmClient.Passage(
+            line = line,
+            direction = "Kiel Hauptbahnhof",
+            time = "08:00",
+        )
+        val days = mapOf(
+            "20261222" to listOf(passage("N22"), passage("22"), passage(" ")),
+            "20261223" to listOf(passage("n22"), passage("RE7")),
+        )
+
+        assertEquals(
+            listOf("22", "N22", "RE7"),
+            DepartureAlarmClient.catalogLineFilter(days),
+        )
     }
 
     @Test

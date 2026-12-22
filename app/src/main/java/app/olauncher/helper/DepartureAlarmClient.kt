@@ -438,7 +438,15 @@ object DepartureAlarmClient {
         }.toMap()
     }
 
-    data class Passage(val line: String, val direction: String, val time: String, val platform: String = "", val trip: String = "", val seq: Int = -1)
+    data class Passage(
+        val line: String,
+        val direction: String,
+        val time: String,
+        val platform: String = "",
+        val trip: String = "",
+        val seq: Int = -1,
+        val afterMidnight: Boolean = false,
+    )
 
     data class TripStop(val seq: Int, val name: String, val lat: Double, val lon: Double)
 
@@ -536,10 +544,47 @@ object DepartureAlarmClient {
         return result.distinct()
     }
 
+    suspend fun fetchPreviousNightDepartures(
+        lat: Double,
+        lon: Double,
+        day: String,
+        extraPoints: List<Pair<Double, Double>> = emptyList(),
+    ): List<Passage> {
+        lastBoardError = null
+        val window = plannedBoardWindows(day).last()
+        val coords = (listOf(lat to lon) + extraPoints).distinct().filter { (la, lo) ->
+            la in 47.0..55.6 && lo in 5.8..15.2
+        }
+        if (coords.isEmpty()) {
+            lastBoardError = "invalid coordinates"
+            return emptyList()
+        }
+        return coroutineScope {
+            coords.map { (la, lo) ->
+                async {
+                    val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=${window.time}" +
+                        "&dur=${window.durationMinutes}&limit=200&day=${window.day}"
+                    val json = getJson(url)
+                    if (json == null) {
+                        lastBoardError = "catalog failed"
+                    } else if (json.optBoolean("ok", true) == false) {
+                        lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
+                    }
+                    parseBoard(json, true)
+                }
+            }.awaitAll()
+        }.flatten().distinct()
+    }
+
     data class CatalogResult(
         val days: Map<String, List<Passage>>,
         val destinationFiltered: Boolean = false,
+        val error: String? = null,
     )
+
+    internal fun catalogLineFilter(days: Map<String, List<Passage>>): List<String> =
+        days.values.flatten().map { it.line.trim() }.filter { it.isNotBlank() }
+            .distinctBy { it.uppercase() }.sortedBy { it.lowercase() }
 
     internal fun directPassagesToDestination(
         departure: Map<String, List<Passage>>,
@@ -588,7 +633,7 @@ object DepartureAlarmClient {
         lastBoardError = null
         if (lat == 0.0 && lon == 0.0) {
             lastBoardError = "no coordinates"
-            return CatalogResult(emptyMap())
+            return CatalogResult(emptyMap(), error = lastBoardError)
         }
         val nameByNr = platformNames.toMutableMap().apply {
             pointNrs.keys.forEach { nr -> if (!containsKey(nr)) put(nr, nr.toString()) }
@@ -608,18 +653,17 @@ object DepartureAlarmClient {
         val filters = catalogFilters(destination, lines)
         var anyAggregated = false
         var destinationFiltered = destination != null
-        centers.forEach { (cla, clo) ->
+        for ((cla, clo) in centers) {
             val json = getJson(
                 "${Constants.ALARM_BOARD_URL}?stopcatalog=$cla,$clo&days=$days$filters"
             )
             if (json == null) {
-                destinationFiltered = false
-                return@forEach
+                lastBoardError = "catalog failed"
+                return CatalogResult(finish(out), false, lastBoardError)
             }
             if (json.optBoolean("ok", true) == false) {
                 lastBoardError = json.optString("msg").ifBlank { json.optString("code") }
-                destinationFiltered = false
-                return@forEach
+                return CatalogResult(finish(out), false, lastBoardError)
             }
             if (destination != null && !json.optBoolean("destinationFiltered", false)) {
                 destinationFiltered = false
@@ -634,12 +678,14 @@ object DepartureAlarmClient {
             val coord = pointNrs[nr] ?: (if (nr == stopNr) lat to lon else null)
             coord?.let { "stopcatalog=${it.first},${it.second}" to (platformNames[nr] ?: nr.toString()) }
         }.distinctBy { it.first }
+        var legacyError: String? = null
         val results = coroutineScope {
             entries.map { (entry, label) ->
                 async {
                     val json = getJson("${Constants.ALARM_BOARD_URL}?$entry&days=$days$filters")
                     if (json == null || json.optBoolean("ok", true) == false) {
                         lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
+                        legacyError = lastBoardError
                         emptyMap()
                     } else {
                         parseCatalogDays(json, nameByNr).mapValues { (_, ps) ->
@@ -650,10 +696,10 @@ object DepartureAlarmClient {
             }.awaitAll()
         }
         results.forEach { mergeInto(out, it) }
-        return CatalogResult(finish(out))
+        return CatalogResult(finish(out), destinationFiltered, legacyError)
     }
 
-    private fun parseCatalogDays(json: JSONObject, nameByNr: Map<Long, String> = emptyMap()): Map<String, List<Passage>> {
+    internal fun parseCatalogDays(json: JSONObject, nameByNr: Map<Long, String> = emptyMap()): Map<String, List<Passage>> {
         val daysArr = json.optJSONArray("days") ?: return emptyMap()
         val out = mutableMapOf<String, MutableList<Passage>>()
         for (i in 0 until daysArr.length()) {
@@ -691,7 +737,15 @@ object DepartureAlarmClient {
         if (line.isBlank() || time.isBlank()) return null
         val stopNr = d.optLong("stop_nr", 0)
         val platform = if (stopNr > 0) nameByNr[stopNr]?.takeIf { it.isNotBlank() } ?: "" else ""
-        return Passage(line, d.optString("dir"), time, platform, d.optString("trip"), d.optInt("seq", -1))
+        return Passage(
+            line = line,
+            direction = d.optString("dir"),
+            time = time,
+            platform = platform,
+            trip = d.optString("trip"),
+            seq = d.optInt("seq", -1),
+            afterMidnight = afterMidnight,
+        )
     }
 
     internal fun parseBoard(json: JSONObject?, afterMidnight: Boolean = false): List<Passage> {
