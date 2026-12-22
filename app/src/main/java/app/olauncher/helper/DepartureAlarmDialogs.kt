@@ -24,9 +24,11 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.ui.widget.OutlinedTextView
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -40,6 +42,19 @@ private val DAY_ORDER = listOf(
 
 internal fun stopSelectionNeedsClear(selectedName: String?, query: String): Boolean =
     selectedName != null && !query.trim().equals(selectedName.trim(), ignoreCase = true)
+
+internal fun shouldRetryCatalogRequest(attempt: Int, error: String?): Boolean =
+    attempt == 0 && !error.isNullOrBlank()
+
+internal fun shouldLoadNightSupplement(
+    passages: List<DepartureAlarmClient.Passage>,
+    line: String,
+    destinationSelected: Boolean,
+    currentDay: Int,
+    today: Int,
+): Boolean = !destinationSelected && line.isNotBlank() && currentDay == today && passages.any {
+    it.afterMidnight && normLine(it.line) == normLine(line)
+}
 
 fun Fragment.showDepartureAlarmDialog() {
     val prefs = Prefs(requireContext())
@@ -362,14 +377,19 @@ private fun Fragment.showAddDepartureDialog() {
     var destLon = 0.0
     var daysHeader: OutlinedTextView? = null
     var catalogJob: Job? = null
+    var catalogRetryJob: Job? = null
+    var nightJob: Job? = null
     var boardLoading = false
     var lineSpinner: ProgressBar? = null
     var directionSpinner: ProgressBar? = null
     var refreshDaysHook: (() -> Unit)? = null
     var lastPickedTime: String? = null
     var platformLabel: OutlinedTextView? = null
-    val loadedDays = mutableSetOf<String>()
-    val dayRetries = mutableMapOf<String, Int>()
+    val dialogScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    var departureCatalogStationId: String? = null
+    var departureCatalog: Map<String, List<DepartureAlarmClient.Passage>> = emptyMap()
+    var departureCatalogLoaded = false
+    val nightLoadedDays = mutableSetOf<String>()
     var onDayLoaded: (() -> Unit)? = null
 
     fun dayParam(calendarDay: Int): String {
@@ -403,14 +423,16 @@ private fun Fragment.showAddDepartureDialog() {
         daysHeader?.text = getString(R.string.alarm_days)
     }
 
-    fun resetConnectionLoad() {
+    fun resetDestinationLoad() {
+        catalogJob?.cancel()
+        catalogRetryJob?.cancel()
+        nightJob?.cancel()
         line = ""
         direction = ""
         dayTimes.clear()
         selectedDays.clear()
         dayPassageCache.clear()
-        loadedDays.clear()
-        dayRetries.clear()
+        nightLoadedDays.clear()
         boardLoading = true
         lineSpinner?.visibility = View.VISIBLE
         directionSpinner?.visibility = View.VISIBLE
@@ -418,59 +440,63 @@ private fun Fragment.showAddDepartureDialog() {
         refreshLineRows()
     }
 
-    fun loadDayPassages(day: Int, force: Boolean = false, onLoaded: (() -> Unit)? = null) {
+    fun resetConnectionLoad() {
+        departureCatalogStationId = null
+        departureCatalog = emptyMap()
+        departureCatalogLoaded = false
+        resetDestinationLoad()
+    }
+
+    fun applyCatalog(catalog: Map<String, List<DepartureAlarmClient.Passage>>) {
+        dayPassageCache.clear()
+        catalog.forEach { (day, passages) -> dayPassageCache[day] = passages }
+        boardLoading = false
+        lineSpinner?.visibility = View.GONE
+        directionSpinner?.visibility = View.GONE
+        refreshLineRows()
+        onDayLoaded?.invoke()
+    }
+
+    fun loadNightPassages(day: Int) {
+        if (day != Calendar.getInstance().get(Calendar.DAY_OF_WEEK)) return
         val selected = stop ?: return
         val key = dayParam(day)
-        if (!force && loadedDays.contains(key) && dayPassageCache.containsKey(key)) {
-            refreshLineRows()
-            onLoaded?.invoke()
-            return
-        }
-        loadedDays.add(key)
-        GlobalScope.launch(Dispatchers.IO) {
-            val result = DepartureAlarmClient.fetchPlannedDepartures(
+        if (!nightLoadedDays.add(key)) return
+        nightJob?.cancel()
+        nightJob = dialogScope.launch(Dispatchers.IO) {
+            val result = DepartureAlarmClient.fetchPreviousNightDepartures(
                 selected.lat,
                 selected.lon,
                 key,
                 selected.allPoints() + selected.pointNrs.values,
             )
-            val directResult = destinationStop?.let { destination ->
-                val destinationResult = DepartureAlarmClient.fetchPlannedDepartures(
-                    destination.lat,
-                    destination.lon,
-                    key,
-                    destination.allPoints() + destination.pointNrs.values,
-                )
-                DepartureAlarmClient.directPassagesToDestination(
-                    mapOf(key to result),
-                    mapOf(key to destinationResult),
-                )[key].orEmpty()
-            } ?: result
-            if (directResult.isNotEmpty()) {
-                dayPassageCache[key] = (dayPassageCache[key].orEmpty() + directResult).distinct()
-            }
             val error = DepartureAlarmClient.lastBoardError
             launch(Dispatchers.Main) {
-                if (directResult.isEmpty() && error != null)
-                    requireContext().showToast(getString(R.string.alarm_load_failed, error))
-                if (directResult.isNotEmpty() || (dayRetries[key] ?: 0) >= 3) {
-                    boardLoading = false
-                    lineSpinner?.visibility = View.GONE
-                    directionSpinner?.visibility = View.GONE
-                }
-                refreshLineRows()
-                onLoaded?.invoke()
-                onDayLoaded?.invoke()
-                if (directResult.isEmpty() && (dayRetries[key] ?: 0) < 3) {
-                    dayRetries[key] = (dayRetries[key] ?: 0) + 1
-                    GlobalScope.launch(Dispatchers.IO) {
-                        delay(2000)
-                        loadDayPassages(day, force = true)
+                if (result.isNotEmpty()) {
+                    val merged = (dayPassageCache[key].orEmpty() + result).distinct()
+                    dayPassageCache[key] = merged
+                    if (destinationStop == null && departureCatalogStationId == selected.id) {
+                        departureCatalog = departureCatalog + (key to merged)
                     }
-                } else if (directResult.isEmpty() && error == null) {
-                    requireContext().showToast(R.string.alarm_empty)
+                } else if (error != null) {
+                    requireContext().showToast(getString(R.string.alarm_load_failed, error))
                 }
+                onDayLoaded?.invoke()
             }
+        }
+    }
+
+    fun supplementNightIfNeeded() {
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+        if (shouldLoadNightSupplement(
+                dayPassageCache.values.flatten(),
+                line,
+                destinationStop != null,
+                currentDay,
+                today,
+            )
+        ) {
+            loadNightPassages(today)
         }
     }
 
@@ -483,27 +509,23 @@ private fun Fragment.showAddDepartureDialog() {
     )
 
     suspend fun resolveCatalogStation(selected: DepartureAlarmClient.StopInfo): CatalogStation {
-        val near = DepartureAlarmClient.searchStopsNear(selected.lat, selected.lon, 400)
-            .filter { DepartureAlarmClient.sameStationName(it.name, selected.name) }
-        val nrs = (near.flatMap { it.platformNrs + it.stopNr } +
-            selected.platformNrs + selected.stopNr + sequenceOf(selected.id.toLongOrNull() ?: 0))
-            .filter { it > 0 }.distinct()
-        val names = (near.flatMap { it.platformNames.entries.map { e -> e.key to e.value } } +
-            selected.platformNames.entries.map { e -> e.key to e.value } +
+        val nrs = (selected.platformNrs + selected.stopNr +
+            sequenceOf(selected.id.toLongOrNull() ?: 0)).filter { it > 0 }.distinct()
+        val names = (selected.platformNames.entries.map { e -> e.key to e.value } +
             listOfNotNull(selected.stopNr.takeIf { it > 0 }?.let { it to selected.name }))
             .toMap()
-        val pointNrs = (near.flatMap { it.pointNrs.entries.map { e -> e.key to e.value } } +
-            selected.pointNrs.entries.map { e -> e.key to e.value })
-            .toMap()
+        val pointNrs = selected.pointNrs
         val kvgLabels = try {
             DepartureAlarmClient.kvgPlatformLabels(selected.lat, selected.lon, pointNrs)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) { emptyMap() }
         return CatalogStation(
             stop = selected,
             nrs = nrs,
             names = names + kvgLabels,
             pointNrs = pointNrs,
-            centers = near.map { it.lat to it.lon } + (selected.lat to selected.lon),
+            centers = emptyList(),
         )
     }
 
@@ -525,80 +547,75 @@ private fun Fragment.showAddDepartureDialog() {
         lines = lines,
     )
 
-    fun loadAllDays(
-        days: Int = if (destinationStop == null) 7 else 1,
-        lines: List<String> = emptyList(),
-    ) {
+    fun loadAllDays(attempt: Int = 0) {
         val selected = stop ?: return
         val directDestination = destinationStop
-        val firstDay = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+        fun fail(error: String) {
+            if (shouldRetryCatalogRequest(attempt, error)) {
+                catalogRetryJob?.cancel()
+                catalogRetryJob = dialogScope.launch {
+                    delay(2000)
+                    loadAllDays(attempt + 1)
+                }
+            } else {
+                boardLoading = false
+                lineSpinner?.visibility = View.GONE
+                directionSpinner?.visibility = View.GONE
+                refreshLineRows()
+                requireContext().showToast(getString(R.string.alarm_load_failed, error))
+            }
+        }
         catalogJob?.cancel()
-        catalogJob = GlobalScope.launch(Dispatchers.IO) {
+        catalogJob = dialogScope.launch(Dispatchers.IO) {
           try {
             val departureStation = resolveCatalogStation(selected)
             val departureResult = fetchCatalog(
                 departureStation,
-                days,
-                lines,
+                7,
+                emptyList(),
                 directDestination?.let { it.lat to it.lon },
             )
-            val catalog = if (directDestination != null && !departureResult.destinationFiltered) {
+            var error = departureResult.error
+            var catalog = departureResult.days
+            if (error == null && directDestination != null &&
+                !departureResult.destinationFiltered && catalog.values.any { it.isNotEmpty() }
+            ) {
                 val destinationStation = resolveCatalogStation(directDestination)
-                val destinationResult = fetchCatalog(destinationStation, days, lines, null)
-                DepartureAlarmClient.directPassagesToDestination(
-                    departureResult.days,
-                    destinationResult.days,
+                val destinationResult = fetchCatalog(
+                    destinationStation,
+                    7,
+                    DepartureAlarmClient.catalogLineFilter(catalog),
+                    null,
                 )
-            } else {
-                departureResult.days
-            }
-            launch(Dispatchers.Main) {
-                val hasPassages = catalog.values.any { it.isNotEmpty() }
-                catalog.forEach { (day, passages) ->
-                    if (passages.isNotEmpty()) {
-                        dayPassageCache[day] = (dayPassageCache[day].orEmpty() + passages).distinct()
-                        loadedDays.add(day)
-                    }
-                }
-                if (lines.isNotEmpty() && hasPassages) {
-                    DAY_ORDER.forEach { day ->
-                        val key = dayParam(day)
-                        loadedDays.add(key)
-                        if (!dayPassageCache.containsKey(key)) dayPassageCache[key] = emptyList()
-                    }
-                }
-                if (!hasPassages && DepartureAlarmClient.lastBoardError != null) {
-                    requireContext().showToast(
-                        getString(R.string.alarm_load_failed, DepartureAlarmClient.lastBoardError)
+                error = destinationResult.error
+                if (error == null) {
+                    catalog = DepartureAlarmClient.directPassagesToDestination(
+                        catalog,
+                        destinationResult.days,
                     )
                 }
-                boardLoading = false
-                lineSpinner?.visibility = View.GONE
-                directionSpinner?.visibility = View.GONE
-                DAY_ORDER.forEach { day ->
-                    val key = dayParam(day)
-                    if (dayPassageCache.containsKey(key) && !loadedDays.contains(key)) loadedDays.add(key)
-                }
-                refreshLineRows()
-                onDayLoaded?.invoke()
-                if (!hasPassages && directDestination != null && lines.isEmpty()) {
-                    loadDayPassages(firstDay, force = true)
-                } else if (!hasPassages && directDestination != null && DepartureAlarmClient.lastBoardError == null) {
-                    requireContext().showToast(R.string.alarm_empty)
-                } else if (!hasPassages) {
-                    DAY_ORDER.forEach { day -> loadDayPassages(day) }
-                } else if (lines.isEmpty()) {
-                    loadDayPassages(firstDay, force = true)
-                }
             }
-          } catch (e: Exception) {
+            val requestError = error
+            val resultCatalog = catalog
             launch(Dispatchers.Main) {
-                boardLoading = false
-                lineSpinner?.visibility = View.GONE
-                directionSpinner?.visibility = View.GONE
-                requireContext().showToast(getString(R.string.alarm_load_failed, e.message ?: "error"))
-                if (directDestination == null) DAY_ORDER.forEach { day -> loadDayPassages(day) }
+                if (requestError != null) {
+                    fail(requestError)
+                    return@launch
+                }
+                if (directDestination == null) {
+                    departureCatalogStationId = selected.id
+                    departureCatalog = resultCatalog
+                    departureCatalogLoaded = true
+                }
+                applyCatalog(resultCatalog)
+                if (resultCatalog.values.all { it.isEmpty() }) {
+                    requireContext().showToast(R.string.alarm_no_results)
+                }
             }
+          } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            launch(Dispatchers.Main) { fail(e.message ?: "error") }
           }
         }
     }
@@ -636,7 +653,7 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun showPicker(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
         if (items.isEmpty()) {
-            requireContext().showToast(R.string.alarm_empty)
+            requireContext().showToast(R.string.alarm_no_results)
             return
         }
         anchor.showPopupMenu(
@@ -646,7 +663,7 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun showListDialog(title: Int, items: List<String>, onPick: (Int) -> Unit): OlDialog? {
         if (items.isEmpty()) {
-            requireContext().showToast(R.string.alarm_empty)
+            requireContext().showToast(R.string.alarm_no_results)
             return null
         }
         var listDialog: OlDialog? = null
@@ -702,7 +719,7 @@ private fun Fragment.showAddDepartureDialog() {
             destination = match.name
             destLat = match.lat
             destLon = match.lon
-            resetConnectionLoad()
+            resetDestinationLoad()
             if (stop != null) {
                 loadAllDays()
             } else {
@@ -716,8 +733,11 @@ private fun Fragment.showAddDepartureDialog() {
             destination = ""
             destLat = 0.0
             destLon = 0.0
-            resetConnectionLoad()
-            if (stop != null) {
+            resetDestinationLoad()
+            val selected = stop
+            if (selected != null && departureCatalogLoaded && departureCatalogStationId == selected.id) {
+                applyCatalog(departureCatalog)
+            } else if (selected != null) {
                 loadAllDays()
             } else {
                 boardLoading = false
@@ -745,7 +765,6 @@ private fun Fragment.showAddDepartureDialog() {
                 addView(destinationSearch.root)
                 var timeLabel: OutlinedTextView? = null
                 fun refreshTimeRow() {
-                    if (!loadedDays.contains(dayParam(currentDay))) loadDayPassages(currentDay)
                     val times = timesForDay(currentDay)
                     if (selectedDays.contains(currentDay) && dayTimes[currentDay].isNullOrEmpty() && times.isNotEmpty()) {
                         val reference = dayTimes.values.firstOrNull()
@@ -776,12 +795,8 @@ private fun Fragment.showAddDepartureDialog() {
                             selectedDays.clear()
                             refreshDaysHook?.invoke()
                             directionRow.setText(R.string.alarm_direction)
-                            if (destinationStop != null && line.isNotBlank()) {
-                                boardLoading = true
-                                directionSpinner?.visibility = View.VISIBLE
-                                refreshLineRows()
-                                loadAllDays(days = 7, lines = listOf(line))
-                            }
+                            refreshTimeRow()
+                            supplementNightIfNeeded()
                         }
                     }
                 }
@@ -872,16 +887,13 @@ private fun Fragment.showAddDepartureDialog() {
                                 framedDay = day
                                 selectedDays.add(day)
                             }
-                            loadDayPassages(day) {
-                                if (selectedDays.contains(day) && !dayTimes.containsKey(day)) {
-                                    dayTimes[day] = closestTo(timesForDay(day), reference)
-                                        ?: timesForDay(day).firstOrNull().orEmpty()
-                                }
-                                dayViews.forEach { (d, v) -> refreshDayView(v, d) }
-                                refreshTimeRow()
+                            if (selectedDays.contains(day) && !dayTimes.containsKey(day)) {
+                                dayTimes[day] = closestTo(timesForDay(day), reference)
+                                    ?: timesForDay(day).firstOrNull().orEmpty()
                             }
                             dayViews.forEach { (d, v) -> refreshDayView(v, d) }
                             refreshTimeRow()
+                            supplementNightIfNeeded()
                         }
                     })
                 }
@@ -946,7 +958,7 @@ private fun Fragment.showAddDepartureDialog() {
             val selected = stop
             val validDays = selectedDays.filter { dayTimes[it].isNullOrEmpty().not() }
             if (selected == null || line.isEmpty() || direction.isEmpty() || validDays.isEmpty()) {
-                requireContext().showToast(R.string.alarm_empty)
+                requireContext().showToast(R.string.alarm_incomplete_selection)
                 return@createDialog
             }
             val watchedList = validDays.map { day ->
@@ -976,7 +988,7 @@ private fun Fragment.showAddDepartureDialog() {
         },
     )
     dialog?.setOnDismissListener {
-        catalogJob?.cancel()
+        dialogScope.cancel()
         departureSearch.cancel()
         destinationSearch.cancel()
     }
