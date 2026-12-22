@@ -119,6 +119,25 @@ class DepartureAlarmTest {
     }
 
     @Test
+    fun automaticSourceUsesRailAndRegionalDefaults() {
+        assertEquals(Constants.ALARM_SOURCE_DELFI, automaticSourceForLine("RE7", Constants.ALARM_SOURCE_KVG))
+        assertEquals(Constants.ALARM_SOURCE_DELFI, automaticSourceForLine("ICE 28", Constants.ALARM_SOURCE_VBB))
+        assertEquals(Constants.ALARM_SOURCE_KVG, automaticSourceForLine("22", Constants.ALARM_SOURCE_KVG))
+        assertEquals(Constants.ALARM_SOURCE_VBB, automaticSourceForLine("22", Constants.ALARM_SOURCE_VBB))
+        assertEquals(Constants.ALARM_SOURCE_DELFI, automaticSourceForLine("22", ""))
+    }
+
+    @Test
+    fun kvgRoutesDecideBusSourceAndNormalizeLineNames() {
+        val routes = setOf("22", "X30", "N22")
+        assertEquals(Constants.ALARM_SOURCE_KVG, kvgSourceForLine("22", routes))
+        assertEquals(Constants.ALARM_SOURCE_KVG, kvgSourceForLine("X 30", routes))
+        assertEquals(Constants.ALARM_SOURCE_KVG, kvgSourceForLine(" Bus N22 ", routes))
+        assertEquals(Constants.ALARM_SOURCE_DELFI, kvgSourceForLine("Krakow - Berlin - Kiel", routes))
+        assertEquals(Constants.ALARM_SOURCE_DELFI, kvgSourceForLine("N73", routes))
+    }
+
+    @Test
     fun explicitCancellationIsSevere() {
         val board = listOf(BoardEntry("91", 0, "18:05", trip = "trip-1", cancelled = true))
         val watchedTrip = watched.copy(tripId = "trip-1")

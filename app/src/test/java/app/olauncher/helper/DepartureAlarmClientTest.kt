@@ -39,6 +39,26 @@ class DepartureAlarmClientTest {
     }
 
     @Test
+    fun kvgRegionalRoutesUseDisplayNamesAndBusRoutes() {
+        val json = JSONObject().put("routes", JSONArray()
+            .put(JSONObject().apply {
+                put("name", "X30")
+                put("shortName", "30")
+                put("routeType", "bus")
+            })
+            .put(JSONObject().apply {
+                put("name", "22")
+                put("routeType", "bus")
+            })
+            .put(JSONObject().apply {
+                put("name", "RE7")
+                put("routeType", "rail")
+            }))
+
+        assertEquals(setOf("X30", "22"), DepartureAlarmClient.parseKvgRegionalLines(json))
+    }
+
+    @Test
     fun kvgBoardParsesDelayDirectionAndTripId() {
         val json = JSONObject().put("actual", JSONArray().put(JSONObject().apply {
             put("patternText", "22")

@@ -22,7 +22,9 @@ import app.olauncher.data.BoardEntry
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.automaticSourceForLine
 import app.olauncher.data.isRailLine
+import app.olauncher.data.kvgSourceForLine
 import app.olauncher.data.todayCalendarDay
 import app.olauncher.ui.widget.OutlinedTextView
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +57,18 @@ internal fun shouldLoadNightSupplement(
     today: Int,
 ): Boolean = !destinationSelected && line.isNotBlank() && currentDay == today && passages.any {
     it.afterMidnight && normLine(it.line) == normLine(line)
+}
+
+internal fun alarmSourceOptions(regionalSource: String): List<Pair<String, Int>> {
+    val options = mutableListOf<Pair<String, Int>>()
+    when (regionalSource) {
+        Constants.ALARM_SOURCE_KVG -> options.add(Constants.ALARM_SOURCE_KVG to R.string.alarm_source_kvg)
+        Constants.ALARM_SOURCE_VBB -> options.add(Constants.ALARM_SOURCE_VBB to R.string.alarm_source_vbb)
+    }
+    options.add(Constants.ALARM_SOURCE_DELFI to R.string.alarm_source_delfi)
+    options.add(Constants.ALARM_SOURCE_GTFSDE to R.string.alarm_source_gtfsde)
+    options.add(Constants.ALARM_SOURCE_NAHSH to R.string.alarm_source_nahsh)
+    return options
 }
 
 fun Fragment.showDepartureAlarmDialog() {
@@ -360,7 +374,9 @@ private class StopSearchField(
 }
 
 private fun Fragment.showAddDepartureDialog() {
-    var source = Constants.ALARM_SOURCE_GTFSDE
+    var source = Constants.ALARM_SOURCE_DELFI
+    var sourceManuallySelected = false
+    var sourceJob: Job? = null
     var stop: DepartureAlarmClient.StopInfo? = null
     var line: String = ""
     var direction: String = ""
@@ -392,6 +408,49 @@ private fun Fragment.showAddDepartureDialog() {
     var departureCatalogLoaded = false
     val nightLoadedDays = mutableSetOf<String>()
     var onDayLoaded: (() -> Unit)? = null
+
+    fun sourceLabelRes(s: String): Int = when (s) {
+        Constants.ALARM_SOURCE_KVG -> R.string.alarm_source_kvg
+        Constants.ALARM_SOURCE_VBB -> R.string.alarm_source_vbb
+        Constants.ALARM_SOURCE_DELFI -> R.string.alarm_source_delfi
+        Constants.ALARM_SOURCE_NAHSH -> R.string.alarm_source_nahsh
+        Constants.ALARM_SOURCE_GTFSDE -> R.string.alarm_source_gtfsde
+        else -> R.string.alarm_source_delfi
+    }
+
+    fun setSource(value: String) {
+        source = value
+        sourceRow.setText(sourceLabelRes(source))
+    }
+
+    fun applyAutomaticSource() {
+        sourceJob?.cancel()
+        if (sourceManuallySelected) return
+        val selected = stop ?: return
+        val selectedLine = line
+        if (selectedLine.isBlank()) return
+        val regional = DepartureAlarmClient.regionSourceFor(selected.lat, selected.lon, selected.id)
+        if (isRailLine(selectedLine) || regional != Constants.ALARM_SOURCE_KVG) {
+            setSource(automaticSourceForLine(selectedLine, regional))
+            return
+        }
+        val fallbackSource = source
+        val stationId = selected.id
+        setSource(Constants.ALARM_SOURCE_KVG)
+        sourceJob = dialogScope.launch(Dispatchers.IO) {
+            val routes = DepartureAlarmClient.fetchKvgRegionalLines(
+                selected.lat,
+                selected.lon,
+                selected.id,
+            )
+            val automatic = routes?.let { kvgSourceForLine(selectedLine, it) } ?: fallbackSource
+            launch(Dispatchers.Main) {
+                if (!sourceManuallySelected && stop?.id == stationId && line == selectedLine) {
+                    setSource(automatic)
+                }
+            }
+        }
+    }
 
     fun dayParam(calendarDay: Int): String {
         val calendar = Calendar.getInstance()
@@ -425,6 +484,7 @@ private fun Fragment.showAddDepartureDialog() {
     }
 
     fun resetDestinationLoad() {
+        sourceJob?.cancel()
         catalogJob?.cancel()
         catalogRetryJob?.cancel()
         nightJob?.cancel()
@@ -623,28 +683,13 @@ private fun Fragment.showAddDepartureDialog() {
 
     fun sourceOptions(): List<Pair<String, Int>> {
         val sel = stop
-        val opts = mutableListOf<Pair<String, Int>>()
-        if (sel != null) {
-            when (DepartureAlarmClient.regionSourceFor(sel.lat, sel.lon, sel.id)) {
-                Constants.ALARM_SOURCE_KVG -> opts.add(Constants.ALARM_SOURCE_KVG to R.string.alarm_source_kvg)
-                Constants.ALARM_SOURCE_VBB -> opts.add(Constants.ALARM_SOURCE_VBB to R.string.alarm_source_vbb)
-            }
-        }
-        opts.add(Constants.ALARM_SOURCE_GTFSDE to R.string.alarm_source_gtfsde)
-        opts.add(Constants.ALARM_SOURCE_NAHSH to R.string.alarm_source_nahsh)
-        return opts
+        val regional = sel?.let { DepartureAlarmClient.regionSourceFor(it.lat, it.lon, it.id) }.orEmpty()
+        return alarmSourceOptions(regional)
     }
 
     fun defaultSourceFor(sel: DepartureAlarmClient.StopInfo?): String =
         sel?.let { DepartureAlarmClient.regionSourceFor(it.lat, it.lon, it.id) }.orEmpty()
-            .ifEmpty { Constants.ALARM_SOURCE_GTFSDE }
-
-    fun sourceLabelRes(s: String): Int = when (s) {
-        Constants.ALARM_SOURCE_KVG -> R.string.alarm_source_kvg
-        Constants.ALARM_SOURCE_VBB -> R.string.alarm_source_vbb
-        Constants.ALARM_SOURCE_NAHSH -> R.string.alarm_source_nahsh
-        else -> R.string.alarm_source_gtfsde
-    }
+            .ifEmpty { Constants.ALARM_SOURCE_DELFI }
 
     fun timesForDay(day: Int): List<String> = passageTimesForDay(
         dayPassageCache[dayParam(day)].orEmpty(),
@@ -696,19 +741,21 @@ private fun Fragment.showAddDepartureDialog() {
         hint = R.string.alarm_stop,
         onSelected = { match ->
             stop = match
+            sourceManuallySelected = false
+            sourceJob?.cancel()
             resetConnectionLoad()
-            source = defaultSourceFor(match)
-            sourceRow.setText(sourceLabelRes(source))
+            setSource(defaultSourceFor(match))
             loadAllDays()
         },
         onCleared = {
             stop = null
+            sourceManuallySelected = false
+            sourceJob?.cancel()
             resetConnectionLoad()
             boardLoading = false
             lineSpinner?.visibility = View.GONE
             directionSpinner?.visibility = View.GONE
-            source = Constants.ALARM_SOURCE_GTFSDE
-            sourceRow.setText(R.string.alarm_source_gtfsde)
+            setSource(Constants.ALARM_SOURCE_DELFI)
             refreshLineRows()
         },
     )
@@ -790,6 +837,7 @@ private fun Fragment.showAddDepartureDialog() {
                         showListDialog(R.string.alarm_line, lines) { index ->
                             line = lines.getOrNull(index).orEmpty()
                             setText(line)
+                            applyAutomaticSource()
                             direction = ""
                             dayTimes.clear()
                             selectedDays.clear()
@@ -941,13 +989,14 @@ private fun Fragment.showAddDepartureDialog() {
                     setPadding(12.dpToPx(), 0, 12.dpToPx(), 8.dpToPx())
                 }.also { platformLabel = it })
                 sourceRow = pickerRow(R.string.alarm_source).apply {
-                    setText(R.string.alarm_source_gtfsde)
+                    setText(R.string.alarm_source_delfi)
                     setOnClickListener { anchor ->
                         val opts = sourceOptions()
                         showPicker(anchor, opts.map { getString(it.second) }) { index ->
                             val picked = opts.getOrNull(index) ?: return@showPicker
-                            source = picked.first
-                            setText(picked.second)
+                            sourceManuallySelected = true
+                            sourceJob?.cancel()
+                            setSource(picked.first)
                         }
                     }
                 }
@@ -988,6 +1037,7 @@ private fun Fragment.showAddDepartureDialog() {
         },
     )
     dialog?.setOnDismissListener {
+        sourceJob?.cancel()
         dialogScope.cancel()
         departureSearch.cancel()
         destinationSearch.cancel()

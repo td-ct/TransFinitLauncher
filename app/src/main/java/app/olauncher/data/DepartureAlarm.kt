@@ -54,6 +54,22 @@ fun todayCalendarDay(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
 fun isRailLine(line: String): Boolean =
     Regex("^(ICE|IC|EC|RE|RB|IR|S|U)M?\\d*$").matches(line.uppercase().replace(Regex("\\s+"), ""))
 
+internal fun alarmLineKey(line: String): String =
+    line.trim().uppercase().replace(Regex("^BUS\\s+"), "").replace(Regex("[^A-Z0-9]"), "")
+
+internal fun automaticSourceForLine(line: String, regionalSource: String): String =
+    if (isRailLine(line)) Constants.ALARM_SOURCE_DELFI
+    else regionalSource.ifBlank { Constants.ALARM_SOURCE_DELFI }
+
+internal fun kvgSourceForLine(line: String, routes: Set<String>): String {
+    val wanted = alarmLineKey(line)
+    return if (wanted.isNotBlank() && routes.any { alarmLineKey(it) == wanted }) {
+        Constants.ALARM_SOURCE_KVG
+    } else {
+        Constants.ALARM_SOURCE_DELFI
+    }
+}
+
 /**
  * Status of [watched] against the current [entries] of its departure board.
  * NONE when the departure is outside the horizon, already gone, or cannot be

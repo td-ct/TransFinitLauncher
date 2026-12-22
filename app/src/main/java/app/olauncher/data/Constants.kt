@@ -136,6 +136,7 @@ object Constants {
 
     const val ALARM_SOURCE_NAHSH = "nahsh"
     const val ALARM_SOURCE_GTFSDE = "gtfsde"
+    const val ALARM_SOURCE_DELFI = "delfi"
     const val ALARM_SOURCE_KVG = "kvg"
     const val ALARM_SOURCE_VBB = "vbb"
     const val ALARM_VBB_BASE = "https://v6.vbb.transport.rest"

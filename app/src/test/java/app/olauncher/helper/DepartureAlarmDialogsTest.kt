@@ -1,5 +1,6 @@
 package app.olauncher.helper
 
+import app.olauncher.data.Constants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,6 +56,27 @@ class DepartureAlarmDialogsTest {
         assertFalse(shouldRetryCatalogRequest(1, "HTTP 502"))
         assertFalse(shouldRetryCatalogRequest(0, null))
         assertFalse(shouldRetryCatalogRequest(0, ""))
+    }
+
+    @Test
+    fun sourceOptionsPutRegionalProviderThenDelfiGtfsAndNahsh() {
+        assertEquals(
+            listOf(
+                Constants.ALARM_SOURCE_KVG,
+                Constants.ALARM_SOURCE_DELFI,
+                Constants.ALARM_SOURCE_GTFSDE,
+                Constants.ALARM_SOURCE_NAHSH,
+            ),
+            alarmSourceOptions(Constants.ALARM_SOURCE_KVG).map { it.first },
+        )
+        assertEquals(
+            listOf(
+                Constants.ALARM_SOURCE_DELFI,
+                Constants.ALARM_SOURCE_GTFSDE,
+                Constants.ALARM_SOURCE_NAHSH,
+            ),
+            alarmSourceOptions("").map { it.first },
+        )
     }
 
     @Test
