@@ -38,6 +38,9 @@ private val DAY_ORDER = listOf(
     Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY,
 )
 
+internal fun stopSelectionNeedsClear(selectedName: String?, query: String): Boolean =
+    selectedName != null && !query.trim().equals(selectedName.trim(), ignoreCase = true)
+
 fun Fragment.showDepartureAlarmDialog() {
     val prefs = Prefs(requireContext())
     var dialog: OlDialog? = null
@@ -204,6 +207,11 @@ private class StopSearchField(
                     return
                 }
                 val query = s?.toString()?.trim().orEmpty()
+                val selected = selectedStop
+                if (selected != null && stopSelectionNeedsClear(selected.name, query)) {
+                    selectedStop = null
+                    onCleared()
+                }
                 serverRunnable?.let { searchHandler.removeCallbacks(it) }
                 serverRunnable = null
                 if (query.length < 3) {

@@ -1,6 +1,7 @@
 package app.olauncher.helper
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,5 +37,15 @@ class DepartureAlarmDialogsTest {
 
         assertTrue(passageTimesForDay(passages, "", "Kiel Rungholtplatz").isEmpty())
         assertTrue(passageTimesForDay(passages, "N22", "").isEmpty())
+    }
+
+    @Test
+    fun editedTextClearsOnlyADifferentStopSelection() {
+        assertFalse(stopSelectionNeedsClear("Kiel Rungholtplatz", " Kiel Rungholtplatz "))
+        assertFalse(stopSelectionNeedsClear("Kiel Rungholtplatz", "kiel rungholtplatz"))
+        assertFalse(stopSelectionNeedsClear(null, "Kiel An der Au"))
+
+        assertTrue(stopSelectionNeedsClear("Kiel Rungholtplatz", "Kiel An der Au"))
+        assertTrue(stopSelectionNeedsClear("Kiel Rungholtplatz", ""))
     }
 }
