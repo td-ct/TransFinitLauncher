@@ -8,6 +8,18 @@ import app.olauncher.data.Constants
 
 data class TextOutline(val color: Int, val width: Float)
 
+fun darkOutlineForColor(color: Int, density: Float): TextOutline {
+    val factor = 0.45f
+    val alpha = color and 0xFF000000.toInt()
+    val red = (((color shr 16) and 0xFF) * factor).toInt()
+    val green = (((color shr 8) and 0xFF) * factor).toInt()
+    val blue = ((color and 0xFF) * factor).toInt()
+    return TextOutline(
+        alpha or (red shl 16) or (green shl 8) or blue,
+        1.5f * density,
+    )
+}
+
 data class TextStyleSpec(val textColor: Int?, val outline: TextOutline?)
 
 data class TextColorChoice(val color: Int, @StringRes val label: Int)

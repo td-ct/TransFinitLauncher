@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.net.Uri
@@ -50,6 +51,12 @@ import app.olauncher.data.HomeAppLocation
 import app.olauncher.data.HomeTile
 import app.olauncher.data.Prefs
 import app.olauncher.data.TileTransferMode
+import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.activeAlarmStatuses
+import app.olauncher.data.alarmColorIndex
+import app.olauncher.data.alarmStatusCacheMap
+import app.olauncher.data.formatAlarmCountdown
+import app.olauncher.data.nextDepartureMillis
 import app.olauncher.data.groupAt
 import app.olauncher.data.groupDestinations
 import app.olauncher.data.firstEmptyHomeSlot
@@ -81,6 +88,7 @@ import app.olauncher.helper.scheduleNextAlarmRefresh
 import app.olauncher.helper.showDepartureAlarmDialog
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.createDialog
+import app.olauncher.helper.darkOutlineForColor
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
 import app.olauncher.helper.getChangedAppTheme
@@ -107,8 +115,20 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+private data class HomeAlarmEntry(
+    val departure: WatchedDeparture,
+    val status: AlarmStatus,
+    val remainingMillis: Long,
+)
+
+private data class HomeAlarmViews(
+    val station: OutlinedTextView,
+    val countdown: OutlinedTextView,
+)
 
 class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -140,6 +160,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val openPath = mutableListOf<Int>()
     private val groupTileViews = mutableListOf<View>()
     private var wallpaperTicker: Job? = null
+    private var alarmTicker: Job? = null
+    private var alarmRefreshJob: Job? = null
+    private var homeAppsBasePaddingTop = 0
+    private var alarmCountdownKey: String? = null
+    private val alarmCountdownViews = mutableListOf<HomeAlarmViews>()
     private var batteryReceiver: BroadcastReceiver? = null
     private var batteryBlinkRunnable: Runnable? = null
     private var exitGroupOnResume = false
@@ -162,6 +187,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         prefs = Prefs(requireContext())
+        homeAppsBasePaddingTop = binding.homeAppsLayout.paddingTop
         viewModel = activity?.run {
             ViewModelProvider(this)[MainViewModel::class.java]
         } ?: throw Exception("Invalid Activity")
@@ -211,35 +237,164 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun updateAlarmLamp() {
-        val lamp = binding.alarmLamp ?: return
-        lamp.isVisible = true
-        lamp.setOnClickListener { showDepartureAlarmDialog() }
+        if (_binding == null) return
+        val appContext = requireContext().applicationContext
+        binding.alarmLamp?.apply {
+            isVisible = true
+            setOnClickListener { showDepartureAlarmDialog() }
+        }
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-        WorkManager.getInstance(requireContext()).enqueueUniquePeriodicWork(
+        WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
             "departureAlarmRefresh",
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<DepartureAlarmWorker>(7, TimeUnit.DAYS)
                 .setConstraints(constraints)
                 .build(),
         )
-        scheduleNextAlarmRefresh(requireContext())
+        scheduleNextAlarmRefresh(appContext)
+        alarmRefreshJob?.cancel()
+        alarmTicker?.cancel()
+        alarmTicker = null
         if (prefs.getWatchedDepartures().isEmpty()) {
-            lamp.imageTintList = ColorStateList.valueOf(colorForStatus(AlarmStatus.NONE))
+            renderAlarmHome()
             return
         }
-        lifecycleScope.launch(Dispatchers.IO) {
-            val status = DepartureAlarmClient.refreshStatuses(requireContext())
-            withContext(Dispatchers.Main) {
-                lamp.imageTintList = ColorStateList.valueOf(colorForStatus(status))
+        startAlarmTicker()
+        alarmRefreshJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            DepartureAlarmClient.refreshStatuses(appContext)
+            withContext(Dispatchers.Main) { renderAlarmHome() }
+        }
+    }
+
+    private fun startAlarmTicker() {
+        alarmTicker?.cancel()
+        alarmTicker = viewLifecycleOwner.lifecycleScope.launch {
+            while (isActive) {
+                renderAlarmHome()
+                delay(1_000L)
             }
+        }
+    }
+
+    private fun renderAlarmHome() {
+        val currentBinding = _binding ?: return
+        val now = Calendar.getInstance()
+        val watched = prefs.getWatchedDepartures()
+        val statuses = alarmStatusCacheMap(prefs.alarmStatusCache)
+        val nowDay = now.get(Calendar.DAY_OF_WEEK)
+        val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val lampColors = activeAlarmStatuses(
+            watched,
+            statuses,
+            nowDay,
+            nowMinutes,
+            prefs.alarmHorizonMinutes,
+        ).map { colorForStatus(it) }
+        currentBinding.alarmLamp?.let { lamp ->
+            val color = if (lampColors.isEmpty()) {
+                colorForStatus(AlarmStatus.NONE)
+            } else {
+                lampColors[alarmColorIndex(
+                    System.currentTimeMillis(),
+                    Constants.ALARM_LAMP_COLOR_INTERVAL_MS,
+                    lampColors.size,
+                )]
+            }
+            lamp.imageTintList = ColorStateList.valueOf(color)
+        }
+        currentBinding.dateTimeLayout.isVisible =
+            prefs.dateTimeVisibility != Constants.DateTime.OFF || watched.isNotEmpty()
+        val countdownLayout = currentBinding.alarmCountdownLayout ?: return
+        val entries = watched.mapNotNull { item ->
+            val departureMillis = nextDepartureMillis(item, now) ?: return@mapNotNull null
+            val remaining = departureMillis - now.timeInMillis
+            if (remaining !in 0L..Constants.ALARM_HOME_COUNTDOWN_MINUTES * 60_000L) {
+                return@mapNotNull null
+            }
+            HomeAlarmEntry(item, statuses[item.id] ?: AlarmStatus.NONE, remaining)
+        }.sortedBy { it.remainingMillis }
+        val key = entries.joinToString("|") { it.departure.id }
+        if (entries.isEmpty()) {
+            if (alarmCountdownKey != null || alarmCountdownViews.isNotEmpty()) {
+                countdownLayout.removeAllViews()
+                alarmCountdownViews.clear()
+                alarmCountdownKey = null
+                updateHomeAppsPadding()
+            }
+            countdownLayout.isVisible = false
+            return
+        }
+        countdownLayout.isVisible = true
+        countdownLayout.gravity = prefs.homeAlignment
+        if (key != alarmCountdownKey || alarmCountdownViews.size != entries.size) {
+            countdownLayout.removeAllViews()
+            alarmCountdownViews.clear()
+            entries.forEach { entry ->
+                val station = OutlinedTextView(countdownLayout.context).apply {
+                    textSize = 16f
+                    setTypeface(typeface, Typeface.BOLD)
+                    maxLines = 2
+                    setPadding(0, 4.dpToPx(), 0, 0)
+                }
+                val countdown = OutlinedTextView(countdownLayout.context).apply {
+                    textSize = 26f
+                    setTypeface(typeface, Typeface.BOLD)
+                    maxLines = 1
+                    setPadding(0, 0, 0, 8.dpToPx())
+                }
+                countdownLayout.addView(LinearLayout(countdownLayout.context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = prefs.homeAlignment
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    )
+                    setOnClickListener { showDepartureAlarmDialog() }
+                    addView(station)
+                    addView(countdown)
+                })
+                alarmCountdownViews += HomeAlarmViews(station, countdown)
+            }
+            alarmCountdownKey = key
+            updateHomeAppsPadding()
+        }
+        entries.forEachIndexed { index, entry ->
+            val views = alarmCountdownViews.getOrNull(index) ?: return@forEachIndexed
+            val color = colorForStatus(entry.status)
+            val density = countdownLayout.resources.displayMetrics.density
+            views.station.text = "${entry.departure.stopName} · ${entry.departure.line} ${entry.departure.plannedTime}"
+            views.countdown.text = formatAlarmCountdown(entry.remainingMillis)
+            listOf(views.station, views.countdown).forEach { view ->
+                view.setTextColor(color)
+                view.textOutline = darkOutlineForColor(color, density)
+                view.gravity = prefs.homeAlignment
+            }
+        }
+    }
+
+    private fun updateHomeAppsPadding() {
+        val countdownLayout = binding.alarmCountdownLayout ?: return
+        countdownLayout.post {
+            val currentBinding = _binding ?: return@post
+            val extra = if (countdownLayout.isVisible) countdownLayout.height + 8.dpToPx() else 0
+            currentBinding.homeAppsLayout.setPadding(
+                currentBinding.homeAppsLayout.paddingLeft,
+                homeAppsBasePaddingTop + extra,
+                currentBinding.homeAppsLayout.paddingRight,
+                currentBinding.homeAppsLayout.paddingBottom,
+            )
         }
     }
 
     override fun onPause() {
         wallpaperTicker?.cancel()
         wallpaperTicker = null
+        alarmTicker?.cancel()
+        alarmTicker = null
+        alarmRefreshJob?.cancel()
+        alarmRefreshJob = null
         batteryReceiver?.let { requireContext().unregisterReceiver(it) }
         batteryReceiver = null
         binding.batteryLevel?.let { view ->
@@ -476,11 +631,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeApp6.gravity = horizontalGravity
         binding.homeApp7.gravity = horizontalGravity
         binding.homeApp8.gravity = horizontalGravity
+        binding.alarmCountdownLayout?.gravity = horizontalGravity
+        alarmCountdownViews.forEach {
+            it.station.gravity = horizontalGravity
+            it.countdown.gravity = horizontalGravity
+        }
         groupTileViews.forEach { (it as TextView).gravity = horizontalGravity }
     }
 
     private fun populateDateTime() {
-        binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
+        binding.dateTimeLayout.isVisible =
+            prefs.dateTimeVisibility != Constants.DateTime.OFF || prefs.getWatchedDepartures().isNotEmpty()
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
 
@@ -1898,6 +2059,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onDestroyView() {
         backCallback.remove()
+        alarmTicker?.cancel()
+        alarmRefreshJob?.cancel()
+        alarmCountdownViews.clear()
+        alarmCountdownKey = null
         clearGroupTiles()
         super.onDestroyView()
         _binding = null

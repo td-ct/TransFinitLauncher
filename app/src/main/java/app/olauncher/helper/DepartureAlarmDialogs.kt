@@ -22,11 +22,14 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import app.olauncher.R
 import app.olauncher.data.AlarmStatus
+import app.olauncher.data.AlarmListGroup
 import app.olauncher.data.BoardEntry
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.alarmListGroup
 import app.olauncher.data.alarmStatusCacheMap
+import app.olauncher.data.departureRemainingMinutes
 import app.olauncher.data.automaticSourceForLine
 import app.olauncher.data.isDepartureInObservationWindow
 import app.olauncher.data.isRailLine
@@ -98,22 +101,14 @@ fun Fragment.showDepartureAlarmDialog() {
     val refreshJobs = mutableMapOf<String, Job>()
     val refreshAnimators = mutableMapOf<String, ObjectAnimator>()
 
-    fun occurrenceMin(day: Int, time: String): Int? {
-        val m = parseHhMmSafe(time) ?: return null
-        val delta = (day - nowDay + 7) % 7
-        return delta * 1440 + m
-    }
-
     fun listSortKey(item: WatchedDeparture): Long {
-        val keys = DAY_ORDER.filter { item.days.contains(it) }
-            .mapNotNull { occurrenceMin(it, item.plannedTime) }
+        val keys = departureRemainingMinutes(item, nowDay, nowMin)
         if (keys.isEmpty()) return Long.MAX_VALUE
-        return keys.minOf { a ->
-            val elapsed = nowMin - a
+        return keys.minOf { remaining ->
             when {
-                elapsed in 0..Constants.ALARM_LIST_GRACE_MINUTES -> a.toLong()
-                a >= nowMin -> a.toLong()
-                else -> a + 7L * 1440
+                remaining >= 0 -> remaining.toLong()
+                remaining >= -Constants.ALARM_LIST_GRACE_MINUTES -> remaining.toLong()
+                else -> (remaining + 7L * 1440).toLong()
             }
         }
     }
@@ -158,8 +153,12 @@ fun Fragment.showDepartureAlarmDialog() {
                 append(row.view.context.getString(statusLabel))
             }
         }
-        row.view.setTextColor(colorForAlarmEntry(status, active))
-        row.view.textOutline = null
+        val entryColor = colorForAlarmEntry(status, active)
+        row.view.setTextColor(entryColor)
+        row.view.textOutline = darkOutlineForColor(
+            entryColor,
+            row.view.resources.displayMetrics.density,
+        )
     }
 
     fun refreshEntry(row: AlarmEntryRow, arrow: ImageView) {
@@ -191,6 +190,71 @@ fun Fragment.showDepartureAlarmDialog() {
         }
     }
 
+    fun addEntry(container: LinearLayout, item: WatchedDeparture) {
+        val context = container.context
+        val row = AlarmEntryRow(item, OutlinedTextView(context))
+        val entryView = row.view
+        entryView.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f,
+            )
+            setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+            setOnClickListener {
+                requireContext().createDialog(
+                    title = R.string.alarm_delete,
+                    action = R.string.alarm_delete,
+                    neutral = R.string.alarm_route,
+                    messageText = text,
+                    onNeutral = {
+                        val dest = item.destination.ifBlank { item.direction.ifBlank { item.line } }
+                        requireContext().openTransitRoute(
+                            item.stopName, dest,
+                            item.lat, item.lon, item.destLat, item.destLon,
+                        )
+                    },
+                    onAction = {
+                        prefs.setWatchedDepartures(prefs.getWatchedDepartures() - item)
+                        rebuild()
+                    },
+                ).showRespectingStatusBar()
+            }
+        }
+        val refreshView = ImageView(context)
+        refreshView.apply {
+            setImageResource(R.drawable.ic_refresh)
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                context.menuTextColor(Prefs(context).textStyle(context))
+            )
+            contentDescription = context.getString(R.string.alarm_refresh)
+            layoutParams = LinearLayout.LayoutParams(48.dpToPx(), 48.dpToPx())
+            setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 12.dpToPx())
+            setOnClickListener { refreshEntry(row, refreshView) }
+        }
+        entryRows += row
+        renderEntry(row)
+        container.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(entryView)
+            addView(refreshView)
+        })
+    }
+
+    fun addDivider(container: LinearLayout) {
+        container.addView(View(container.context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                1.dpToPx(),
+            ).apply {
+                topMargin = 4.dpToPx()
+                bottomMargin = 4.dpToPx()
+            }
+            setBackgroundColor(Color.GRAY)
+        })
+    }
+
     dialog = requireContext().createDialog(
         title = R.string.alarm_dialog_title,
         action = R.string.alarm_add,
@@ -200,55 +264,18 @@ fun Fragment.showDepartureAlarmDialog() {
                 if (watched.isEmpty()) {
                     addView(OutlinedTextView(context).apply { setText(R.string.alarm_empty) })
                 }
-                watched.sortedWith(compareBy { listSortKey(it) }).forEach { item ->
-                    val row = AlarmEntryRow(item, OutlinedTextView(context))
-                    val entryView = row.view
-                    entryView.apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            0,
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            1f,
-                        )
-                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
-                        setOnClickListener {
-                            requireContext().createDialog(
-                                title = R.string.alarm_delete,
-                                action = R.string.alarm_delete,
-                                neutral = R.string.alarm_route,
-                                messageText = text,
-                                onNeutral = {
-                                    val dest = item.destination.ifBlank { item.direction.ifBlank { item.line } }
-                                    requireContext().openTransitRoute(
-                                        item.stopName, dest,
-                                        item.lat, item.lon, item.destLat, item.destLon,
-                                    )
-                                },
-                                onAction = {
-                                    prefs.setWatchedDepartures(prefs.getWatchedDepartures() - item)
-                                    rebuild()
-                                },
-                            ).showRespectingStatusBar()
-                        }
-                    }
-                    val refreshView = ImageView(context)
-                    refreshView.apply {
-                        setImageResource(R.drawable.ic_refresh)
-                        imageTintList = android.content.res.ColorStateList.valueOf(
-                            context.menuTextColor(Prefs(context).textStyle(context))
-                        )
-                        contentDescription = context.getString(R.string.alarm_refresh)
-                        layoutParams = LinearLayout.LayoutParams(48.dpToPx(), 48.dpToPx())
-                        setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 12.dpToPx())
-                        setOnClickListener { refreshEntry(row, refreshView) }
-                    }
-                    entryRows += row
-                    renderEntry(row)
-                    addView(LinearLayout(context).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = android.view.Gravity.CENTER_VERTICAL
-                        addView(entryView)
-                        addView(refreshView)
-                    })
+                val groups = watched.groupBy {
+                    alarmListGroup(it, nowDay, nowMin, prefs.alarmHorizonMinutes)
+                }
+                for (group in listOf(
+                    AlarmListGroup.UPCOMING,
+                    AlarmListGroup.TRACKING,
+                    AlarmListGroup.OTHER,
+                )) {
+                    val items = groups[group].orEmpty().sortedBy { listSortKey(it) }
+                    if (items.isEmpty()) continue
+                    items.forEach { addEntry(this, it) }
+                    if (group != AlarmListGroup.OTHER) addDivider(this)
                 }
                 restyle(this)
             }

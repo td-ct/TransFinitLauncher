@@ -51,18 +51,85 @@ fun currentMinutesNow(): Int {
 
 fun todayCalendarDay(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
 
+internal fun departureRemainingMinutes(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+): List<Int> {
+    val planned = parseHhMm(departure.plannedTime) ?: return emptyList()
+    return departure.days.flatMap { day ->
+        val delta = (day - nowDay + 7) % 7
+        listOf(
+            delta * 1440 + planned - nowMinutes,
+            (delta - 7) * 1440 + planned - nowMinutes,
+        )
+    }
+}
+
 internal fun isDepartureInObservationWindow(
     departure: WatchedDeparture,
     nowDay: Int,
     nowMinutes: Int,
     horizonMinutes: Int,
-): Boolean {
-    val planned = parseHhMm(departure.plannedTime) ?: return false
-    return departure.days.any { day ->
-        val occurrence = ((day - nowDay + 7) % 7) * 1440 + planned
-        val remaining = occurrence - nowMinutes
-        remaining in 0..horizonMinutes.coerceAtLeast(0)
+): Boolean = departureRemainingMinutes(departure, nowDay, nowMinutes)
+    .any { it in 0..horizonMinutes.coerceAtLeast(0) }
+
+enum class AlarmListGroup { UPCOMING, TRACKING, OTHER }
+
+internal fun alarmListGroup(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+    graceMinutes: Int = Constants.ALARM_LIST_GRACE_MINUTES,
+): AlarmListGroup {
+    val grace = graceMinutes.coerceAtLeast(0)
+    val remaining = departureRemainingMinutes(departure, nowDay, nowMinutes)
+    return when {
+        remaining.any { it in 0..horizonMinutes.coerceAtLeast(0) } -> AlarmListGroup.UPCOMING
+        remaining.any { it in -grace until 0 } -> AlarmListGroup.TRACKING
+        else -> AlarmListGroup.OTHER
     }
+}
+
+internal fun activeAlarmStatuses(
+    departures: List<WatchedDeparture>,
+    statuses: Map<String, AlarmStatus>,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): List<AlarmStatus> = departures
+    .filter { isDepartureInObservationWindow(it, nowDay, nowMinutes, horizonMinutes) }
+    .mapNotNull { statuses[it.id] }
+    .filter { it != AlarmStatus.NONE }
+    .distinct()
+
+internal fun nextDepartureMillis(departure: WatchedDeparture, now: Calendar): Long? {
+    val planned = parseHhMm(departure.plannedTime) ?: return null
+    val nowMillis = now.timeInMillis
+    return departure.days.map { day ->
+        val candidate = now.clone() as Calendar
+        val delta = (day - now.get(Calendar.DAY_OF_WEEK) + 7) % 7
+        candidate.add(Calendar.DAY_OF_YEAR, delta)
+        candidate.set(Calendar.HOUR_OF_DAY, planned / 60)
+        candidate.set(Calendar.MINUTE, planned % 60)
+        candidate.set(Calendar.SECOND, 0)
+        candidate.set(Calendar.MILLISECOND, 0)
+        if (candidate.timeInMillis < nowMillis) candidate.add(Calendar.DAY_OF_YEAR, 7)
+        candidate.timeInMillis
+    }.minOrNull()
+}
+
+internal fun formatAlarmCountdown(remainingMillis: Long): String {
+    val totalSeconds = (remainingMillis.coerceAtLeast(0) + 999L) / 1000L
+    val minutes = (totalSeconds / 60L).toString().padStart(2, '0')
+    val seconds = (totalSeconds % 60L).toString().padStart(2, '0')
+    return "$minutes min $seconds s"
+}
+
+internal fun alarmColorIndex(nowMillis: Long, intervalMillis: Long, colorCount: Int): Int {
+    if (colorCount <= 0) return 0
+    return ((nowMillis / intervalMillis.coerceAtLeast(1L)) % colorCount).toInt()
 }
 
 fun isRailLine(line: String): Boolean =

@@ -420,7 +420,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
             R.id.alignment -> {
-                prefs.appLabelAlignment = prefs.homeAlignment
+                prefs.appLabelAlignment = when (prefs.homeAlignment) {
+                    Gravity.START -> Gravity.END
+                    Gravity.END -> Gravity.START
+                    else -> prefs.homeAlignment
+                }
                 findNavController().navigate(R.id.action_settingsFragment_to_appListFragment)
                 requireContext().showToast(getString(R.string.alignment_changed))
             }
