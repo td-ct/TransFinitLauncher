@@ -308,6 +308,58 @@ class DepartureAlarmClientTest {
     }
 
     @Test
+    fun stationSearchKeepsDistantHamburgStationsSeparate() {
+        val airport = DepartureAlarmClient.StopInfo(
+            id = "airport",
+            name = "Hamburg Airport (Flughafen)",
+            lat = 53.63235,
+            lon = 10.00665,
+        )
+        val hbf = DepartureAlarmClient.StopInfo(
+            id = "hbf",
+            name = "Hamburg Hbf",
+            lat = 53.55285,
+            lon = 10.00716,
+        )
+        val altona = DepartureAlarmClient.StopInfo(
+            id = "altona",
+            name = "Hamburg-Altona",
+            lat = 53.5527,
+            lon = 9.93518,
+        )
+
+        val result = DepartureAlarmClient.mergeStations(
+            listOf(airport, hbf, altona),
+            sortByName = false,
+        )
+
+        assertEquals(listOf("airport", "hbf", "altona"), result.map { it.id })
+        assertEquals(53.55285, result[1].lat, 0.0)
+        assertEquals(10.00716, result[1].lon, 0.0)
+    }
+
+    @Test
+    fun stationSearchStillMergesNearbyRelatedStationHalves() {
+        val kiel = DepartureAlarmClient.StopInfo(
+            id = "kiel",
+            name = "Kiel Schneiderkamp",
+            lat = 54.35312,
+            lon = 10.08899,
+        )
+        val split = DepartureAlarmClient.StopInfo(
+            id = "split",
+            name = "Schneiderkamp",
+            lat = 54.35294,
+            lon = 10.08804,
+        )
+
+        val result = DepartureAlarmClient.mergeStations(listOf(kiel, split), sortByName = false)
+
+        assertEquals(1, result.size)
+        assertEquals("kiel", result.single().id)
+    }
+
+    @Test
     fun stationNamesNormalizeDbSuffixAndHauptbahnhof() {
         assertTrue(DepartureAlarmClient.sameStationName("Kiel Hbf (DB)", "Kiel Hbf"))
         assertTrue(DepartureAlarmClient.sameStationName("Kiel Hbf", "Kiel Hauptbahnhof"))

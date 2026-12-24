@@ -302,14 +302,16 @@ object DepartureAlarmClient {
     }
 
     /** Merge split station entries (e.g. "Kiel Schneiderkamp" + "Schneiderkamp") that are close and name-related. */
-    private fun mergeStations(list: List<StopInfo>, sortByName: Boolean = true): List<StopInfo> {
+    internal fun mergeStations(list: List<StopInfo>, sortByName: Boolean = true): List<StopInfo> {
         val merged = mutableListOf<StopInfo>()
         for (entry in if (sortByName) list.sortedBy { it.name.lowercase() } else list) {
             val key = stopMergeKey(entry.name)
             val existing = merged.firstOrNull { other ->
                 val ok = stopMergeKey(other.name)
-                key != ok && namesRelated(key, ok) &&
-                    kotlin.math.hypot(entry.lat - other.lat, entry.lon - other.lon) < 300
+                val dx = (entry.lon - other.lon) * 111320.0 *
+                    kotlin.math.cos(Math.toRadians(entry.lat))
+                val dy = (entry.lat - other.lat) * 111320.0
+                key != ok && namesRelated(key, ok) && kotlin.math.hypot(dx, dy) < 300
             }
             if (existing != null) {
                 val i = merged.indexOf(existing)
