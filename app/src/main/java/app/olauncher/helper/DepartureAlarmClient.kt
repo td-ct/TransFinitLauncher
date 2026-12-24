@@ -19,6 +19,8 @@ import app.olauncher.data.worstStatus
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -80,6 +82,19 @@ object DepartureAlarmClient {
         return stops.sortedBy {
             coordinateDistanceMeters(it.lat, it.lon, origin.first, origin.second)
         }
+    }
+
+    internal fun statusFallbackCoordinates(
+        departure: WatchedDeparture,
+        nearbyStops: List<StopInfo>,
+    ): List<Pair<Double, Double>> {
+        val stationPoints = nearbyStops.filter { stop ->
+            (departure.stopId.isNotBlank() && stop.id == departure.stopId) ||
+                sameStationName(stop.name, departure.stopName)
+        }.flatMap { stop ->
+            stop.allPoints() + stop.pointNrs.values
+        }
+        return (listOf(departure.lat to departure.lon) + stationPoints).distinct()
     }
 
     fun urlFor(source: String): String = when (source) {
@@ -859,19 +874,20 @@ object DepartureAlarmClient {
         val deps = json.optJSONArray("deps") ?: return emptyList()
         return (0 until deps.length()).mapNotNull { index ->
             val departure = deps.optJSONObject(index) ?: return@mapNotNull null
-            if (!departure.has("dly") || departure.isNull("dly")) return@mapNotNull null
             val planned = normalizeHhMm(departure.optString("dep"))
             if (planned.isBlank()) return@mapNotNull null
             val direction = departure.optString("dir")
+            val hasRealtime = departure.has("dly") && !departure.isNull("dly")
             BoardEntry(
                 line = departure.optString("line"),
-                delaySeconds = departure.optInt("dly") * 60,
+                delaySeconds = if (hasRealtime) departure.optInt("dly") * 60 else 0,
                 plannedTime = planned,
                 direction = direction,
                 trip = departure.optString("trip"),
                 tripDirection = direction,
                 cancelled = departure.optBoolean("cancelled", false) ||
                     departure.optString("status").contains("cancel", ignoreCase = true),
+                hasRealtime = hasRealtime,
             )
         }.distinct()
     }
@@ -1084,7 +1100,8 @@ object DepartureAlarmClient {
         val plannedTerminals = mutableMapOf<String, String>()
         val liveTerminals = mutableMapOf<String, String>()
         val nearCache = mutableMapOf<Pair<Double, Double>, List<StopInfo>>()
-        val delfiLiveBoards = mutableMapOf<String, List<BoardEntry>>()
+        val delfiLiveBoards = java.util.concurrent.ConcurrentHashMap<String, List<BoardEntry>>()
+        val requestGate = Semaphore(4)
 
         fun inHorizon(departure: WatchedDeparture): Boolean {
             val planned = parseHhMm(departure.plannedTime) ?: return false
@@ -1204,15 +1221,21 @@ object DepartureAlarmClient {
                 if ((status == AlarmStatus.NONE || status == AlarmStatus.SEVERE) &&
                     first.source != Constants.ALARM_SOURCE_KVG && first.lat != 0.0 && first.lon != 0.0
                 ) {
-                    val coordinates = nearStops(first).flatMap { stop ->
-                        stop.allPoints() + stop.pointNrs.values
-                    }.distinct()
-                    for ((lat, lon) in coordinates) {
-                        val platformBoard = if (first.source == Constants.ALARM_SOURCE_DELFI) {
-                            delfiLiveBoard(departure, lat, lon)
-                        } else {
-                            fetchBoard(first.source, lat, lon, first.stopId, liveDuration)
-                        }
+                    val coordinates = statusFallbackCoordinates(departure, nearStops(first))
+                    val platformBoards = coroutineScope {
+                        coordinates.map { (lat, lon) ->
+                            async {
+                                requestGate.withPermit {
+                                    if (first.source == Constants.ALARM_SOURCE_DELFI) {
+                                        delfiLiveBoard(departure, lat, lon)
+                                    } else {
+                                        fetchBoard(first.source, lat, lon, first.stopId, liveDuration)
+                                    }
+                                }
+                            }
+                        }.awaitAll()
+                    }
+                    for (platformBoard in platformBoards) {
                         if (platformBoard.isEmpty()) continue
                         val combinedBoard = if (first.source == Constants.ALARM_SOURCE_DELFI) {
                             platformBoard
@@ -1236,12 +1259,20 @@ object DepartureAlarmClient {
                         Constants.ALARM_SOURCE_GTFSDE,
                         Constants.ALARM_SOURCE_NAHSH,
                     ).filter(String::isNotBlank).distinct().filterNot { it == first.source }
-                    for (source in alternatives) {
-                        val alternativeBoard = if (source == Constants.ALARM_SOURCE_DELFI) {
-                            delfiLiveBoard(departure)
-                        } else {
-                            fetchBoard(source, first.lat, first.lon, first.stopId, liveDuration)
-                        }
+                    val alternativeBoards = coroutineScope {
+                        alternatives.map { source ->
+                            async {
+                                source to requestGate.withPermit {
+                                    if (source == Constants.ALARM_SOURCE_DELFI) {
+                                        delfiLiveBoard(departure)
+                                    } else {
+                                        fetchBoard(source, first.lat, first.lon, first.stopId, liveDuration)
+                                    }
+                                }
+                            }
+                        }.awaitAll()
+                    }
+                    for ((source, alternativeBoard) in alternativeBoards) {
                         if (alternativeBoard.isEmpty()) continue
                         val alternative = evaluateBoard(source, alternativeBoard, departure)
                         status = preferStatus(status, alternative)

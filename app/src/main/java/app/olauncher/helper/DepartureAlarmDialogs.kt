@@ -135,7 +135,7 @@ fun Fragment.showDepartureAlarmDialog() {
                 AlarmStatus.ON_TIME -> R.string.alarm_status_on_time
                 AlarmStatus.MINOR -> R.string.alarm_status_minor
                 AlarmStatus.SEVERE -> R.string.alarm_status_severe
-                AlarmStatus.NONE -> 0
+                AlarmStatus.NONE -> R.string.alarm_status_unknown
             }
         } else {
             0

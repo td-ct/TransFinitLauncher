@@ -14,6 +14,7 @@ data class BoardEntry(
     val trip: String = "",
     val tripDirection: String = "",
     val cancelled: Boolean = false,
+    val hasRealtime: Boolean = true,
 )
 
 data class WatchedDeparture(
@@ -166,6 +167,7 @@ fun evaluateDeparture(
     if (planned - nowMinutes > horizonMinutes || planned < nowMinutes) return AlarmStatus.NONE
     if (entries.isEmpty()) return AlarmStatus.NONE
     val candidates = departureCandidates(entries, watched, planned)
+        .filter { it.second.hasRealtime || it.second.cancelled }
     if (candidates.isEmpty()) return AlarmStatus.NONE
     fun directionMatches(entry: BoardEntry) =
         dirMatches(watched.direction, entry.direction) || dirMatches(watched.direction, entry.tripDirection)
