@@ -45,7 +45,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.text.DateFormatSymbols
 import java.util.Calendar
+import java.util.Locale
 import java.util.UUID
 
 private val DAY_ORDER = listOf(
@@ -193,7 +195,7 @@ fun Fragment.showDepartureAlarmDialog() {
         }
         row.view.text = buildString {
             val days = DAY_ORDER.filter { item.days.contains(it) }
-                .joinToString("") { dayLabel(it) }
+                .joinToString(" ") { dayLabel(it) }
             append(days)
             append(" ").append(item.plannedTime)
             append(" · ").append(item.stopName)
@@ -1330,10 +1332,16 @@ private fun parseHhMmSafe(value: String): Int? {
     return h * 60 + m
 }
 
-fun dayLabel(calendarDay: Int): String {
-    val labels = "MTWTFSS"
-    val index = DAY_ORDER.indexOf(calendarDay)
-    return labels.getOrNull(index)?.toString().orEmpty()
+fun dayLabel(calendarDay: Int, locale: Locale = Locale.getDefault()): String {
+    if (calendarDay !in Calendar.SUNDAY..Calendar.SATURDAY) return ""
+    val symbols = DateFormatSymbols.getInstance(locale)
+    val short = symbols.shortWeekdays[calendarDay].filter { it.isLetter() }
+    val full = symbols.weekdays[calendarDay].filter { it.isLetter() }
+    val localized = short.takeIf { it.length >= 2 } ?: full
+    val fallback = DateFormatSymbols.getInstance(Locale.ENGLISH).weekdays[calendarDay]
+        .filter { it.isLetter() }
+    val letters = localized.takeIf { it.length >= 2 } ?: fallback
+    return letters.take(2).lowercase(locale).replaceFirstChar { it.titlecase(locale) }
 }
 
 fun colorForStatus(status: AlarmStatus): Int = when (status) {

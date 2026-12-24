@@ -9,6 +9,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
+import java.util.Locale
 
 class DepartureAlarmDialogsTest {
 
@@ -192,6 +194,29 @@ class DepartureAlarmDialogsTest {
             listOf("first", "second"),
             upsertWatchedDepartures(listOf(first), listOf(second), "missing").map { it.id },
         )
+    }
+
+    @Test
+    fun dayLabelsUseTwoLocalizedLetters() {
+        assertEquals("Fr", dayLabel(Calendar.FRIDAY, Locale.GERMAN))
+        assertEquals("Fr", dayLabel(Calendar.FRIDAY, Locale.ENGLISH))
+        assertEquals("Ve", dayLabel(Calendar.FRIDAY, Locale.FRENCH))
+        assertEquals("Mo", dayLabel(Calendar.MONDAY, Locale.GERMAN))
+        assertEquals("Th", dayLabel(Calendar.THURSDAY, Locale.ENGLISH))
+        listOf(
+            Calendar.MONDAY,
+            Calendar.TUESDAY,
+            Calendar.WEDNESDAY,
+            Calendar.THURSDAY,
+            Calendar.FRIDAY,
+            Calendar.SATURDAY,
+            Calendar.SUNDAY,
+        ).forEach { day ->
+            assertEquals(2, dayLabel(day, Locale.GERMAN).length)
+            assertEquals(2, dayLabel(day, Locale.ENGLISH).length)
+            assertEquals(2, dayLabel(day, Locale.FRENCH).length)
+        }
+        assertEquals("", dayLabel(0, Locale.GERMAN))
     }
 
     @Test
