@@ -29,6 +29,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.WatchedDeparture
 import app.olauncher.data.alarmListGroup
 import app.olauncher.data.alarmStatusCacheMap
+import app.olauncher.data.alarmStatusCacheJson
 import app.olauncher.data.departureRemainingMinutes
 import app.olauncher.data.automaticSourceForLine
 import app.olauncher.data.isDepartureInObservationWindow
@@ -83,6 +84,56 @@ internal fun alarmSourceOptions(regionalSource: String): List<Pair<String, Int>>
     options.add(Constants.ALARM_SOURCE_GTFSDE to R.string.alarm_source_gtfsde)
     options.add(Constants.ALARM_SOURCE_NAHSH to R.string.alarm_source_nahsh)
     return options
+}
+
+internal fun departureStopInfo(departure: WatchedDeparture): DepartureAlarmClient.StopInfo =
+    DepartureAlarmClient.StopInfo(
+        id = departure.stopId,
+        name = departure.stopName,
+        lat = departure.lat,
+        lon = departure.lon,
+    )
+
+internal fun departureDestinationInfo(departure: WatchedDeparture): DepartureAlarmClient.StopInfo? {
+    if (departure.destLat == 0.0 && departure.destLon == 0.0) return null
+    return DepartureAlarmClient.StopInfo(
+        id = "",
+        name = departure.destination,
+        lat = departure.destLat,
+        lon = departure.destLon,
+    )
+}
+
+internal fun editedTripId(
+    original: WatchedDeparture?,
+    day: Int,
+    line: String,
+    direction: String,
+    plannedTime: String,
+    passages: List<DepartureAlarmClient.Passage>,
+): String {
+    val fromCatalog = passages.firstOrNull {
+        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == plannedTime
+    }?.trip.orEmpty()
+    if (fromCatalog.isNotBlank()) return fromCatalog
+    if (original == null || day !in original.days || original.plannedTime != plannedTime ||
+        normLine(original.line) != normLine(line) || original.direction != direction
+    ) return ""
+    return original.tripId
+}
+
+internal fun upsertWatchedDepartures(
+    current: List<WatchedDeparture>,
+    replacement: List<WatchedDeparture>,
+    existingId: String?,
+): List<WatchedDeparture> {
+    if (existingId == null) return current + replacement
+    val index = current.indexOfFirst { it.id == existingId }
+    if (index < 0) return current + replacement
+    return current.toMutableList().apply {
+        removeAt(index)
+        addAll(index, replacement)
+    }
 }
 
 fun Fragment.showDepartureAlarmDialog() {
@@ -202,6 +253,10 @@ fun Fragment.showDepartureAlarmDialog() {
             )
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
             setOnClickListener {
+                dialog?.dismiss()
+                showAddDepartureDialog(item)
+            }
+            setOnLongClickListener {
                 requireContext().createDialog(
                     title = R.string.alarm_delete,
                     action = R.string.alarm_delete,
@@ -219,6 +274,7 @@ fun Fragment.showDepartureAlarmDialog() {
                         rebuild()
                     },
                 ).showRespectingStatusBar()
+                true
             }
         }
         val refreshView = ImageView(context)
@@ -464,6 +520,14 @@ private class StopSearchField(
         }
     }
 
+    fun setInitialStop(selected: DepartureAlarmClient.StopInfo) {
+        selectedStop = selected
+        pickingStop = true
+        stopSearch.setText(selected.name)
+        pickingStop = false
+        stopListHeader.text = selected.name
+    }
+
     fun clear() {
         pickingStop = true
         searchJob?.cancel()
@@ -488,25 +552,30 @@ private class StopSearchField(
     }
 }
 
-private fun Fragment.showAddDepartureDialog() {
-    var source = Constants.ALARM_SOURCE_DELFI
-    var sourceManuallySelected = false
+private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) {
+    val prefs = Prefs(requireContext())
+    var source = existing?.source ?: Constants.ALARM_SOURCE_DELFI
+    var sourceManuallySelected = existing != null
     var sourceJob: Job? = null
-    var stop: DepartureAlarmClient.StopInfo? = null
-    var line: String = ""
-    var direction: String = ""
-    val dayTimes = mutableMapOf<Int, String>()
-    var currentDay: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-    val selectedDays = mutableSetOf<Int>()
-    var framedDay: Int? = null
+    var stop: DepartureAlarmClient.StopInfo? = existing?.let(::departureStopInfo)
+    var line: String = existing?.line.orEmpty()
+    var direction: String = existing?.direction.orEmpty()
+    val dayTimes = mutableMapOf<Int, String>().apply {
+        if (existing != null) existing.days.forEach { put(it, existing.plannedTime) }
+    }
+    var currentDay: Int = existing?.days?.firstOrNull() ?: Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+    val selectedDays = mutableSetOf<Int>().apply {
+        if (existing != null) addAll(existing.days)
+    }
+    var framedDay: Int? = if (existing == null) null else currentDay
     val dayPassageCache = mutableMapOf<String, List<DepartureAlarmClient.Passage>>()
     lateinit var sourceRow: OutlinedTextView
     lateinit var lineRow: OutlinedTextView
     lateinit var directionRow: OutlinedTextView
-    var destinationStop: DepartureAlarmClient.StopInfo? = null
-    var destination = ""
-    var destLat = 0.0
-    var destLon = 0.0
+    var destinationStop: DepartureAlarmClient.StopInfo? = existing?.let(::departureDestinationInfo)
+    var destination = destinationStop?.name.orEmpty()
+    var destLat = destinationStop?.lat ?: 0.0
+    var destLon = destinationStop?.lon ?: 0.0
     var daysHeader: OutlinedTextView? = null
     var catalogJob: Job? = null
     var catalogRetryJob: Job? = null
@@ -515,12 +584,12 @@ private fun Fragment.showAddDepartureDialog() {
     var lineSpinner: ProgressBar? = null
     var directionSpinner: ProgressBar? = null
     var refreshDaysHook: (() -> Unit)? = null
-    var lastPickedTime: String? = null
+    var lastPickedTime: String? = existing?.plannedTime
     var platformLabel: OutlinedTextView? = null
     val dialogScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    var departureCatalogStationId: String? = null
+    var departureCatalogStationId: String? = existing?.stopId
     var departureCatalog: Map<String, List<DepartureAlarmClient.Passage>> = emptyMap()
-    var departureCatalogLoaded = false
+    var departureCatalogComplete = false
     val nightLoadedDays = mutableSetOf<String>()
     var onDayLoaded: (() -> Unit)? = null
 
@@ -576,6 +645,20 @@ private fun Fragment.showAddDepartureDialog() {
         )
     }
 
+    if (existing != null) {
+        existing.days.forEach { day ->
+            dayPassageCache[dayParam(day)] = listOf(
+                DepartureAlarmClient.Passage(
+                    line = line,
+                    direction = direction,
+                    time = existing.plannedTime,
+                    trip = existing.tripId,
+                ),
+            )
+        }
+        departureCatalog = dayPassageCache.toMap()
+    }
+
     fun pickerRow(label: Int): OutlinedTextView =
         OutlinedTextView(requireContext()).apply {
             setText(label)
@@ -619,7 +702,7 @@ private fun Fragment.showAddDepartureDialog() {
     fun resetConnectionLoad() {
         departureCatalogStationId = null
         departureCatalog = emptyMap()
-        departureCatalogLoaded = false
+        departureCatalogComplete = false
         resetDestinationLoad()
     }
 
@@ -781,7 +864,7 @@ private fun Fragment.showAddDepartureDialog() {
                 if (directDestination == null) {
                     departureCatalogStationId = selected.id
                     departureCatalog = resultCatalog
-                    departureCatalogLoaded = true
+                    departureCatalogComplete = true
                 }
                 applyCatalog(resultCatalog)
                 if (resultCatalog.values.all { it.isEmpty() }) {
@@ -898,7 +981,7 @@ private fun Fragment.showAddDepartureDialog() {
             destLon = 0.0
             resetDestinationLoad()
             val selected = stop
-            if (selected != null && departureCatalogLoaded && departureCatalogStationId == selected.id) {
+            if (selected != null && departureCatalogComplete && departureCatalogStationId == selected.id) {
                 applyCatalog(departureCatalog)
             } else if (selected != null) {
                 loadAllDays()
@@ -910,6 +993,9 @@ private fun Fragment.showAddDepartureDialog() {
         },
     )
 
+    stop?.let(departureSearch::setInitialStop)
+    destinationStop?.let(destinationSearch::setInitialStop)
+
     fun tintSpinner(sp: ProgressBar?) {
         sp?.indeterminateTintList = android.content.res.ColorStateList.valueOf(
             requireContext().menuTextColor(Prefs(requireContext()).textStyle(requireContext()))
@@ -919,8 +1005,10 @@ private fun Fragment.showAddDepartureDialog() {
     tintSpinner(directionSpinner)
     var dialog: OlDialog? = null
     dialog = requireContext().createDialog(
-        title = R.string.alarm_add,
-        action = R.string.alarm_confirm_title,
+        title = if (existing == null) R.string.alarm_add else R.string.alarm_edit,
+        action = if (existing == null) R.string.alarm_add else R.string.alarm_save,
+        neutral = if (existing == null) R.string.alarm_discard else R.string.alarm_discard_changes,
+        onNeutral = { showDepartureAlarmDialog() },
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -943,6 +1031,7 @@ private fun Fragment.showAddDepartureDialog() {
                     platformLabel?.text = plat?.let { "Steig $it" }.orEmpty()
                 }
                 lineRow = pickerRow(R.string.alarm_line).apply {
+                    if (line.isNotEmpty()) setText(line)
                     setOnClickListener { _ ->
                         if (boardLoading) {
                             requireContext().showToast(R.string.alarm_loading)
@@ -978,6 +1067,7 @@ private fun Fragment.showAddDepartureDialog() {
                     addView(lineSpinner)
                 })
                 directionRow = pickerRow(R.string.alarm_direction).apply {
+                    if (direction.isNotEmpty()) setText(direction)
                     setOnClickListener { _ ->
                         if (boardLoading) {
                             requireContext().showToast(R.string.alarm_loading)
@@ -1104,7 +1194,7 @@ private fun Fragment.showAddDepartureDialog() {
                     setPadding(12.dpToPx(), 0, 12.dpToPx(), 8.dpToPx())
                 }.also { platformLabel = it })
                 sourceRow = pickerRow(R.string.alarm_source).apply {
-                    setText(R.string.alarm_source_delfi)
+                    setText(sourceLabelRes(source))
                     setOnClickListener { anchor ->
                         val opts = sourceOptions()
                         showPicker(anchor, opts.map { getString(it.second) }) { index ->
@@ -1116,18 +1206,20 @@ private fun Fragment.showAddDepartureDialog() {
                     }
                 }
                 addView(sourceRow)
+                refreshTimeRow()
             }
         },
         onAction = {
             val selected = stop
-            val validDays = selectedDays.filter { dayTimes[it].isNullOrEmpty().not() }
+            val validDays = DAY_ORDER.filter { selectedDays.contains(it) && dayTimes[it].isNullOrEmpty().not() }
             if (selected == null || line.isEmpty() || direction.isEmpty() || validDays.isEmpty()) {
                 requireContext().showToast(R.string.alarm_incomplete_selection)
                 return@createDialog
             }
-            val watchedList = validDays.map { day ->
+            val watchedList = validDays.mapIndexed { index, day ->
+                val plannedTime = dayTimes[day].orEmpty()
                 WatchedDeparture(
-                    id = UUID.randomUUID().toString(),
+                    id = if (existing != null && index == 0) existing.id else UUID.randomUUID().toString(),
                     source = source,
                     stopName = selected.name,
                     stopId = selected.id,
@@ -1138,17 +1230,27 @@ private fun Fragment.showAddDepartureDialog() {
                     destination = destination.ifBlank { direction },
                     destLat = destLat,
                     destLon = destLon,
-                    plannedTime = dayTimes[day].orEmpty(),
+                    plannedTime = plannedTime,
                     days = setOf(day),
-                    tripId = dayPassageCache[dayParam(day)]
-                        ?.firstOrNull {
-                            normLine(it.line) == normLine(line) &&
-                                dirMatch(direction, it.direction) &&
-                                it.time == dayTimes[day]
-                        }?.trip.orEmpty(),
+                    tripId = editedTripId(
+                        existing,
+                        day,
+                        line,
+                        direction,
+                        plannedTime,
+                        dayPassageCache[dayParam(day)].orEmpty(),
+                    ),
                 )
             }
-            showConfirmDepartureDialog(watchedList)
+            prefs.setWatchedDepartures(
+                upsertWatchedDepartures(prefs.getWatchedDepartures(), watchedList, existing?.id),
+            )
+            if (existing != null) {
+                val statuses = alarmStatusCacheMap(prefs.alarmStatusCache).toMutableMap()
+                statuses.remove(existing.id)
+                prefs.alarmStatusCache = alarmStatusCacheJson(statuses)
+            }
+            showDepartureAlarmDialog()
         },
     )
     dialog?.setOnDismissListener {
@@ -1158,23 +1260,12 @@ private fun Fragment.showAddDepartureDialog() {
         destinationSearch.cancel()
     }
     dialog.showRespectingStatusBar()
-}
-
-
-private fun Fragment.showConfirmDepartureDialog(watched: List<WatchedDeparture>) {
-    val prefs = Prefs(requireContext())
-    val summary = watched.joinToString("\n") { w ->
-        dayLabel(w.days.first()) + " " + w.plannedTime + " \u00b7 " + w.stopName + " \u2192 " + w.direction + " \u00b7 " + w.line
+    if (existing != null) {
+        boardLoading = true
+        lineSpinner?.visibility = View.VISIBLE
+        directionSpinner?.visibility = View.VISIBLE
+        loadAllDays()
     }
-    requireContext().createDialog(
-        title = R.string.alarm_confirm_title,
-        action = R.string.alarm_confirm,
-        messageText = summary,
-        onAction = {
-            prefs.setWatchedDepartures(prefs.getWatchedDepartures() + watched)
-            showDepartureAlarmDialog()
-        },
-    ).showRespectingStatusBar()
 }
 
 private fun lineChunks(l: String): List<Any> =

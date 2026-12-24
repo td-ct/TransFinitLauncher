@@ -346,6 +346,10 @@
     <string name="alarm_refresh">Refresh</string>
     <string name="alarm_route">➤</string>
     <string name="alarm_add">Add connection</string>
+    <string name="alarm_edit">Edit connection</string>
+    <string name="alarm_save">Save</string>
+    <string name="alarm_discard">Discard</string>
+    <string name="alarm_discard_changes">Discard changes</string>
     <string name="alarm_empty">No connections watched yet</string>
     <string name="alarm_no_results">No connections found for this selection</string>
     <string name="alarm_incomplete_selection">Choose a stop, line, direction and at least one day with a departure time</string>

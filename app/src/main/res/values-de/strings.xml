@@ -231,6 +231,10 @@
     <string name="alarm_lamp_title">Abfahrts-Alarm</string>
     <string name="alarm_dialog_title">Abfahrtsalarm</string>
     <string name="alarm_add">Verbindung hinzufügen</string>
+    <string name="alarm_edit">Verbindung bearbeiten</string>
+    <string name="alarm_save">Speichern</string>
+    <string name="alarm_discard">Verwerfen</string>
+    <string name="alarm_discard_changes">Änderung verwerfen</string>
     <string name="alarm_empty">Noch keine Verbindungen beobachtet</string>
     <string name="alarm_no_results">Keine Verbindungen für diese Auswahl gefunden</string>
     <string name="alarm_incomplete_selection">Bitte Station, Linie, Richtung und mindestens einen Tag mit Abfahrtszeit auswählen</string>
