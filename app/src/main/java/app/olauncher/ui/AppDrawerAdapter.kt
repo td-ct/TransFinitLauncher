@@ -74,6 +74,7 @@ class AppDrawerAdapter(
     var appsList: MutableList<AppModel> = mutableListOf()
     var appFilteredList: MutableList<AppModel> = mutableListOf()
     private var exactMatchCount = 0
+    var onFilterPublished: () -> Unit = {}
 
     override fun getItemViewType(position: Int): Int {
         if (position == exactMatchCount && exactMatchCount in 1 until appFilteredList.size)
@@ -170,7 +171,7 @@ class AppDrawerAdapter(
                     appFilteredList = it as MutableList<AppModel>
                     exactMatchCount = if (constraint.isNullOrBlank()) 0 else
                         appFilteredList.count { item -> appLabelMatchRank(item.appLabel, constraint) == SEARCH_RANK_EXACT }
-                    submitList(appFilteredList)
+                    submitList(appFilteredList) { onFilterPublished() }
                 }
             }
         }
