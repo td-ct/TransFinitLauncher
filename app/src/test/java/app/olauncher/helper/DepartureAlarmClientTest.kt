@@ -3,6 +3,7 @@ package app.olauncher.helper
 import app.olauncher.data.AlarmStatus
 import app.olauncher.data.Constants
 import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.departureStatusNowMinutes
 import app.olauncher.data.evaluateDeparture
 import org.json.JSONArray
 import org.json.JSONObject
@@ -10,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 
 class DepartureAlarmClientTest {
 
@@ -142,6 +144,25 @@ class DepartureAlarmClientTest {
     }
 
     @Test
+    fun liveBoardWindowsIncludePreviousServiceDayForNightTrips() {
+        assertEquals(
+            listOf(
+                DepartureAlarmClient.PlannedBoardWindow("20261225", "00:00", 180, false),
+                DepartureAlarmClient.PlannedBoardWindow("20261224", "24:00", 180, true),
+            ),
+            DepartureAlarmClient.delfiLiveBoardWindows("20261225", 1, 180),
+        )
+        assertEquals(
+            listOf(DepartureAlarmClient.PlannedBoardWindow("20261225", "18:00", 180, false)),
+            DepartureAlarmClient.delfiLiveBoardWindows("20261225", 18 * 60 + 4, 180),
+        )
+        assertEquals(
+            "20251231",
+            DepartureAlarmClient.delfiLiveBoardWindows("20260101", 1, 180)[1].day,
+        )
+    }
+
+    @Test
     fun previousNightBoardMapsAfterMidnightTimesToCurrentDay() {
         val json = JSONObject().put("deps", JSONArray()
             .put(JSONObject().apply {
@@ -253,6 +274,57 @@ class DepartureAlarmClientTest {
         assertEquals(
             listOf("22", "N22", "RE7"),
             DepartureAlarmClient.catalogLineFilter(days),
+        )
+    }
+
+    @Test
+    fun n42PreviousServiceDayMapsToNextDayWithoutInventingRealtime() {
+        fun response(delay: Any?) = JSONObject().put("deps", JSONArray().put(JSONObject().apply {
+            put("line", "N42")
+            put("dir", "Kiel Rungholtplatz")
+            put("dep", "24:01")
+            put("depMin", 1441)
+            put("trip", 3344479)
+            put("dly", delay)
+            put("depRT", if (delay == JSONObject.NULL) JSONObject.NULL else "24:01")
+        }))
+        val watched = WatchedDeparture(
+            id = "n42",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Kiel Schneiderkamp",
+            stopId = "de:01002:49230::1",
+            lat = 54.35312,
+            lon = 10.08899,
+            line = "N42",
+            direction = "Kiel Rungholtplatz",
+            plannedTime = "00:01",
+            days = setOf(Calendar.FRIDAY),
+            tripId = "3344479",
+        )
+        val evaluationNow = departureStatusNowMinutes(
+            watched,
+            Calendar.THURSDAY,
+            23 * 60 + 40,
+            60,
+        )!!
+
+        val realtime = DepartureAlarmClient.parseDelfiLiveBoard(response(0), true).single()
+        assertEquals("00:01", realtime.plannedTime)
+        assertTrue(realtime.hasRealtime)
+        assertEquals(
+            AlarmStatus.ON_TIME,
+            evaluateDeparture(listOf(realtime), watched, evaluationNow, 60),
+        )
+
+        val plannedOnly = DepartureAlarmClient.parseDelfiLiveBoard(
+            response(JSONObject.NULL),
+            true,
+        ).single()
+        assertEquals("00:01", plannedOnly.plannedTime)
+        assertFalse(plannedOnly.hasRealtime)
+        assertEquals(
+            AlarmStatus.NONE,
+            evaluateDeparture(listOf(plannedOnly), watched, evaluationNow, 60),
         )
     }
 

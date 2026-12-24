@@ -67,6 +67,30 @@ internal fun departureRemainingMinutes(
     }
 }
 
+internal fun departureStatusRemainingMinutes(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): Int? {
+    val remaining = departureRemainingMinutes(departure, nowDay, nowMinutes)
+        .filter { it >= 0 }
+        .minOrNull() ?: return null
+    return remaining.takeIf { it <= horizonMinutes.coerceAtLeast(0) }
+}
+
+internal fun departureStatusNowMinutes(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): Int? {
+    val planned = parseHhMm(departure.plannedTime) ?: return null
+    val remaining = departureStatusRemainingMinutes(departure, nowDay, nowMinutes, horizonMinutes)
+        ?: return null
+    return planned - remaining
+}
+
 internal fun isDepartureInObservationWindow(
     departure: WatchedDeparture,
     nowDay: Int,

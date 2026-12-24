@@ -2,6 +2,7 @@ package app.olauncher.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
@@ -150,6 +151,54 @@ class DepartureAlarmTest {
         assertTrue(isDepartureInObservationWindow(departure, Calendar.MONDAY, 18 * 60, 60))
         assertFalse(isDepartureInObservationWindow(departure, Calendar.MONDAY, 18 * 60 + 1, 60))
         assertFalse(isDepartureInObservationWindow(departure, Calendar.TUESDAY, 17 * 60, 60))
+    }
+
+    @Test
+    fun statusWindowIncludesNextDayDepartureBeforeMidnight() {
+        val n42 = watched.copy(
+            line = "N42",
+            direction = "Kiel Rungholtplatz",
+            plannedTime = "00:01",
+            days = setOf(Calendar.FRIDAY),
+            tripId = "3344479",
+        )
+
+        val remaining = departureStatusRemainingMinutes(
+            n42,
+            Calendar.THURSDAY,
+            23 * 60 + 40,
+            60,
+        )
+        val evaluationNow = departureStatusNowMinutes(
+            n42,
+            Calendar.THURSDAY,
+            23 * 60 + 40,
+            60,
+        )
+
+        assertEquals(21, remaining)
+        assertEquals(-20, evaluationNow)
+        assertNull(departureStatusRemainingMinutes(n42, Calendar.THURSDAY, 23 * 60 + 40, 20))
+        assertEquals(1, departureStatusRemainingMinutes(n42, Calendar.FRIDAY, 0, 60))
+        assertEquals(
+            17 * 60 + 50,
+            departureStatusNowMinutes(watched, Calendar.MONDAY, 17 * 60 + 50, 60),
+        )
+
+        val kvgBoard = listOf(
+            BoardEntry(
+                line = "N42",
+                delaySeconds = 0,
+                plannedTime = "00:01",
+                direction = "Suchsdorf",
+                trip = "1610077840776846609",
+                tripDirection = "Rungholtplatz",
+            ),
+        )
+        assertEquals(
+            AlarmStatus.ON_TIME,
+            evaluateDeparture(kvgBoard, n42, evaluationNow!!, 60),
+        )
     }
 
     @Test
