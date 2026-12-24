@@ -25,7 +25,9 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.navigation.fragment.findNavController
 import app.olauncher.BuildConfig
 import app.olauncher.MainViewModel
@@ -37,6 +39,7 @@ import app.olauncher.databinding.DialogWallpaperKeywordBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.AiMenuHelper
 import app.olauncher.helper.AiPending
+import app.olauncher.helper.AlarmLocationCatalog
 import app.olauncher.helper.AppLog
 import app.olauncher.helper.ImportPending
 import app.olauncher.helper.DepartureAlarmClient
@@ -208,6 +211,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.wallpaperBrightnessAttemptsLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperBrightnessNumberDialog(R.string.wallpaper_brightness_attempts, prefs.wallpaperBrightnessAttempts) { updateWallpaperBrightnessAttempts(it) }
             R.id.wallpaperBrightnessThresholdLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperBrightnessNumberDialog(R.string.wallpaper_brightness_threshold, prefs.wallpaperBrightnessThreshold) { updateWallpaperBrightnessThreshold(it) }
             R.id.alarmHorizonLayout -> showAlarmHorizonDialog()
+            R.id.alarmSearchLocationLayout -> showAlarmSearchLocationDialog()
             R.id.routingLogHeader -> shareRoutingLog()
             R.id.appLogExport -> exportAppLog()
             R.id.wallpaperFrameLayout -> showWallpaperFrameMenu(view)
@@ -491,6 +495,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperBrightnessAttemptsLayout?.setOnClickListener(this)
         binding.wallpaperBrightnessThresholdLayout?.setOnClickListener(this)
         binding.alarmHorizonLayout?.setOnClickListener(this)
+        binding.alarmSearchLocationLayout?.setOnClickListener(this)
         binding.wallpaperFrameLayout.setOnClickListener(this)
         binding.textColorLayout.setOnClickListener(this)
         binding.textOutlineLayout.setOnClickListener(this)
@@ -1180,6 +1185,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.wallpaperBrightnessThreshold?.text = prefs.wallpaperBrightnessThreshold.toString()
         binding.alarmHorizon?.text = prefs.alarmHorizonMinutes.toString()
         binding.alarmHorizonLayout?.visibility = View.VISIBLE
+        binding.alarmSearchLocation?.text = prefs.alarmSearchLocation.ifBlank {
+            getString(R.string.alarm_search_location_off)
+        }
         binding.wallpaperFrame.text = getString(wallpaperFrame(prefs.wallpaperFrame).label)
 
         binding.wallpaperCategoryLayout.visibility = View.VISIBLE
@@ -1233,6 +1241,49 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 if (minutes != null) {
                     prefs.alarmHorizonMinutes = minutes
                     binding.alarmHorizon?.text = prefs.alarmHorizonMinutes.toString()
+                }
+            },
+        )
+        dialog.showRespectingStatusBar()
+        input?.showKeyboard()
+    }
+
+    private fun showAlarmSearchLocationDialog() {
+        var input: EditText? = null
+        val appContext = requireContext().applicationContext
+        val dialog = requireContext().createDialog(
+            title = R.string.alarm_search_location,
+            action = R.string.okay,
+            message = R.string.alarm_search_location_message,
+            content = { container ->
+                val view = layoutInflater.inflate(R.layout.dialog_group_name, container, false)
+                input = view.findViewById<EditText>(R.id.groupNameInput).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    setHint(R.string.alarm_search_location_hint)
+                    setFilters(arrayOf(android.text.InputFilter.LengthFilter(5)))
+                    setText(prefs.alarmSearchLocation)
+                    setSelection(length())
+                }
+                view
+            },
+            onAction = {
+                val location = input?.text?.toString()?.trim().orEmpty()
+                prefs.alarmSearchLocation = location
+                binding.alarmSearchLocation?.text = location.ifBlank {
+                    getString(R.string.alarm_search_location_off)
+                }
+                if (location.isNotBlank()) {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        val found = AlarmLocationCatalog.resolve(appContext, location) != null
+                        withContext(Dispatchers.Main) {
+                            if (isAdded && prefs.alarmSearchLocation == location) {
+                                requireContext().showToast(
+                                    if (found) R.string.alarm_search_location_found
+                                    else R.string.alarm_search_location_not_found
+                                )
+                            }
+                        }
+                    }
                 }
             },
         )

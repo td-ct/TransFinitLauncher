@@ -61,3 +61,16 @@ This repository contains the complete corresponding source of every published
 build; the files in dist/ are built from it. No additional terms or
 restrictions are added to the GPLv3, so the program may be used, studied,
 changed and redistributed under the same terms.
+
+GeoNames offline location data
+------------------------------
+The German postal-code data comes from GeoNames:
+https://www.geonames.org/
+It is licensed under Creative Commons Attribution 4.0:
+https://creativecommons.org/licenses/by/4.0/
+
+The app packages only app/src/main/assets/geonames/postal-codes.tsv, derived by
+averaging the coordinates of each postal code. The unchanged full catalog and
+its license notes are reserved in docs/geonames/ and are not packaged.
+The data is used only on the device to resolve an optional alarm-search postal
+code for local result sorting; the entered postal code is not transmitted.

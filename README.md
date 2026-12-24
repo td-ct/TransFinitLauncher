@@ -76,6 +76,18 @@ The only outbound traffic is the wallpaper feature:
 Requests are plain `GET`s for images/JSON with a static `User-Agent`. No account, device or usage
 data is sent, and no analytics, crash reporting or ad SDK is bundled.
 
+## Offline alarm-search priority
+
+An optional five-digit postal code prioritizes nearby station results without filtering them out.
+Only `app/src/main/assets/geonames/postal-codes.tsv` is packaged: 10,815 postal codes with one
+arithmetic-mean coordinate each, rounded to five decimal places. The postal code is resolved entirely
+on the device and is never added to a station-search request, URL or routing log.
+
+The unchanged full GeoNames catalog remains in `docs/geonames/DE.txt` as a reserve for a possible
+future city-and-postal-code resolver; it is not packaged. `docs/geonames/README.md` documents the
+derivation and regeneration. Source: [GeoNames](https://www.geonames.org/), data licensed under
+[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Home groups
 
 Slots 1-8 stay plain app slots. To turn one into a group, long-press it as usual and tap

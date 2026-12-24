@@ -59,6 +59,29 @@ object DepartureAlarmClient {
 
     internal data class KvgStopIds(val stops: List<String>, val points: List<String>)
 
+    internal fun coordinateDistanceMeters(
+        firstLat: Double,
+        firstLon: Double,
+        secondLat: Double,
+        secondLon: Double,
+    ): Double {
+        val meanLat = (firstLat + secondLat) / 2.0
+        val dx = (firstLon - secondLon) * 111320.0 *
+            kotlin.math.cos(Math.toRadians(meanLat))
+        val dy = (firstLat - secondLat) * 111320.0
+        return kotlin.math.hypot(dx, dy)
+    }
+
+    internal fun prioritizeStops(
+        stops: List<StopInfo>,
+        origin: Pair<Double, Double>?,
+    ): List<StopInfo> {
+        if (origin == null) return stops
+        return stops.sortedBy {
+            coordinateDistanceMeters(it.lat, it.lon, origin.first, origin.second)
+        }
+    }
+
     fun urlFor(source: String): String = when (source) {
         Constants.ALARM_SOURCE_GTFSDE -> Constants.ALARM_URL_GTFSDE
         Constants.ALARM_SOURCE_DELFI -> Constants.ALARM_BOARD_URL
@@ -167,7 +190,9 @@ object DepartureAlarmClient {
     fun searchStopsLocal(context: Context, query: String): List<StopInfo> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
-        return dbStops(context).filter { it.name.lowercase().contains(needle) }
+        val stops = dbStops(context).filter { it.name.lowercase().contains(needle) }
+        val origin = AlarmLocationCatalog.resolve(context, Prefs(context).alarmSearchLocation)
+        return prioritizeStops(stops, origin)
     }
 
     /**
@@ -231,6 +256,7 @@ object DepartureAlarmClient {
     suspend fun searchStopsOnline(context: Context, query: String): List<StopInfo> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return emptyList()
+        val origin = AlarmLocationCatalog.resolve(context, Prefs(context).alarmSearchLocation)
         val viaCatalog = searchStopsCatalogQuery(needle)
         if (viaCatalog != null) {
             val grouped = mutableMapOf<String, MutableList<Pair<Boolean, StopInfo>>>()
@@ -239,7 +265,10 @@ object DepartureAlarmClient {
             }
             searchStopsLocal(context, query).forEach { addEntry(true, it) }
             viaCatalog.forEach { addEntry(false, it) }
-            return mergeStations(grouped.values.map { mergeGroup(it) }, sortByName = false).take(50)
+            return prioritizeStops(
+                mergeStations(grouped.values.map { mergeGroup(it) }, sortByName = false),
+                origin,
+            ).take(50)
         }
         val grouped = mutableMapOf<String, MutableList<Pair<Boolean, StopInfo>>>()
         fun addEntry(isStopList: Boolean, entry: StopInfo) {
@@ -275,7 +304,10 @@ object DepartureAlarmClient {
                 .flatten()
         }
         collected.forEach { (isStopList, entry) -> addEntry(isStopList, entry) }
-        return mergeStations(grouped.values.map { mergeGroup(it) }).sortedBy { it.name.lowercase() }.take(50)
+        return prioritizeStops(
+            mergeStations(grouped.values.map { mergeGroup(it) }).sortedBy { it.name.lowercase() },
+            origin,
+        ).take(50)
     }
 
     private fun mergeGroup(entries: List<Pair<Boolean, StopInfo>>): StopInfo {
@@ -308,10 +340,8 @@ object DepartureAlarmClient {
             val key = stopMergeKey(entry.name)
             val existing = merged.firstOrNull { other ->
                 val ok = stopMergeKey(other.name)
-                val dx = (entry.lon - other.lon) * 111320.0 *
-                    kotlin.math.cos(Math.toRadians(entry.lat))
-                val dy = (entry.lat - other.lat) * 111320.0
-                key != ok && namesRelated(key, ok) && kotlin.math.hypot(dx, dy) < 300
+                key != ok && namesRelated(key, ok) &&
+                    coordinateDistanceMeters(entry.lat, entry.lon, other.lat, other.lon) < 300
             }
             if (existing != null) {
                 val i = merged.indexOf(existing)
