@@ -220,7 +220,6 @@ class AppDrawerFragment : BaseFragment() {
             override fun onQueryTextChange(newText: String): Boolean {
                 try {
                     adapter.filter.filter(newText)
-                    binding.recyclerView.scrollToPosition(0)
                     updateHeaderActions()
                     updatePrecisionScrollBar()
                     return true
@@ -389,6 +388,7 @@ class AppDrawerFragment : BaseFragment() {
                 findNavController().popBackStack(R.id.mainFragment, false)
             }
         )
+        adapter.onFilterPublished = { binding.recyclerView.scrollToPosition(0) }
 
         linearLayoutManager = object : LinearLayoutManager(requireContext()) {
             override fun scrollVerticallyBy(

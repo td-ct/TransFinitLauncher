@@ -14,6 +14,7 @@ data class BoardEntry(
     val trip: String = "",
     val tripDirection: String = "",
     val cancelled: Boolean = false,
+    val hasRealtime: Boolean = true,
 )
 
 data class WatchedDeparture(
@@ -51,6 +52,130 @@ fun currentMinutesNow(): Int {
 
 fun todayCalendarDay(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
 
+internal fun departureRemainingMinutes(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+): List<Int> {
+    val planned = parseHhMm(departure.plannedTime) ?: return emptyList()
+    return departure.days.flatMap { day ->
+        val delta = (day - nowDay + 7) % 7
+        listOf(
+            delta * 1440 + planned - nowMinutes,
+            (delta - 7) * 1440 + planned - nowMinutes,
+        )
+    }
+}
+
+internal fun departureStatusRemainingMinutes(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): Int? {
+    val remaining = departureRemainingMinutes(departure, nowDay, nowMinutes)
+        .filter { it >= 0 }
+        .minOrNull() ?: return null
+    return remaining.takeIf { it <= horizonMinutes.coerceAtLeast(0) }
+}
+
+internal fun departureStatusNowMinutes(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): Int? {
+    val planned = parseHhMm(departure.plannedTime) ?: return null
+    val remaining = departureStatusRemainingMinutes(departure, nowDay, nowMinutes, horizonMinutes)
+        ?: return null
+    return planned - remaining
+}
+
+internal fun isDepartureInObservationWindow(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): Boolean = departureRemainingMinutes(departure, nowDay, nowMinutes)
+    .any { it in 0..horizonMinutes.coerceAtLeast(0) }
+
+enum class AlarmListGroup { UPCOMING, TRACKING, OTHER }
+
+internal fun alarmListGroup(
+    departure: WatchedDeparture,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+    graceMinutes: Int = Constants.ALARM_LIST_GRACE_MINUTES,
+): AlarmListGroup {
+    val grace = graceMinutes.coerceAtLeast(0)
+    val remaining = departureRemainingMinutes(departure, nowDay, nowMinutes)
+    return when {
+        remaining.any { it in 0..horizonMinutes.coerceAtLeast(0) } -> AlarmListGroup.UPCOMING
+        remaining.any { it in -grace until 0 } -> AlarmListGroup.TRACKING
+        else -> AlarmListGroup.OTHER
+    }
+}
+
+internal fun activeAlarmStatuses(
+    departures: List<WatchedDeparture>,
+    statuses: Map<String, AlarmStatus>,
+    nowDay: Int,
+    nowMinutes: Int,
+    horizonMinutes: Int,
+): List<AlarmStatus> = departures
+    .filter { isDepartureInObservationWindow(it, nowDay, nowMinutes, horizonMinutes) }
+    .mapNotNull { statuses[it.id] }
+    .filter { it != AlarmStatus.NONE }
+    .distinct()
+
+internal fun nextDepartureMillis(departure: WatchedDeparture, now: Calendar): Long? {
+    val planned = parseHhMm(departure.plannedTime) ?: return null
+    val nowMillis = now.timeInMillis
+    return departure.days.map { day ->
+        val candidate = now.clone() as Calendar
+        val delta = (day - now.get(Calendar.DAY_OF_WEEK) + 7) % 7
+        candidate.add(Calendar.DAY_OF_YEAR, delta)
+        candidate.set(Calendar.HOUR_OF_DAY, planned / 60)
+        candidate.set(Calendar.MINUTE, planned % 60)
+        candidate.set(Calendar.SECOND, 0)
+        candidate.set(Calendar.MILLISECOND, 0)
+        if (candidate.timeInMillis < nowMillis) candidate.add(Calendar.DAY_OF_YEAR, 7)
+        candidate.timeInMillis
+    }.minOrNull()
+}
+
+internal fun formatAlarmCountdown(remainingMillis: Long): String {
+    val totalSeconds = (remainingMillis.coerceAtLeast(0) + 999L) / 1000L
+    val minutes = (totalSeconds / 60L).toString().padStart(2, '0')
+    val seconds = (totalSeconds % 60L).toString().padStart(2, '0')
+    return "$minutes min $seconds s"
+}
+
+internal fun alarmColorIndex(nowMillis: Long, intervalMillis: Long, colorCount: Int): Int {
+    if (colorCount <= 0) return 0
+    return ((nowMillis / intervalMillis.coerceAtLeast(1L)) % colorCount).toInt()
+}
+
+fun isRailLine(line: String): Boolean =
+    Regex("^(ICE|IC|EC|RE|RB|IR|S|U)M?\\d*$").matches(line.uppercase().replace(Regex("\\s+"), ""))
+
+internal fun alarmLineKey(line: String): String =
+    line.trim().uppercase().replace(Regex("^BUS\\s+"), "").replace(Regex("[^A-Z0-9]"), "")
+
+internal fun automaticSourceForLine(line: String, regionalSource: String): String =
+    if (isRailLine(line)) Constants.ALARM_SOURCE_DELFI
+    else regionalSource.ifBlank { Constants.ALARM_SOURCE_DELFI }
+
+internal fun kvgSourceForLine(line: String, routes: Set<String>): String {
+    val wanted = alarmLineKey(line)
+    return if (wanted.isNotBlank() && routes.any { alarmLineKey(it) == wanted }) {
+        Constants.ALARM_SOURCE_KVG
+    } else {
+        Constants.ALARM_SOURCE_DELFI
+    }
+}
+
 /**
  * Status of [watched] against the current [entries] of its departure board.
  * NONE when the departure is outside the horizon, already gone, or cannot be
@@ -66,7 +191,8 @@ fun evaluateDeparture(
     if (planned - nowMinutes > horizonMinutes || planned < nowMinutes) return AlarmStatus.NONE
     if (entries.isEmpty()) return AlarmStatus.NONE
     val candidates = departureCandidates(entries, watched, planned)
-    if (candidates.isEmpty()) return AlarmStatus.SEVERE
+        .filter { it.second.hasRealtime || it.second.cancelled }
+    if (candidates.isEmpty()) return AlarmStatus.NONE
     fun directionMatches(entry: BoardEntry) =
         dirMatches(watched.direction, entry.direction) || dirMatches(watched.direction, entry.tripDirection)
     val match = candidates.firstOrNull { (delta, entry) ->
@@ -131,6 +257,23 @@ fun alarmStatusCacheJson(statuses: Map<String, AlarmStatus>): String {
     val cache = JSONObject()
     statuses.forEach { (id, status) -> cache.put(id, status.name) }
     return cache.toString()
+}
+
+fun alarmStatusCacheMap(raw: String?): Map<String, AlarmStatus> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    return try {
+        val json = JSONObject(raw)
+        val result = mutableMapOf<String, AlarmStatus>()
+        val keys = json.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val status = runCatching { AlarmStatus.valueOf(json.optString(key)) }.getOrNull()
+            if (status != null) result[key] = status
+        }
+        result
+    } catch (e: Exception) {
+        emptyMap()
+    }
 }
 
 object DepartureAlarmCodec {

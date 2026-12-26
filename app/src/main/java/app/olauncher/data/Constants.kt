@@ -136,6 +136,7 @@ object Constants {
 
     const val ALARM_SOURCE_NAHSH = "nahsh"
     const val ALARM_SOURCE_GTFSDE = "gtfsde"
+    const val ALARM_SOURCE_DELFI = "delfi"
     const val ALARM_SOURCE_KVG = "kvg"
     const val ALARM_SOURCE_VBB = "vbb"
     const val ALARM_VBB_BASE = "https://v6.vbb.transport.rest"
@@ -152,6 +153,8 @@ object Constants {
     const val ALARM_TRIP_PASSAGES_URL = "$ALARM_KVG_BASE/services/tripInfo/tripPassages"
     const val ALARM_HAFAS_GATE = "https://nahsh.hafas.cloud/gate"
     const val ALARM_DEFAULT_HORIZON_MINUTES = 60
+    const val ALARM_HOME_COUNTDOWN_MINUTES = 15
+    const val ALARM_LAMP_COLOR_INTERVAL_MS = 2_000L
     const val ALARM_ON_TIME_SECONDS = 60
     const val ALARM_MINOR_DELAY_SECONDS = 300
     const val ALARM_LIST_GRACE_MINUTES = 30

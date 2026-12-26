@@ -1,9 +1,16 @@
 package app.olauncher.helper
 
+import android.graphics.Color
+import app.olauncher.data.AlarmStatus
+import app.olauncher.data.Constants
+import app.olauncher.data.WatchedDeparture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
+import java.util.Locale
 
 class DepartureAlarmDialogsTest {
 
@@ -55,6 +62,161 @@ class DepartureAlarmDialogsTest {
         assertFalse(shouldRetryCatalogRequest(1, "HTTP 502"))
         assertFalse(shouldRetryCatalogRequest(0, null))
         assertFalse(shouldRetryCatalogRequest(0, ""))
+    }
+
+    @Test
+    fun entryColorsAreBlackOutsideWindowAndStatusColoredInside() {
+        assertEquals(Color.BLACK, colorForAlarmEntry(AlarmStatus.ON_TIME, false))
+        assertEquals(Color.BLACK, colorForAlarmEntry(AlarmStatus.NONE, true))
+        assertEquals(Color.GREEN, colorForAlarmEntry(AlarmStatus.ON_TIME, true))
+        assertEquals(0xFFFFC107.toInt(), colorForAlarmEntry(AlarmStatus.MINOR, true))
+        assertEquals(Color.RED, colorForAlarmEntry(AlarmStatus.SEVERE, true))
+    }
+
+    @Test
+    fun sourceOptionsPutRegionalProviderThenDelfiGtfsAndNahsh() {
+        assertEquals(
+            listOf(
+                Constants.ALARM_SOURCE_KVG,
+                Constants.ALARM_SOURCE_DELFI,
+                Constants.ALARM_SOURCE_GTFSDE,
+                Constants.ALARM_SOURCE_NAHSH,
+            ),
+            alarmSourceOptions(Constants.ALARM_SOURCE_KVG).map { it.first },
+        )
+        assertEquals(
+            listOf(
+                Constants.ALARM_SOURCE_DELFI,
+                Constants.ALARM_SOURCE_GTFSDE,
+                Constants.ALARM_SOURCE_NAHSH,
+            ),
+            alarmSourceOptions("").map { it.first },
+        )
+    }
+
+    @Test
+    fun editPrefillRestoresStopDestinationAndTrip() {
+        val original = WatchedDeparture(
+            id = "alarm",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Kiel Schneiderkamp",
+            stopId = "stop",
+            lat = 54.35312,
+            lon = 10.08899,
+            line = "N22",
+            direction = "Kiel Rungholtplatz",
+            plannedTime = "18:27",
+            days = setOf(4),
+            tripId = "3344593",
+            destination = "Kiel Hbf",
+            destLat = 54.31499,
+            destLon = 10.13198,
+        )
+
+        val stop = departureStopInfo(original)
+        val destination = departureDestinationInfo(original)!!
+
+        assertEquals("stop", stop.id)
+        assertEquals("Kiel Schneiderkamp", stop.name)
+        assertEquals(54.35312, stop.lat, 0.0)
+        assertEquals(10.08899, stop.lon, 0.0)
+        assertEquals("Kiel Hbf", destination.name)
+        assertEquals(54.31499, destination.lat, 0.0)
+        assertEquals(10.13198, destination.lon, 0.0)
+        assertNull(departureDestinationInfo(original.copy(destLat = 0.0, destLon = 0.0)))
+        assertEquals(
+            "3344593",
+            editedTripId(original, 4, "N22", "Kiel Rungholtplatz", "18:27", emptyList()),
+        )
+    }
+
+    @Test
+    fun editedTripPrefersCatalogAndDoesNotReuseOldTripForChangedTime() {
+        val original = WatchedDeparture(
+            id = "alarm",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Hamburg Hbf",
+            lat = 53.55285,
+            lon = 10.00716,
+            line = "RE7",
+            direction = "Kiel Hbf",
+            plannedTime = "18:39",
+            days = setOf(4),
+            tripId = "935562",
+        )
+        val catalog = listOf(
+            DepartureAlarmClient.Passage(
+                line = "RE7",
+                direction = "Kiel Hbf",
+                time = "18:39",
+                trip = "new-trip",
+            ),
+        )
+
+        assertEquals(
+            "new-trip",
+            editedTripId(original, 4, "RE7", "Kiel Hbf", "18:39", catalog),
+        )
+        assertEquals(
+            "",
+            editedTripId(original, 4, "RE7", "Kiel Hbf", "18:40", emptyList()),
+        )
+        assertEquals(
+            "",
+            editedTripId(original, 5, "RE7", "Kiel Hbf", "18:39", emptyList()),
+        )
+    }
+
+    @Test
+    fun upsertAppendsNewAlarmsAndReplacesExistingInPlace() {
+        val first = WatchedDeparture(
+            id = "first",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Kiel Hbf",
+            lat = 54.31499,
+            lon = 10.13198,
+            line = "RE7",
+            direction = "Hamburg Hbf",
+            plannedTime = "18:04",
+            days = setOf(4),
+        )
+        val second = first.copy(id = "second", line = "N22")
+        val replacement = first.copy(line = "RE70")
+
+        assertEquals(
+            listOf("first", "second"),
+            upsertWatchedDepartures(listOf(first), listOf(second), null).map { it.id },
+        )
+        val replaced = upsertWatchedDepartures(listOf(first, second), listOf(replacement), "first")
+        assertEquals(listOf("first", "second"), replaced.map { it.id })
+        assertEquals("RE70", replaced.first().line)
+        assertEquals(
+            listOf("first", "second"),
+            upsertWatchedDepartures(listOf(first), listOf(second), "missing").map { it.id },
+        )
+    }
+
+    @Test
+    fun dayLabelsUseTwoLocalizedLetters() {
+        assertEquals("Fr", dayLabel(Calendar.FRIDAY, Locale.GERMAN))
+        assertEquals("Fr", dayLabel(Calendar.FRIDAY, Locale.ENGLISH))
+        assertEquals("Ve", dayLabel(Calendar.FRIDAY, Locale.FRENCH))
+        assertEquals("Mo", dayLabel(Calendar.MONDAY, Locale.GERMAN))
+        assertEquals("Th", dayLabel(Calendar.THURSDAY, Locale.ENGLISH))
+        listOf(
+            Calendar.MONDAY,
+            Calendar.TUESDAY,
+            Calendar.WEDNESDAY,
+            Calendar.THURSDAY,
+            Calendar.FRIDAY,
+            Calendar.SATURDAY,
+            Calendar.SUNDAY,
+        ).forEach { day ->
+            assertEquals(2, dayLabel(day, Locale.GERMAN).length)
+            assertEquals(2, dayLabel(day, Locale.ENGLISH).length)
+            assertEquals(2, dayLabel(day, Locale.FRENCH).length)
+        }
+        assertEquals("", dayLabel(0, Locale.GERMAN))
     }
 
     @Test

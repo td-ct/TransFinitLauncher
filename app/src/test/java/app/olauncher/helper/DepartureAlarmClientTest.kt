@@ -1,11 +1,17 @@
 package app.olauncher.helper
 
+import app.olauncher.data.AlarmStatus
+import app.olauncher.data.Constants
+import app.olauncher.data.WatchedDeparture
+import app.olauncher.data.departureStatusNowMinutes
+import app.olauncher.data.evaluateDeparture
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 
 class DepartureAlarmClientTest {
 
@@ -32,6 +38,26 @@ class DepartureAlarmClientTest {
         assertEquals(listOf("156401", "156402"), ids.points)
         assertFalse(ids.stops.contains("48969"))
         assertFalse(ids.points.contains("305204"))
+    }
+
+    @Test
+    fun kvgRegionalRoutesUseDisplayNamesAndBusRoutes() {
+        val json = JSONObject().put("routes", JSONArray()
+            .put(JSONObject().apply {
+                put("name", "X30")
+                put("shortName", "30")
+                put("routeType", "bus")
+            })
+            .put(JSONObject().apply {
+                put("name", "22")
+                put("routeType", "bus")
+            })
+            .put(JSONObject().apply {
+                put("name", "RE7")
+                put("routeType", "rail")
+            }))
+
+        assertEquals(setOf("X30", "22"), DepartureAlarmClient.parseKvgRegionalLines(json))
     }
 
     @Test
@@ -115,6 +141,25 @@ class DepartureAlarmClientTest {
             windows[1],
         )
         assertEquals("20251231", DepartureAlarmClient.plannedBoardWindows("20260101")[1].day)
+    }
+
+    @Test
+    fun liveBoardWindowsIncludePreviousServiceDayForNightTrips() {
+        assertEquals(
+            listOf(
+                DepartureAlarmClient.PlannedBoardWindow("20261225", "00:00", 180, false),
+                DepartureAlarmClient.PlannedBoardWindow("20261224", "24:00", 180, true),
+            ),
+            DepartureAlarmClient.delfiLiveBoardWindows("20261225", 1, 180),
+        )
+        assertEquals(
+            listOf(DepartureAlarmClient.PlannedBoardWindow("20261225", "18:00", 180, false)),
+            DepartureAlarmClient.delfiLiveBoardWindows("20261225", 18 * 60 + 4, 180),
+        )
+        assertEquals(
+            "20251231",
+            DepartureAlarmClient.delfiLiveBoardWindows("20260101", 1, 180)[1].day,
+        )
     }
 
     @Test
@@ -233,11 +278,219 @@ class DepartureAlarmClientTest {
     }
 
     @Test
+    fun n42PreviousServiceDayMapsToNextDayWithoutInventingRealtime() {
+        fun response(delay: Any?) = JSONObject().put("deps", JSONArray().put(JSONObject().apply {
+            put("line", "N42")
+            put("dir", "Kiel Rungholtplatz")
+            put("dep", "24:01")
+            put("depMin", 1441)
+            put("trip", 3344479)
+            put("dly", delay)
+            put("depRT", if (delay == JSONObject.NULL) JSONObject.NULL else "24:01")
+        }))
+        val watched = WatchedDeparture(
+            id = "n42",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Kiel Schneiderkamp",
+            stopId = "de:01002:49230::1",
+            lat = 54.35312,
+            lon = 10.08899,
+            line = "N42",
+            direction = "Kiel Rungholtplatz",
+            plannedTime = "00:01",
+            days = setOf(Calendar.FRIDAY),
+            tripId = "3344479",
+        )
+        val evaluationNow = departureStatusNowMinutes(
+            watched,
+            Calendar.THURSDAY,
+            23 * 60 + 40,
+            60,
+        )!!
+
+        val realtime = DepartureAlarmClient.parseDelfiLiveBoard(response(0), true).single()
+        assertEquals("00:01", realtime.plannedTime)
+        assertTrue(realtime.hasRealtime)
+        assertEquals(
+            AlarmStatus.ON_TIME,
+            evaluateDeparture(listOf(realtime), watched, evaluationNow, 60),
+        )
+
+        val plannedOnly = DepartureAlarmClient.parseDelfiLiveBoard(
+            response(JSONObject.NULL),
+            true,
+        ).single()
+        assertEquals("00:01", plannedOnly.plannedTime)
+        assertFalse(plannedOnly.hasRealtime)
+        assertEquals(
+            AlarmStatus.NONE,
+            evaluateDeparture(listOf(plannedOnly), watched, evaluationNow, 60),
+        )
+    }
+
+    @Test
+    fun delfiLiveBoardMatchesRe7TripAndUsesRealtimeDelay() {
+        val json = JSONObject().put("deps", JSONArray()
+            .put(JSONObject().apply {
+                put("line", "RE7")
+                put("dir", "Hamburg Hbf")
+                put("dep", "18:04")
+                put("trip", 935196)
+                put("dly", 0)
+                put("depRT", "18:04")
+            })
+            .put(JSONObject().apply {
+                put("line", "RE7")
+                put("dir", "Kiel Hbf")
+                put("dep", "18:55")
+                put("trip", 935558)
+                put("dly", 2)
+                put("depRT", "18:57")
+            })
+            .put(JSONObject().apply {
+                put("line", "RE7")
+                put("dir", "Kiel Hbf")
+                put("dep", "18:39")
+                put("trip", 935562)
+                put("dly", JSONObject.NULL)
+                put("depRT", JSONObject.NULL)
+            }))
+
+        val board = DepartureAlarmClient.parseDelfiLiveBoard(json)
+
+        assertEquals(3, board.size)
+        assertEquals("935196", board[0].trip)
+        assertEquals(0, board[0].delaySeconds)
+        assertEquals("18:04", board[0].plannedTime)
+        assertEquals(120, board[1].delaySeconds)
+        assertFalse(board[2].hasRealtime)
+        val watched = WatchedDeparture(
+            id = "re7",
+            source = Constants.ALARM_SOURCE_KVG,
+            stopName = "Kiel Hbf (DB)",
+            lat = 54.31499,
+            lon = 10.13198,
+            line = "RE7",
+            direction = "Hamburg Hbf",
+            plannedTime = "18:04",
+            days = setOf(2),
+            tripId = "935196",
+        )
+        assertEquals(
+            AlarmStatus.ON_TIME,
+            evaluateDeparture(board, watched, nowMinutes = 17 * 60 + 52),
+        )
+        val plannedOnly = watched.copy(
+            direction = "Kiel Hbf",
+            plannedTime = "18:39",
+            tripId = "935562",
+        )
+        assertEquals(
+            AlarmStatus.NONE,
+            evaluateDeparture(board, plannedOnly, nowMinutes = 18 * 60 + 6),
+        )
+    }
+
+    @Test
+    fun stationSearchKeepsDistantHamburgStationsSeparate() {
+        val airport = DepartureAlarmClient.StopInfo(
+            id = "airport",
+            name = "Hamburg Airport (Flughafen)",
+            lat = 53.63235,
+            lon = 10.00665,
+        )
+        val hbf = DepartureAlarmClient.StopInfo(
+            id = "hbf",
+            name = "Hamburg Hbf",
+            lat = 53.55285,
+            lon = 10.00716,
+        )
+        val altona = DepartureAlarmClient.StopInfo(
+            id = "altona",
+            name = "Hamburg-Altona",
+            lat = 53.5527,
+            lon = 9.93518,
+        )
+
+        val result = DepartureAlarmClient.mergeStations(
+            listOf(airport, hbf, altona),
+            sortByName = false,
+        )
+
+        assertEquals(listOf("airport", "hbf", "altona"), result.map { it.id })
+        assertEquals(53.55285, result[1].lat, 0.0)
+        assertEquals(10.00716, result[1].lon, 0.0)
+    }
+
+    @Test
+    fun stationSearchStillMergesNearbyRelatedStationHalves() {
+        val kiel = DepartureAlarmClient.StopInfo(
+            id = "kiel",
+            name = "Kiel Schneiderkamp",
+            lat = 54.35312,
+            lon = 10.08899,
+        )
+        val split = DepartureAlarmClient.StopInfo(
+            id = "split",
+            name = "Schneiderkamp",
+            lat = 54.35294,
+            lon = 10.08804,
+        )
+
+        val result = DepartureAlarmClient.mergeStations(listOf(kiel, split), sortByName = false)
+
+        assertEquals(1, result.size)
+        assertEquals("kiel", result.single().id)
+    }
+
+    @Test
     fun stationNamesNormalizeDbSuffixAndHauptbahnhof() {
         assertTrue(DepartureAlarmClient.sameStationName("Kiel Hbf (DB)", "Kiel Hbf"))
         assertTrue(DepartureAlarmClient.sameStationName("Kiel Hbf", "Kiel Hauptbahnhof"))
         assertTrue(DepartureAlarmClient.sameStationName("Hamburg Hbf", "Hamburg Hauptbahnhof"))
         assertFalse(DepartureAlarmClient.sameStationName("Hamburg Hbf", "HBF/Spitalerstraße"))
         assertFalse(DepartureAlarmClient.sameStationName("Kiel Hbf", "Kiel Hbf/Kaistraße"))
+    }
+
+    @Test
+    fun statusFallbackKeepsOnlySelectedStationPlatforms() {
+        val departure = WatchedDeparture(
+            id = "re7",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Hamburg Hbf",
+            stopId = "hbf",
+            lat = 53.55285,
+            lon = 10.00716,
+            line = "RE7",
+            direction = "Kiel Hbf",
+            plannedTime = "18:39",
+            days = setOf(4),
+            tripId = "935562",
+        )
+        val hbf = DepartureAlarmClient.StopInfo(
+            id = "hbf",
+            name = "Hamburg Hbf",
+            lat = 53.55285,
+            lon = 10.00716,
+            points = listOf(53.55274 to 10.00691),
+            pointNrs = mapOf(134749L to (53.55281 to 10.00792)),
+        )
+        val other = DepartureAlarmClient.StopInfo(
+            id = "other",
+            name = "HBF/Kirchenallee",
+            lat = 53.55363,
+            lon = 10.00831,
+        )
+
+        val coordinates = DepartureAlarmClient.statusFallbackCoordinates(departure, listOf(other, hbf))
+
+        assertEquals(
+            listOf(
+                53.55285 to 10.00716,
+                53.55274 to 10.00691,
+                53.55281 to 10.00792,
+            ),
+            coordinates,
+        )
     }
 }

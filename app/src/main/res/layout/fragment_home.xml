@@ -87,6 +87,7 @@
             android:paddingHorizontal="3dp"
             android:textSize="@dimen/date_size"
             tools:text="Thu, 30 Dec" />
+
     </LinearLayout>
 
     <!-- Screen time-->
@@ -213,6 +214,14 @@
             tools:visibility="visible" />
 
     </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/alarmCountdownLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginHorizontal="24dp"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
     <app.olauncher.ui.widget.OutlinedTextView
         android:id="@+id/firstRunTips"

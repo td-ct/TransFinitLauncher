@@ -75,6 +75,26 @@ class AppSearchMatcherTest {
     }
 
     @Test
+    fun `Chrome prefix match precedes similar Chr typo matches`() {
+        val apps = listOf(
+            "charge it easy",
+            "Charge",
+            "ChatGPT",
+            "CHECK24",
+            "Chess Master",
+            "chunkx",
+            "Cicero+",
+            "Chrome",
+            "Crossy Road",
+        )
+
+        val results = rankedSearchResults(apps, "Chr") { it }
+
+        assertEquals("Chrome", results.first())
+        assertTrue(results.indexOf("Chrome") < results.indexOf("Charge"))
+    }
+
+    @Test
     fun `a typo still finds the app`() {
         // missing character, swapped characters, one wrong character
         assertTrue(appLabelMatches("Google", "gogle"))

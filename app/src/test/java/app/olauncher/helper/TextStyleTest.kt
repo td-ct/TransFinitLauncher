@@ -48,6 +48,14 @@ class TextStyleTest {
     }
 
     @Test
+    fun statusColorsGetADarkerOutline() {
+        val outline = darkOutlineForColor(0xFFFF0000.toInt(), 2f)
+
+        assertEquals(0xFF720000.toInt(), outline.color)
+        assertEquals(3f, outline.width, 0.001f)
+    }
+
+    @Test
     fun colorsAndOutlinesKeepTheirLabels() {
         assertEquals(R.string.text_color_auto, textColorLabelRes(Constants.TEXT_COLOR_AUTO))
         assertEquals(R.string.text_color_white, textColorLabelRes(Color.WHITE))
