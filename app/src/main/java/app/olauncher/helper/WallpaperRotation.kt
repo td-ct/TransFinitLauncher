@@ -6,14 +6,70 @@ import android.net.Uri
 import android.os.Build
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.WallpaperInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicLong
+
+private val wallpaperRotationMutex = Mutex()
+private val wallpaperRotationGeneration = AtomicLong(0)
+
+fun invalidateWallpaperRotations() {
+    wallpaperRotationGeneration.incrementAndGet()
+}
+
+internal fun wallpaperInfoVisible(
+    source: String,
+    currentImageUrl: String,
+    info: WallpaperInfo?,
+): Boolean = PublicDomainWallpaper.isPublicDomainSource(source) &&
+    currentImageUrl.isNotBlank() && info?.imageUrl == currentImageUrl
+
+private fun clearWallpaperMetadata(prefs: Prefs) {
+    prefs.dailyWallpaperUrl = ""
+    prefs.setWallpaperInfo(null)
+}
 
 suspend fun rotateWallpaper(context: Context): Boolean {
+    val generation = wallpaperRotationGeneration.get()
+    return wallpaperRotationMutex.withLock {
+        if (generation != wallpaperRotationGeneration.get()) return@withLock false
+        val applied = rotateWallpaperLocked(context)
+        if (generation != wallpaperRotationGeneration.get()) {
+            val prefs = Prefs(context)
+            prefs.dailyWallpaperUrl = ""
+            prefs.setWallpaperInfo(null)
+            false
+        } else {
+            applied
+        }
+    }
+}
+
+private suspend fun rotateWallpaperLocked(context: Context): Boolean {
     val prefs = Prefs(context)
     when (prefs.wallpaperSource) {
-        Constants.WALLPAPER_SOURCE_COLOR -> return setSolidWallpaper(context, prefs.wallpaperColor)
-        Constants.WALLPAPER_SOURCE_CUSTOM -> return setCustomWallpaper(context, prefs.wallpaperCustomUri)
+        Constants.WALLPAPER_SOURCE_NONE -> {
+            val applied = setPlainWallpaperByTheme(context, prefs.appTheme)
+            prefs.dailyWallpaper = false
+            clearWallpaperMetadata(prefs)
+            prefs.lastWallpaperChange = 0L
+            return applied
+        }
+        Constants.WALLPAPER_SOURCE_COLOR -> {
+            clearWallpaperMetadata(prefs)
+            return setSolidWallpaper(context, prefs.wallpaperColor).also {
+                if (it) prefs.lastWallpaperChange = System.currentTimeMillis()
+            }
+        }
+        Constants.WALLPAPER_SOURCE_CUSTOM -> {
+            clearWallpaperMetadata(prefs)
+            return setCustomWallpaper(context, prefs.wallpaperCustomUri).also {
+                if (it) prefs.lastWallpaperChange = System.currentTimeMillis()
+            }
+        }
     }
     val frameColor = context.wallpaperFrameColor(prefs.wallpaperFrame)
     val candidates = PublicDomainWallpaper.getCandidates(
@@ -29,7 +85,7 @@ suspend fun rotateWallpaper(context: Context): Boolean {
         if (!setWallpaper(context, candidate.imageUrl, frameColor)) continue
         PublicDomainWallpaper.rememberUsed(candidate.imageUrl)
         prefs.dailyWallpaperUrl = candidate.imageUrl
-        prefs.setWallpaperInfo(candidate.info)
+        prefs.setWallpaperInfo(candidate.info.copy(imageUrl = candidate.imageUrl))
         prefs.lastWallpaperChange = System.currentTimeMillis()
         return true
     }
@@ -69,8 +125,63 @@ suspend fun setCustomWallpaper(context: Context, uriString: String): Boolean = w
 }
 
 suspend fun reapplyWallpaperFrame(context: Context): Boolean {
-    val prefs = Prefs(context)
-    val url = prefs.dailyWallpaperUrl
-    if (url.isBlank()) return false
-    return setWallpaper(context, url, context.wallpaperFrameColor(prefs.wallpaperFrame))
+    val generation = wallpaperRotationGeneration.get()
+    return wallpaperRotationMutex.withLock {
+        if (generation != wallpaperRotationGeneration.get()) return@withLock false
+        val prefs = Prefs(context)
+        val url = prefs.dailyWallpaperUrl
+        if (url.isBlank()) false else setWallpaper(context, url, context.wallpaperFrameColor(prefs.wallpaperFrame))
+    }
+}
+
+suspend fun reapplyCurrentWallpaper(context: Context): Boolean {
+    val generation = wallpaperRotationGeneration.get()
+    return wallpaperRotationMutex.withLock {
+        if (generation != wallpaperRotationGeneration.get()) return@withLock false
+        val prefs = Prefs(context)
+        val applied = when (prefs.wallpaperSource) {
+            Constants.WALLPAPER_SOURCE_NONE -> {
+                val applied = setPlainWallpaperByTheme(context, prefs.appTheme)
+                prefs.dailyWallpaper = false
+                clearWallpaperMetadata(prefs)
+                prefs.lastWallpaperChange = 0L
+                applied
+            }
+            Constants.WALLPAPER_SOURCE_COLOR -> {
+                clearWallpaperMetadata(prefs)
+                setSolidWallpaper(context, prefs.wallpaperColor)
+            }
+            Constants.WALLPAPER_SOURCE_CUSTOM -> {
+                clearWallpaperMetadata(prefs)
+                setCustomWallpaper(context, prefs.wallpaperCustomUri)
+            }
+            else -> {
+                val url = prefs.dailyWallpaperUrl
+                if (url.isBlank()) {
+                    prefs.setWallpaperInfo(null)
+                    false
+                } else {
+                    val applied = setWallpaper(context, url, context.wallpaperFrameColor(prefs.wallpaperFrame))
+                    if (!applied || prefs.getWallpaperInfo()?.imageUrl != url) prefs.setWallpaperInfo(null)
+                    applied
+                }
+            }
+        }
+        if (generation != wallpaperRotationGeneration.get()) {
+            clearWallpaperMetadata(prefs)
+            false
+        } else {
+            applied
+        }
+    }
+}
+
+suspend fun resetWallpaperMetadata(context: Context) {
+    wallpaperRotationMutex.withLock {
+        val prefs = Prefs(context)
+        prefs.dailyWallpaper = false
+        prefs.dailyWallpaperUrl = ""
+        prefs.setWallpaperInfo(null)
+        prefs.lastWallpaperChange = 0L
+    }
 }

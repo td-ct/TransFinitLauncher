@@ -296,20 +296,18 @@ fun getDefaultLauncherPackage(context: Context): String {
     } else "android"
 }
 
-fun setPlainWallpaperByTheme(context: Context, appTheme: Int) {
-    when (appTheme) {
-        AppCompatDelegate.MODE_NIGHT_YES -> setPlainWallpaper(context, android.R.color.black)
-        AppCompatDelegate.MODE_NIGHT_NO -> setPlainWallpaper(context, android.R.color.white)
-        else -> {
-            if (context.isDarkThemeOn())
-                setPlainWallpaper(context, android.R.color.black)
-            else setPlainWallpaper(context, android.R.color.white)
-        }
+fun setPlainWallpaperByTheme(context: Context, appTheme: Int): Boolean = when (appTheme) {
+    AppCompatDelegate.MODE_NIGHT_YES -> setPlainWallpaper(context, android.R.color.black)
+    AppCompatDelegate.MODE_NIGHT_NO -> setPlainWallpaper(context, android.R.color.white)
+    else -> {
+        if (context.isDarkThemeOn())
+            setPlainWallpaper(context, android.R.color.black)
+        else setPlainWallpaper(context, android.R.color.white)
     }
 }
 
-fun setPlainWallpaper(context: Context, color: Int) {
-    try {
+fun setPlainWallpaper(context: Context, color: Int): Boolean {
+    return try {
         val bitmap = createBitmap(1000, 2000)
         bitmap.eraseColor(context.getColor(color))
         val manager = WallpaperManager.getInstance(context)
@@ -319,8 +317,10 @@ fun setPlainWallpaper(context: Context, color: Int) {
         } else
             manager.setBitmap(bitmap)
         bitmap.recycle()
+        true
     } catch (e: Exception) {
         e.printStackTrace()
+        false
     }
 }
 

@@ -500,8 +500,9 @@ object DepartureAlarmClient {
         val seq: Int = -1,
         val afterMidnight: Boolean = false,
         val trainNumber: String = "",
+        val routeNumber: String = "",
     ) {
-        val displayLine: String get() = alarmLineLabel(line, trainNumber)
+        val displayLine: String get() = alarmLineLabel(line, trainNumber, routeNumber)
     }
 
     data class TripStop(
@@ -625,7 +626,7 @@ object DepartureAlarmClient {
             coords.flatMap { (la, lo) ->
                 requestWindows.map { window ->
                     val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=${window.time}" +
-                        "&dur=${window.durationMinutes}&limit=200&day=${window.day}&trainNumbers=1"
+                        "&dur=${window.durationMinutes}&limit=200&day=${window.day}&trainNumbers=1&routeNumbers=1"
                     async {
                         val json = getJson(url)
                         if (json != null && json.optBoolean("ok", true) == false)
@@ -637,7 +638,7 @@ object DepartureAlarmClient {
         }.flatten()
         val result = windows.toMutableList()
         if (result.isEmpty()) {
-            val swapped = getJson("${Constants.ALARM_BOARD_URL}?dep=$lon,$lat&t=00:00&dur=1440&limit=200$dayParam&trainNumbers=1")
+            val swapped = getJson("${Constants.ALARM_BOARD_URL}?dep=$lon,$lat&t=00:00&dur=1440&limit=200$dayParam&trainNumbers=1&routeNumbers=1")
             result.addAll(parseBoard(swapped))
         }
         return result.distinct()
@@ -662,7 +663,7 @@ object DepartureAlarmClient {
             coords.map { (la, lo) ->
                 async {
                     val url = "${Constants.ALARM_BOARD_URL}?dep=$la,$lo&t=${window.time}" +
-                        "&dur=${window.durationMinutes}&limit=200&day=${window.day}&trainNumbers=1"
+                        "&dur=${window.durationMinutes}&limit=200&day=${window.day}&trainNumbers=1&routeNumbers=1"
                     val json = getJson(url)
                     if (json == null) {
                         lastBoardError = "catalog failed"
@@ -754,7 +755,7 @@ object DepartureAlarmClient {
         var destinationFiltered = destination != null
         for ((cla, clo) in centers) {
             val json = getJson(
-                "${Constants.ALARM_BOARD_URL}?stopcatalog=$cla,$clo&days=$days$filters&trainNumbers=1"
+                "${Constants.ALARM_BOARD_URL}?stopcatalog=$cla,$clo&days=$days$filters&trainNumbers=1&routeNumbers=1"
             )
             if (json == null) {
                 lastBoardError = "catalog failed"
@@ -781,7 +782,7 @@ object DepartureAlarmClient {
         val results = coroutineScope {
             entries.map { (entry, label) ->
                 async {
-                    val json = getJson("${Constants.ALARM_BOARD_URL}?$entry&days=$days$filters&trainNumbers=1")
+                    val json = getJson("${Constants.ALARM_BOARD_URL}?$entry&days=$days$filters&trainNumbers=1&routeNumbers=1")
                     if (json == null || json.optBoolean("ok", true) == false) {
                         lastBoardError = json?.optString("msg")?.ifBlank { json.optString("code") } ?: "catalog failed"
                         legacyError = lastBoardError
@@ -845,6 +846,7 @@ object DepartureAlarmClient {
             seq = d.optInt("seq", -1),
             afterMidnight = afterMidnight,
             trainNumber = d.optString("trainNumber"),
+            routeNumber = d.optString("routeNumber"),
         )
     }
 
@@ -954,6 +956,7 @@ object DepartureAlarmClient {
                 cancelled = departure.optBoolean("cancelled", false) ||
                     departure.optString("status").contains("cancel", ignoreCase = true),
                 hasRealtime = hasRealtime,
+                routeNumber = departure.optString("routeNumber"),
             )
         }.distinct()
     }
@@ -970,7 +973,7 @@ object DepartureAlarmClient {
         val time = "%02d:%02d".format(start / 60, start % 60)
         val json = getJson(
             "${Constants.ALARM_BOARD_URL}?dep=$lat,$lon&t=$time&dur=$durationMinutes" +
-                "&limit=200&day=$day"
+                "&limit=200&day=$day&routeNumbers=1"
         )
         return parseDelfiLiveBoard(json, afterMidnight)
     }

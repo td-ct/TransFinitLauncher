@@ -140,6 +140,159 @@ class DepartureAlarmDialogsTest {
     }
 
     @Test
+    fun routeChoicesUsePublicNumbersWithoutReplacingRawLines() {
+        val passages = listOf(
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "109-trip",
+                routeNumber = "109",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "N7109-trip",
+                routeNumber = "N7109",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "Frankfurt - Lyon",
+                direction = "Basel SBB",
+                time = "09:20",
+                trip = "122-trip",
+                trainNumber = "000007",
+                routeNumber = "122",
+            ),
+        )
+
+        val choices = alarmRouteChoices(passages)
+        val prague = choices.filter { it.line == "Prague - Paris" }
+        val frankfurt = choices.single { it.line == "Frankfurt - Lyon" }
+
+        assertEquals(setOf("109", "N7109"), prague.map { it.routeNumber }.toSet())
+        assertEquals(setOf("109", "N7109"), prague.map { it.label }.toSet())
+        assertEquals("122", frankfurt.label)
+        assertEquals(listOf("7"), frankfurt.trainNumbers)
+    }
+
+    @Test
+    fun timeChoicesKeepDifferentRouteNumbersAtTheSameTime() {
+        val passages = listOf(
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "109-trip",
+                routeNumber = "109",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "N7109-trip",
+                routeNumber = "N7109",
+            ),
+        )
+
+        val choices = timeChoicesForDay(passages, "Prague - Paris", "Zurich")
+
+        assertEquals(setOf("109", "N7109"), choices.map { it.routeNumber }.toSet())
+        assertEquals(setOf("109-trip", "N7109-trip"), choices.map { it.trip }.toSet())
+        assertEquals(setOf("15:40 (109)", "15:40 (N7109)"), choices.map { it.label }.toSet())
+        assertEquals(
+            listOf("N7109-trip"),
+            timeChoicesForDay(passages, "Prague - Paris", "Zurich", "N7109").map { it.trip },
+        )
+    }
+
+    @Test
+    fun routeNumberBackfillRejectsAmbiguousPassages() {
+        val passages = listOf(
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "109-trip",
+                routeNumber = "109",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "N7109-trip",
+                routeNumber = "N7109",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "16:40",
+                trip = "later-N7109-trip",
+                routeNumber = "N7109",
+            ),
+        )
+
+        assertEquals(
+            "",
+            inferAlarmRouteNumber(passages, "Prague - Paris", "Zurich", "15:40"),
+        )
+        assertEquals(
+            "109",
+            inferAlarmRouteNumber(passages, "Prague - Paris", "Zurich", "15:40", routeNumber = "109"),
+        )
+        assertEquals(
+            "N7109",
+            inferAlarmRouteNumber(passages, "Prague - Paris", "Zurich", "16:40"),
+        )
+    }
+
+    @Test
+    fun editedTripUsesRouteNumberToDisambiguateSameLongName() {
+        val original = WatchedDeparture(
+            id = "prague",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Mannheim Hbf",
+            lat = 49.47949,
+            lon = 8.47037,
+            line = "Prague - Paris",
+            direction = "Zurich",
+            plannedTime = "15:40",
+            days = setOf(Calendar.FRIDAY),
+            tripId = "old",
+            routeNumber = "109",
+        )
+        val passages = listOf(
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "109-trip",
+                routeNumber = "109",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "Prague - Paris",
+                direction = "Zurich",
+                time = "15:40",
+                trip = "N7109-trip",
+                routeNumber = "N7109",
+            ),
+        )
+
+        assertEquals(
+            "109-trip",
+            editedTripId(original, Calendar.FRIDAY, "Prague - Paris", "Zurich", "15:40", passages, "", "109"),
+        )
+        assertEquals(
+            "N7109-trip",
+            editedTripId(original, Calendar.FRIDAY, "Prague - Paris", "Zurich", "15:40", passages, "", "N7109"),
+        )
+        assertEquals(
+            "",
+            editedTripId(original, Calendar.FRIDAY, "Prague - Paris", "Zurich", "15:40", emptyList(), "", "N7109"),
+        )
+    }
+
+    @Test
     fun listFilterIsCaseInsensitiveAndKeepsOriginalIndices() {
         val items = listOf("ICE 43 (104)", "IC 20 (4, 70)", "ICE 22", "RE70")
 
@@ -411,6 +564,8 @@ class DepartureAlarmDialogsTest {
         assertTrue(journeyPassageMatches(matching, departure))
         assertFalse(journeyPassageMatches(matching.copy(trainNumber = "000070"), departure))
         assertFalse(journeyPassageMatches(matching.copy(time = "17:05"), departure))
+        assertTrue(journeyPassageMatches(matching.copy(routeNumber = "109"), departure.copy(routeNumber = "109")))
+        assertFalse(journeyPassageMatches(matching.copy(routeNumber = "109"), departure.copy(routeNumber = "N7109")))
     }
 
     @Test

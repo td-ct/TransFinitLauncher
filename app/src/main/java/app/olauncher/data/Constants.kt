@@ -58,6 +58,7 @@ object Constants {
     const val WALL_TYPE_DARK = "dark"
 
     const val WALLPAPER_SOURCE_LEGACY_OLAUNCHER = "default"
+    const val WALLPAPER_SOURCE_NONE = "none"
     const val WALLPAPER_SOURCE_OPENVERSE = "openverse"
     const val WALLPAPER_SOURCE_MET = "met"
     const val WALLPAPER_SOURCE_COLOR = "color"

@@ -154,6 +154,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         initObservers(viewModel)
+        viewModel.reconcileWallpaper()
         viewModel.getAppList()
         registerShortcutCallback()
         setupOrientation()

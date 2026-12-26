@@ -423,6 +423,59 @@ class DepartureAlarmClientTest {
     }
 
     @Test
+    fun catalogKeepsPublicRouteNumberSeparateFromLine() {
+        val json = JSONObject().put("days", JSONArray().put(JSONObject()
+            .put("day", "20261226")
+            .put("deps", JSONArray()
+                .put(JSONObject().apply {
+                    put("line", "Frankfurt - Lyon")
+                    put("routeNumber", "122")
+                    put("dir", "Basel SBB")
+                    put("dep", "09:20")
+                    put("depMin", 560)
+                    put("trip", 2807371)
+                })
+                .put(JSONObject().apply {
+                    put("line", "ICE 43")
+                    put("routeNumber", "43")
+                    put("trainNumber", "000104")
+                    put("dir", "Hamburg-Altona")
+                    put("dep", "17:33")
+                    put("depMin", 1053)
+                    put("trip", 1007555)
+                }))))
+
+        val passages = DepartureAlarmClient.parseCatalogDays(json).getValue("20261226").associateBy { it.trip }
+        val bus = passages.getValue("2807371")
+        val rail = passages.getValue("1007555")
+
+        assertEquals("Frankfurt - Lyon", bus.line)
+        assertEquals("122", bus.routeNumber)
+        assertEquals("122", bus.displayLine)
+        assertEquals("ICE 43", rail.line)
+        assertEquals("43", rail.routeNumber)
+        assertEquals("ICE 43 (104)", rail.displayLine)
+    }
+
+    @Test
+    fun liveBoardReadsOptionalRouteNumber() {
+        val json = JSONObject().put("deps", JSONArray().put(JSONObject().apply {
+            put("line", "Frankfurt - Lyon")
+            put("routeNumber", "122")
+            put("dir", "Basel SBB")
+            put("dep", "09:20")
+            put("depMin", 560)
+            put("trip", 2807371)
+            put("dly", JSONObject.NULL)
+        }))
+
+        val entry = DepartureAlarmClient.parseDelfiLiveBoard(json).single()
+
+        assertEquals("122", entry.routeNumber)
+        assertEquals("Frankfurt - Lyon", entry.line)
+    }
+
+    @Test
     fun stationSearchKeepsDistantHamburgStationsSeparate() {
         val airport = DepartureAlarmClient.StopInfo(
             id = "airport",

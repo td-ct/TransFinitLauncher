@@ -46,6 +46,56 @@ class DepartureAlarmTest {
     }
 
     @Test
+    fun routeNumberDisambiguatesLiveBoardEntries() {
+        val departure = watched.copy(
+            line = "Prague - Paris",
+            direction = "Zurich",
+            routeNumber = "N7109",
+        )
+        val board = listOf(
+            BoardEntry(
+                line = "Prague - Paris",
+                delaySeconds = 0,
+                plannedTime = "18:05",
+                direction = "Zurich",
+                routeNumber = "109",
+            ),
+            BoardEntry(
+                line = "Prague - Paris",
+                delaySeconds = 0,
+                plannedTime = "18:05",
+                direction = "Zurich",
+                cancelled = true,
+                routeNumber = "N7109",
+            ),
+            BoardEntry(
+                line = "Prague - Paris",
+                delaySeconds = 0,
+                plannedTime = "18:05",
+                direction = "Zurich",
+            ),
+        )
+
+        assertEquals(
+            AlarmStatus.SEVERE,
+            evaluateDeparture(board, departure, nowMinutes = 18 * 60, horizonMinutes = 60),
+        )
+        assertEquals(
+            AlarmStatus.ON_TIME,
+            evaluateDeparture(board, departure.copy(routeNumber = "109"), nowMinutes = 18 * 60, horizonMinutes = 60),
+        )
+        assertEquals(
+            AlarmStatus.ON_TIME,
+            evaluateDeparture(
+                listOf(BoardEntry("Prague - Paris", 0, "18:05", direction = "Zurich")),
+                departure,
+                nowMinutes = 18 * 60,
+                horizonMinutes = 60,
+            ),
+        )
+    }
+
+    @Test
     fun emptyBoardIsUnknownInsteadOfCancelled() {
         assertEquals(AlarmStatus.NONE, evaluateDeparture(emptyList(), watched, nowMinutes = 18 * 60, horizonMinutes = 60))
     }
@@ -120,6 +170,11 @@ class DepartureAlarmTest {
         assertEquals("ICE 43", alarmLineLabel("ICE 43", ""))
         assertEquals("104", alarmLineLabel("", "000104"))
         assertEquals("ICE 43 (ICE104)", alarmLineLabel("ICE 43", "ICE104"))
+        assertEquals("122", alarmLineLabel("Frankfurt - Lyon", "", "122"))
+        assertEquals("027", alarmLineLabel("Amsterdam/Groningen/Essen - Mun", "", "027"))
+        assertEquals("109", alarmLineLabel("Prague - Paris", "", "109"))
+        assertEquals("N7109", alarmLineLabel("Prague - Paris", "", "N7109"))
+        assertEquals("ICE 43 (104)", alarmLineLabel("ICE 43", "000104", "43"))
         assertEquals("17:04 (4)", alarmTimeLabel("17:04", "000004"))
         assertEquals("17:04", alarmTimeLabel("17:04", ""))
     }
@@ -324,6 +379,21 @@ class DepartureAlarmTest {
             worstStatus(listOf(AlarmStatus.ON_TIME, AlarmStatus.MINOR, AlarmStatus.SEVERE)),
         )
         assertEquals(AlarmStatus.NONE, worstStatus(emptyList()))
+    }
+
+    @Test
+    fun routeNumberCodecPreservesRawValue() {
+        val departure = watched.copy(
+            line = "Amsterdam/Groningen/Essen - Mun",
+            routeNumber = "027",
+            trainNumber = "000104",
+        )
+
+        val decoded = DepartureAlarmCodec.decode(DepartureAlarmCodec.encode(listOf(departure)))
+
+        assertEquals(listOf(departure), decoded)
+        assertEquals("027", decoded.single().routeNumber)
+        assertEquals("027 (104)", decoded.single().displayLine)
     }
 
     @Test

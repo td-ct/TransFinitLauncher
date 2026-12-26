@@ -44,6 +44,7 @@ import app.olauncher.helper.AppLog
 import app.olauncher.helper.ImportPending
 import app.olauncher.helper.DepartureAlarmClient
 import app.olauncher.helper.PublicDomainWallpaper
+import app.olauncher.helper.invalidateWallpaperRotations
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.copyToClipboard
 import app.olauncher.helper.dpToPx
@@ -599,6 +600,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun showWallpaperSourceMenu(anchor: View) {
         val sources = listOf(
+            Constants.WALLPAPER_SOURCE_NONE,
             Constants.WALLPAPER_SOURCE_OPENVERSE,
             Constants.WALLPAPER_SOURCE_MET,
             Constants.WALLPAPER_SOURCE_COLOR,
@@ -869,13 +871,18 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             prefs.appTheme = AppCompatDelegate.MODE_NIGHT_YES
             setPlainWallpaper(requireContext(), android.R.color.black)
         }
-        if (!prefs.dailyWallpaper) return
         prefs.dailyWallpaper = false
         populateWallpaperText()
         viewModel.cancelWallpaperWorker()
     }
 
     private fun toggleDailyWallpaperUpdate() {
+        if (!prefs.dailyWallpaper && prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_NONE) {
+            populateWallpaperText()
+            viewModel.cancelWallpaperWorker()
+            viewModel.rotateWallpaperNow()
+            return
+        }
         prefs.dailyWallpaper = !prefs.dailyWallpaper
         populateWallpaperText()
         if (prefs.dailyWallpaper) {
@@ -1298,9 +1305,25 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             resources.getQuantityString(R.plurals.wallpaper_interval_minutes, minutes, minutes)
 
     private fun updateWallpaperSource(source: String) {
+        if (source == Constants.WALLPAPER_SOURCE_NONE) {
+            if (prefs.wallpaperSource == source && !prefs.dailyWallpaper) {
+                viewModel.rotateWallpaperNow()
+                return
+            }
+            prefs.wallpaperSource = source
+            prefs.wallpaperCategory = PublicDomainWallpaper.ANY_CATEGORY
+            populateWallpaperText()
+            viewModel.cancelWallpaperWorker()
+            viewModel.rotateWallpaperNow()
+            return
+        }
         if (prefs.wallpaperSource == source) return
+        invalidateWallpaperRotations()
         prefs.wallpaperSource = source
         prefs.wallpaperCategory = PublicDomainWallpaper.ANY_CATEGORY
+        prefs.dailyWallpaperUrl = ""
+        prefs.setWallpaperInfo(null)
+        prefs.lastWallpaperChange = 0L
         populateWallpaperText()
         updateWallpaperWorker()
     }

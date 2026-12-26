@@ -77,6 +77,7 @@ object PublicDomainWallpaper {
 
     @StringRes
     fun sourceLabel(source: String): Int = when (source) {
+        Constants.WALLPAPER_SOURCE_NONE -> R.string.wallpaper_source_none
         Constants.WALLPAPER_SOURCE_MET -> R.string.wallpaper_source_met
         Constants.WALLPAPER_SOURCE_COLOR -> R.string.wallpaper_source_color
         Constants.WALLPAPER_SOURCE_CUSTOM -> R.string.wallpaper_source_custom

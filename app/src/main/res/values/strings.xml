@@ -263,6 +263,7 @@
     <string name="shortcut_not_found">Shortcut not found</string>
     <string name="unable_to_open_shortcut">Unable to open shortcut</string>
     <string name="wallpaper_source">Wallpaper source</string>
+    <string name="wallpaper_source_none">No wallpaper (plain colour)</string>
     <string name="wallpaper_source_openverse">Openverse</string>
     <string name="wallpaper_source_met">The Met</string>
     <string name="wallpaper_source_color">Solid colour</string>

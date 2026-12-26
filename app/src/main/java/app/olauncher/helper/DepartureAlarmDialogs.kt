@@ -36,6 +36,7 @@ import app.olauncher.data.departureRemainingMinutes
 import app.olauncher.data.automaticSourceForLine
 import app.olauncher.data.displayTrainNumber
 import app.olauncher.data.alarmTimeLabel
+import app.olauncher.data.alarmLineLabel
 import app.olauncher.data.isDepartureInObservationWindow
 import app.olauncher.data.isRailLine
 import app.olauncher.data.kvgSourceForLine
@@ -125,7 +126,8 @@ internal fun journeyPassageMatches(
     normLine(passage.line) == normLine(departure.line) &&
     dirMatch(departure.direction, passage.direction) &&
     (departure.trainNumber.isBlank() ||
-        displayTrainNumber(passage.trainNumber) == displayTrainNumber(departure.trainNumber))
+        displayTrainNumber(passage.trainNumber) == displayTrainNumber(departure.trainNumber)) &&
+    (departure.routeNumber.isBlank() || passage.routeNumber.trim() == departure.routeNumber.trim())
 
 internal fun stopSelectionNeedsClear(selectedName: String?, query: String): Boolean =
     selectedName != null && !query.trim().equals(selectedName.trim(), ignoreCase = true)
@@ -147,8 +149,22 @@ internal data class AlarmTimeChoice(
     val time: String,
     val trainNumber: String,
     val trip: String,
+    val routeNumber: String = "",
 ) {
-    val label: String get() = alarmTimeLabel(time, trainNumber)
+    val label: String
+        get() {
+            val base = alarmTimeLabel(time, trainNumber)
+            val route = routeNumber.trim()
+            return if (trainNumber.isBlank() && route.isNotEmpty()) "$base ($route)" else base
+        }
+}
+
+internal data class AlarmRouteChoice(
+    val line: String,
+    val routeNumber: String,
+    val trainNumbers: List<String>,
+) {
+    val label: String get() = alarmLineLabel(line, "", routeNumber)
 }
 
 internal fun alarmRouteNumbers(trainNumbers: List<String>): List<String> =
@@ -157,8 +173,35 @@ internal fun alarmRouteNumbers(trainNumbers: List<String>): List<String> =
         .distinct()
         .sortedWith(::compareLines)
 
-internal fun alarmRouteLabel(line: String, trainNumbers: List<String>): String {
-    val route = line.trim()
+internal fun alarmRouteChoices(
+    passages: List<DepartureAlarmClient.Passage>,
+): List<AlarmRouteChoice> = passages.groupBy { it.line to it.routeNumber }.map { (key, group) ->
+    AlarmRouteChoice(
+        line = key.first,
+        routeNumber = key.second.trim(),
+        trainNumbers = alarmRouteNumbers(group.map { it.trainNumber }),
+    )
+}.sortedWith { a, b -> compareLines(a.label, b.label) }
+
+internal fun inferAlarmRouteNumber(
+    passages: List<DepartureAlarmClient.Passage>,
+    line: String,
+    direction: String,
+    time: String,
+    trainNumber: String = "",
+    routeNumber: String = "",
+): String {
+    val wantedTrainNumber = displayTrainNumber(trainNumber)
+    val routes = passages.filter {
+        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == time &&
+            (routeNumber.isBlank() || it.routeNumber.trim() == routeNumber.trim()) &&
+            (wantedTrainNumber.isEmpty() || displayTrainNumber(it.trainNumber) == wantedTrainNumber)
+    }.map { it.routeNumber.trim() }.filter { it.isNotEmpty() }.distinct()
+    return routes.singleOrNull().orEmpty()
+}
+
+internal fun alarmRouteLabel(line: String, trainNumbers: List<String>, routeNumber: String = ""): String {
+    val route = alarmLineLabel(line, "", routeNumber)
     val numbers = alarmRouteNumbers(trainNumbers)
     return if (numbers.isEmpty()) route else "$route (${numbers.joinToString(", ")})"
 }
@@ -210,15 +253,18 @@ internal fun editedTripId(
     plannedTime: String,
     passages: List<DepartureAlarmClient.Passage>,
     trainNumber: String? = null,
+    routeNumber: String? = null,
 ): String {
     val selectedNumber = displayTrainNumber(trainNumber.orEmpty())
     val fromCatalog = passages.firstOrNull {
         normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == plannedTime &&
-            (trainNumber == null || displayTrainNumber(it.trainNumber) == selectedNumber)
+            (trainNumber == null || displayTrainNumber(it.trainNumber) == selectedNumber) &&
+            (routeNumber.isNullOrBlank() || it.routeNumber.trim() == routeNumber.trim())
     }?.trip.orEmpty()
     if (fromCatalog.isNotBlank()) return fromCatalog
     if (original == null || day !in original.days || original.plannedTime != plannedTime ||
         normLine(original.line) != normLine(line) || original.direction != direction ||
+        (!routeNumber.isNullOrBlank() && original.routeNumber.trim() != routeNumber.trim()) ||
         (trainNumber != null && (original.trainNumber.isNotBlank() || selectedNumber.isNotBlank()) &&
             displayTrainNumber(original.trainNumber) != selectedNumber)
     ) return ""
@@ -743,12 +789,16 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
     var stop: DepartureAlarmClient.StopInfo? = existing?.let(::departureStopInfo)
     var routeLine: String = existing?.line.orEmpty()
     var line: String = existing?.line.orEmpty()
+    var routeNumber: String = existing?.routeNumber.orEmpty()
     var direction: String = existing?.direction.orEmpty()
     val dayTimes = mutableMapOf<Int, String>().apply {
         if (existing != null) existing.days.forEach { put(it, existing.plannedTime) }
     }
     val dayTrainNumbers = mutableMapOf<Int, String>().apply {
         if (existing != null) existing.days.forEach { put(it, existing.trainNumber) }
+    }
+    val dayRouteNumbers = mutableMapOf<Int, String>().apply {
+        if (existing != null) existing.days.forEach { put(it, existing.routeNumber) }
     }
     var currentDay: Int = existing?.days?.firstOrNull() ?: Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
     val selectedDays = mutableSetOf<Int>().apply {
@@ -841,6 +891,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     time = existing.plannedTime,
                     trip = existing.tripId,
                     trainNumber = existing.trainNumber,
+                    routeNumber = existing.routeNumber,
                 ),
             )
         }
@@ -862,7 +913,10 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
             lineRow.setText(getString(R.string.alarm_line) + if (boardLoading || lineCount == 0) "" else " ($lineCount)")
         if (direction.isEmpty()) {
             val dirCount = if (line.isBlank()) 0 else allPassages()
-                .filter { normLine(it.line) == normLine(line) }.map { it.direction }.distinct().size
+                .filter {
+                    normLine(it.line) == normLine(line) &&
+                        (routeNumber.isBlank() || it.routeNumber == routeNumber)
+                }.map { it.direction }.distinct().size
             directionRow.setText(getString(R.string.alarm_direction) +
                 if (boardLoading || line.isBlank() || dirCount == 0) "" else " ($dirCount)")
         }
@@ -876,9 +930,11 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         nightJob?.cancel()
         routeLine = ""
         line = ""
+        routeNumber = ""
         direction = ""
         dayTimes.clear()
         dayTrainNumbers.clear()
+        dayRouteNumbers.clear()
         selectedDays.clear()
         dayPassageCache.clear()
         nightLoadedDays.clear()
@@ -899,6 +955,29 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
     fun applyCatalog(catalog: Map<String, List<DepartureAlarmClient.Passage>>) {
         dayPassageCache.clear()
         catalog.forEach { (day, passages) -> dayPassageCache[day] = passages }
+        if (line.isNotBlank()) {
+            existing?.days?.forEach { day ->
+                if (dayRouteNumbers[day].isNullOrBlank()) {
+                    val inferred = inferAlarmRouteNumber(
+                        dayPassageCache[dayParam(day)].orEmpty(),
+                        line,
+                        direction,
+                        dayTimes[day].orEmpty(),
+                        dayTrainNumbers[day].orEmpty(),
+                        routeNumber,
+                    )
+                    if (inferred.isNotEmpty()) dayRouteNumbers[day] = inferred
+                }
+            }
+            if (routeNumber.isBlank()) {
+                val resolvedRoutes = existing?.days.orEmpty().mapNotNull { day ->
+                    dayRouteNumbers[day]?.trim()?.takeIf { it.isNotEmpty() }
+                }.distinct()
+                if (resolvedRoutes.size == 1) routeNumber = resolvedRoutes.single()
+            }
+            val displayedRoute = routeNumber.ifBlank { dayRouteNumbers[currentDay].orEmpty() }
+            lineRow.setText(alarmLineLabel(line, "", displayedRoute))
+        }
         boardLoading = false
         lineSpinner?.visibility = View.GONE
         directionSpinner?.visibility = View.GONE
@@ -1083,23 +1162,28 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         dayPassageCache[dayParam(day)].orEmpty(),
         line,
         direction,
+        routeNumber,
     )
 
     fun setDayChoice(day: Int, choice: AlarmTimeChoice?) {
         if (choice == null) {
             dayTimes.remove(day)
             dayTrainNumbers.remove(day)
+            dayRouteNumbers.remove(day)
         } else {
             dayTimes[day] = choice.time
             dayTrainNumbers[day] = choice.trainNumber
+            dayRouteNumbers[day] = choice.routeNumber
         }
     }
 
     fun selectedChoiceIndex(choices: List<AlarmTimeChoice>, day: Int): Int {
         val time = dayTimes[day].orEmpty()
         val number = displayTrainNumber(dayTrainNumbers[day].orEmpty())
+        val selectedRouteNumber = dayRouteNumbers[day].orEmpty()
         return choices.indexOfFirst {
-            it.time == time && displayTrainNumber(it.trainNumber) == number
+            it.time == time && displayTrainNumber(it.trainNumber) == number &&
+                (selectedRouteNumber.isBlank() || it.routeNumber == selectedRouteNumber)
         }
     }
 
@@ -1308,41 +1392,40 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     }
                     val sel = dayTimes[currentDay].orEmpty()
                     val selectedNumber = displayTrainNumber(dayTrainNumbers[currentDay].orEmpty())
+                    val selectedRouteNumber = dayRouteNumbers[currentDay].orEmpty()
                     timeLabel?.text = alarmTimeLabel(sel, dayTrainNumbers[currentDay].orEmpty())
                     val stationPlatforms = maxOf(stop?.platformNrs?.size ?: 0, stop?.pointNrs?.size ?: 0)
                     val showLabel = stationPlatforms > 4 || isRailLine(routeLine.ifBlank { line })
                     val plat = if (sel.isEmpty() || !showLabel) null else dayPassageCache[dayParam(currentDay)]?.firstOrNull {
                         normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == sel &&
-                            (selectedNumber.isEmpty() || displayTrainNumber(it.trainNumber) == selectedNumber)
+                            (selectedNumber.isEmpty() || displayTrainNumber(it.trainNumber) == selectedNumber) &&
+                            (selectedRouteNumber.isBlank() || it.routeNumber == selectedRouteNumber)
                     }?.platform?.takeIf { it.isNotBlank() }
                     platformLabel?.text = plat?.let { "Steig $it" }.orEmpty()
                 }
                 lineRow = pickerRow(R.string.alarm_line).apply {
-                    if (line.isNotEmpty()) setText(line)
+                    if (line.isNotEmpty()) setText(alarmLineLabel(line, "", routeNumber))
                     setOnClickListener { _ ->
                         if (boardLoading) {
                             requireContext().showToast(R.string.alarm_loading)
                             return@setOnClickListener
                         }
-                        val lines = allPassages()
-                            .groupBy { it.line }
-                            .map { (route, passages) ->
-                                route to alarmRouteNumbers(passages.map { it.trainNumber })
-                            }
-                            .sortedWith { a, b -> compareLines(a.first, b.first) }
+                        val lines = alarmRouteChoices(allPassages())
                         showListDialog(
                             R.string.alarm_line,
-                            lines.map { it.first },
-                            alarmRouteDetails(lines),
+                            lines.map { it.label },
+                            alarmRouteDetails(lines.map { it.line to it.trainNumbers }),
                         ) { index ->
                             val selected = lines.getOrNull(index) ?: return@showListDialog
-                            routeLine = selected.first
-                            line = selected.first
-                            setText(line)
+                            routeLine = selected.line
+                            line = selected.line
+                            routeNumber = selected.routeNumber
+                            setText(selected.label)
                             applyAutomaticSource()
                             direction = ""
                             dayTimes.clear()
                             dayTrainNumbers.clear()
+                            dayRouteNumbers.clear()
                             selectedDays.clear()
                             refreshDaysHook?.invoke()
                             directionRow.setText(R.string.alarm_direction)
@@ -1372,13 +1455,16 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                             requireContext().showToast(R.string.alarm_loading)
                             return@setOnClickListener
                         }
-                        val dirs = allPassages().filter { normLine(it.line) == normLine(line) }
-                            .map { it.direction }.distinct().sorted()
+                        val dirs = allPassages().filter {
+                            normLine(it.line) == normLine(line) &&
+                                (routeNumber.isBlank() || it.routeNumber == routeNumber)
+                        }.map { it.direction }.distinct().sorted()
                         showListDialog(R.string.alarm_direction, dirs) { index ->
                             direction = dirs.getOrNull(index).orEmpty()
                             setText(direction)
                             dayTimes.clear()
                             dayTrainNumbers.clear()
+                            dayRouteNumbers.clear()
                             selectedDays.clear()
                             refreshDaysHook?.invoke()
                             refreshTimeRow()
@@ -1526,6 +1612,11 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
             val watchedList = validDays.mapIndexed { index, day ->
                 val plannedTime = dayTimes[day].orEmpty()
                 val trainNumber = dayTrainNumbers[day].orEmpty()
+                val selectedRouteNumber = if (dayRouteNumbers.containsKey(day)) {
+                    dayRouteNumbers[day].orEmpty()
+                } else {
+                    routeNumber
+                }
                 WatchedDeparture(
                     id = if (existing != null && index == 0) existing.id else UUID.randomUUID().toString(),
                     source = source,
@@ -1535,6 +1626,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     lon = if (selected.lon.isNaN()) 0.0 else selected.lon,
                     line = routeLine,
                     trainNumber = trainNumber,
+                    routeNumber = selectedRouteNumber,
                     direction = direction,
                     destination = destination.ifBlank { direction },
                     destLat = destLat,
@@ -1549,6 +1641,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                         plannedTime,
                         dayPassageCache[dayParam(day)].orEmpty(),
                         trainNumber,
+                        selectedRouteNumber,
                     ),
                 )
             }
@@ -1617,17 +1710,20 @@ internal fun timeChoicesForDay(
     passages: List<DepartureAlarmClient.Passage>,
     line: String,
     direction: String,
+    routeNumber: String = "",
 ): List<AlarmTimeChoice> {
     if (line.isBlank() || direction.isBlank()) return emptyList()
     return passages.filter {
-        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
+        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) &&
+            (routeNumber.isBlank() || it.routeNumber == routeNumber)
     }.map {
-        AlarmTimeChoice(it.time, it.trainNumber, it.trip)
+        AlarmTimeChoice(it.time, it.trainNumber, it.trip, it.routeNumber)
     }.distinctBy {
-        it.time to displayTrainNumber(it.trainNumber)
+        Triple(it.time, displayTrainNumber(it.trainNumber), it.routeNumber)
     }.sortedWith { a, b ->
         compareLines(a.time, b.time).takeIf { it != 0 }
-            ?: compareLines(displayTrainNumber(a.trainNumber), displayTrainNumber(b.trainNumber))
+            ?: compareLines(displayTrainNumber(a.trainNumber), displayTrainNumber(b.trainNumber)).takeIf { it != 0 }
+            ?: compareLines(a.routeNumber, b.routeNumber)
     }
 }
 

@@ -15,6 +15,7 @@ data class BoardEntry(
     val tripDirection: String = "",
     val cancelled: Boolean = false,
     val hasRealtime: Boolean = true,
+    val routeNumber: String = "",
 )
 
 fun displayTrainNumber(trainNumber: String): String {
@@ -26,8 +27,9 @@ fun displayTrainNumber(trainNumber: String): String {
     }
 }
 
-fun alarmLineLabel(line: String, trainNumber: String): String {
-    val route = line.trim()
+fun alarmLineLabel(line: String, trainNumber: String, routeNumber: String = ""): String {
+    val publicRoute = routeNumber.trim()
+    val route = if (publicRoute.isNotEmpty() && !isRailLine(line)) publicRoute else line.trim()
     val number = displayTrainNumber(trainNumber)
     if (number.isEmpty()) return route
     if (route.isEmpty()) return number
@@ -63,8 +65,9 @@ data class WatchedDeparture(
     val destLat: Double = 0.0,
     val destLon: Double = 0.0,
     val trainNumber: String = "",
+    val routeNumber: String = "",
 ) {
-    val displayLine: String get() = alarmLineLabel(line, trainNumber)
+    val displayLine: String get() = alarmLineLabel(line, trainNumber, routeNumber)
 
     fun runsOn(calendarDay: Int): Boolean = days.contains(calendarDay)
 }
@@ -259,7 +262,15 @@ internal fun departureCandidates(
 ): List<Pair<Int, BoardEntry>> {
     val wantedLine = watched.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
     fun lineOf(entry: BoardEntry) = entry.line.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
-    return entries.filter { lineOf(it) == wantedLine }
+    val lineMatches = entries.filter { lineOf(it) == wantedLine }
+    val wantedRoute = watched.routeNumber.trim()
+    val routeMatches = if (wantedRoute.isEmpty()) {
+        lineMatches
+    } else {
+        val exact = lineMatches.filter { it.routeNumber.trim() == wantedRoute }
+        if (exact.isNotEmpty()) exact else lineMatches.filter { it.routeNumber.isBlank() }
+    }
+    return routeMatches
         .mapNotNull { entry -> parseHhMm(entry.plannedTime)?.let { time -> kotlin.math.abs(time - planned) to entry } }
         .filter { (delta, _) -> delta <= 5 }
 }
@@ -326,6 +337,7 @@ object DepartureAlarmCodec {
     private const val KEY_DEST_LAT = "destlat"
     private const val KEY_DEST_LON = "destlon"
     private const val KEY_TRAIN_NUMBER = "trainnumber"
+    private const val KEY_ROUTE_NUMBER = "routenumber"
 
     fun encode(list: List<WatchedDeparture>): String {
         val array = JSONArray()
@@ -346,6 +358,7 @@ object DepartureAlarmCodec {
                 if (watched.destLat != 0.0) put(KEY_DEST_LAT, watched.destLat)
                 if (watched.destLon != 0.0) put(KEY_DEST_LON, watched.destLon)
                 if (watched.trainNumber.isNotBlank()) put(KEY_TRAIN_NUMBER, watched.trainNumber)
+                if (watched.routeNumber.isNotBlank()) put(KEY_ROUTE_NUMBER, watched.routeNumber)
             })
         }
         return array.toString()
@@ -375,6 +388,7 @@ object DepartureAlarmCodec {
                     destLat = json.optDouble(KEY_DEST_LAT, 0.0),
                     destLon = json.optDouble(KEY_DEST_LON, 0.0),
                     trainNumber = json.optString(KEY_TRAIN_NUMBER),
+                    routeNumber = json.optString(KEY_ROUTE_NUMBER),
                     days = days,
                 )
             }

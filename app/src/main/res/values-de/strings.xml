@@ -199,6 +199,7 @@
     <string name="unable_to_open_app_info">App-Informationen können nicht geöffnet werden</string>
     <string name="bold_font">Fette Schrift</string>
     <string name="wallpaper_source">Hintergrundbild-Quelle</string>
+    <string name="wallpaper_source_none">Kein Hintergrundbild (einfarbig)</string>
     <string name="wallpaper_source_openverse">Openverse</string>
     <string name="wallpaper_source_met">The Met</string>
     <string name="wallpaper_category">Hintergrundbild-Kategorie</string>

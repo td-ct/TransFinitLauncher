@@ -83,6 +83,7 @@ import app.olauncher.databinding.FragmentHomeBinding
 import app.olauncher.ui.widget.OutlinedTextView
 import app.olauncher.helper.DepartureAlarmClient
 import app.olauncher.helper.DepartureAlarmWorker
+import app.olauncher.helper.PublicDomainWallpaper
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.colorForStatus
 import app.olauncher.helper.scheduleNextAlarmRefresh
@@ -105,6 +106,7 @@ import app.olauncher.helper.showGroupNameDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.uninstall
 import app.olauncher.helper.showToast
+import app.olauncher.helper.wallpaperInfoVisible
 import app.olauncher.helper.applyTextStyle
 import app.olauncher.helper.textStyle
 import app.olauncher.listener.OnSwipeTouchListener
@@ -885,21 +887,31 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun requestWallpaperInfoIfMissing() {
         if (wallpaperInfoRequested) return
-        if (prefs.getWallpaperInfo() != null) return
+        if (wallpaperInfoVisible(prefs.wallpaperSource, prefs.dailyWallpaperUrl, prefs.getWallpaperInfo())) return
+        if (!prefs.dailyWallpaper || !PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) {
+            wallpaperInfoRequested = false
+            binding.wallpaperInfo.isVisible = false
+            return
+        }
         wallpaperInfoRequested = true
         viewModel.rotateWallpaperNow()
     }
 
     private fun populateWallpaperInfo() {
-        binding.wallpaperInfo.isVisible = true
+        val visible = wallpaperInfoVisible(
+            prefs.wallpaperSource,
+            prefs.dailyWallpaperUrl,
+            prefs.getWallpaperInfo(),
+        )
+        binding.wallpaperInfo.isVisible = visible
+        if (visible) wallpaperInfoRequested = false
         binding.dateTimeLayout.isVisible = true
     }
 
     private fun showWallpaperInfoDialog() {
         val info = prefs.getWallpaperInfo()
-        if (info == null) {
-            requireContext().showToast(R.string.wallpaper_info_loading)
-            viewModel.rotateWallpaperNow()
+        if (info == null || !wallpaperInfoVisible(prefs.wallpaperSource, prefs.dailyWallpaperUrl, info)) {
+            populateWallpaperInfo()
             return
         }
         val message = if (info.details.isBlank()) info.title else "${info.title}\n\n${info.details}"
