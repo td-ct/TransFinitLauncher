@@ -136,14 +136,12 @@ internal fun shouldRetryCatalogRequest(attempt: Int, error: String?): Boolean =
     attempt == 0 && !error.isNullOrBlank()
 
 internal fun shouldLoadNightSupplement(
-    passages: List<DepartureAlarmClient.Passage>,
     line: String,
+    direction: String,
     destinationSelected: Boolean,
     currentDay: Int,
     today: Int,
-): Boolean = !destinationSelected && line.isNotBlank() && currentDay == today && passages.any {
-    it.afterMidnight && normLine(it.line) == normLine(line)
-}
+): Boolean = !destinationSelected && line.isNotBlank() && direction.isNotBlank() && currentDay == today
 
 internal data class AlarmTimeChoice(
     val time: String,
@@ -1006,8 +1004,11 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     if (destinationStop == null && departureCatalogStationId == selected.id) {
                         departureCatalog = departureCatalog + (key to merged)
                     }
-                } else if (error != null) {
-                    requireContext().showToast(getString(R.string.alarm_load_failed, error))
+                } else {
+                    nightLoadedDays.remove(key)
+                    if (error != null) {
+                        requireContext().showToast(getString(R.string.alarm_load_failed, error))
+                    }
                 }
                 onDayLoaded?.invoke()
             }
@@ -1017,8 +1018,8 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
     fun supplementNightIfNeeded() {
         val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
         if (shouldLoadNightSupplement(
-                dayPassageCache.values.flatten(),
                 line,
+                direction,
                 destinationStop != null,
                 currentDay,
                 today,
@@ -1136,6 +1137,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     departureCatalogComplete = true
                 }
                 applyCatalog(resultCatalog)
+                supplementNightIfNeeded()
                 if (resultCatalog.values.all { it.isEmpty() }) {
                     requireContext().showToast(R.string.alarm_no_results)
                 }
@@ -1430,7 +1432,6 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                             refreshDaysHook?.invoke()
                             directionRow.setText(R.string.alarm_direction)
                             refreshTimeRow()
-                            supplementNightIfNeeded()
                         }
                     }
                 }
@@ -1468,6 +1469,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                             selectedDays.clear()
                             refreshDaysHook?.invoke()
                             refreshTimeRow()
+                            supplementNightIfNeeded()
                         }
                     }
                 }

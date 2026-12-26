@@ -569,15 +569,63 @@ class DepartureAlarmDialogsTest {
     }
 
     @Test
-    fun nightSupplementRequiresSelectedNightLineAndCurrentDay() {
-        val night = passage("N22", "00:40", "Klausdorf Ritzebeker Weg")
-            .copy(afterMidnight = true)
-        val day = passage("22", "08:00", "Klausdorf Ritzebeker Weg")
+    fun nightSupplementRequiresConnectionAndCurrentDayButNoCatalogNightEntry() {
+        assertTrue(shouldLoadNightSupplement("N22", "Klausdorf Ritzebeker Weg", false, 1, 1))
+        assertTrue(shouldLoadNightSupplement("ICE 43", "Hamburg-Altona", false, 1, 1))
+        assertFalse(shouldLoadNightSupplement("", "Klausdorf Ritzebeker Weg", false, 1, 1))
+        assertFalse(shouldLoadNightSupplement("N22", "", false, 1, 1))
+        assertFalse(shouldLoadNightSupplement("N22", "Klausdorf Ritzebeker Weg", true, 1, 1))
+        assertFalse(shouldLoadNightSupplement("N22", "Klausdorf Ritzebeker Weg", false, 2, 1))
+    }
 
-        assertTrue(shouldLoadNightSupplement(listOf(night, day), "N22", false, 2, 2))
-        assertFalse(shouldLoadNightSupplement(listOf(night, day), "22", false, 2, 2))
-        assertFalse(shouldLoadNightSupplement(listOf(night, day), "N22", true, 2, 2))
-        assertFalse(shouldLoadNightSupplement(listOf(night, day), "N22", false, 3, 2))
-        assertFalse(shouldLoadNightSupplement(listOf(night, day), "", false, 2, 2))
+    @Test
+    fun nightTimeChoicesKeepAllDeparturesWithBlankTrainNumbers() {
+        val passages = listOf(
+            DepartureAlarmClient.Passage(
+                line = "N22",
+                direction = "Klausdorf Ritzebeker Weg",
+                time = "23:40",
+                trip = "3344582",
+                routeNumber = "N22",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "N22",
+                direction = "Klausdorf Ritzebeker Weg",
+                time = "00:40",
+                trip = "3344584",
+                afterMidnight = true,
+                routeNumber = "N22",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "N22",
+                direction = "Klausdorf Ritzebeker Weg",
+                time = "01:40",
+                trip = "3344586",
+                afterMidnight = true,
+                routeNumber = "N22",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "N22",
+                direction = "Klausdorf Ritzebeker Weg",
+                time = "02:40",
+                trip = "3344588",
+                afterMidnight = true,
+                routeNumber = "N22",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "N22",
+                direction = "Klausdorf Ritzebeker Weg",
+                time = "03:35",
+                trip = "3344590",
+                afterMidnight = true,
+                routeNumber = "N22",
+            ),
+        )
+
+        val choices = timeChoicesForDay(passages, "N22", "Klausdorf Ritzebeker Weg", "N22")
+
+        assertEquals(listOf("00:40", "01:40", "02:40", "03:35", "23:40"), choices.map { it.time })
+        assertEquals(listOf("3344584", "3344586", "3344588", "3344590", "3344582"), choices.map { it.trip })
+        assertTrue(choices.all { it.trainNumber.isBlank() })
     }
 }
