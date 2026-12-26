@@ -283,6 +283,8 @@ fun Context.createDialog(
     @StringRes neutral: Int = 0,
     onNeutral: () -> Unit = {},
     onAction: () -> Unit = {},
+    @StringRes secondaryAction: Int = 0,
+    onSecondaryAction: () -> Unit = {},
     content: ((ViewGroup) -> View)? = null,
 ): OlDialog {
     val dialog = OlDialog(this)
@@ -299,6 +301,10 @@ fun Context.createDialog(
     if (neutral != 0) {
         binding.tvNeutral.setText(neutral)
         binding.tvNeutral.isVisible = true
+    }
+    if (secondaryAction != 0) {
+        binding.tvSecondaryAction.setText(secondaryAction)
+        binding.tvSecondaryAction.isVisible = true
     }
     content?.let {
         binding.contentContainer.addView(it(binding.contentContainer))
@@ -326,6 +332,10 @@ fun Context.createDialog(
     binding.ivClose.setOnClickListener { dialog.dismiss() }
     binding.tvNeutral.setOnClickListener {
         onNeutral()
+        dialog.dismiss()
+    }
+    binding.tvSecondaryAction.setOnClickListener {
+        onSecondaryAction()
         dialog.dismiss()
     }
     binding.tvAction.setOnClickListener {

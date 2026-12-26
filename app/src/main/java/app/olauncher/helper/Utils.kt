@@ -564,6 +564,26 @@ fun Context.openTransitRoute(
     }
 }
 
+internal fun stationNavigationUri(name: String, lat: Double, lon: Double): String {
+    val query = if (lat.isFinite() && lon.isFinite() && lat != 0.0 && lon != 0.0) {
+        "$lat,$lon(${Uri.encode(name)})"
+    } else {
+        Uri.encode(name)
+    }
+    return "geo:0,0?q=$query"
+}
+
+fun Context.openStationNavigation(name: String, lat: Double, lon: Double) {
+    val geo = Intent(Intent.ACTION_VIEW, Uri.parse(stationNavigationUri(name, lat, lon)))
+    val chooser = Intent.createChooser(geo, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        startActivity(chooser)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        showToast(R.string.alarm_navigation_unavailable)
+    }
+}
+
 fun Context.openUrl(url: String) {
     if (url.isEmpty()) return
     val intent = Intent(Intent.ACTION_VIEW)

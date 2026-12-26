@@ -504,18 +504,36 @@ object DepartureAlarmClient {
         val displayLine: String get() = alarmLineLabel(line, trainNumber)
     }
 
-    data class TripStop(val seq: Int, val name: String, val lat: Double, val lon: Double)
+    data class TripStop(
+        val seq: Int,
+        val name: String,
+        val lat: Double,
+        val lon: Double,
+        val arrival: String = "",
+        val departure: String = "",
+    )
+
+    internal fun parseTripStops(json: JSONObject): List<TripStop> {
+        val arr = json.optJSONArray("stops") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            TripStop(
+                seq = o.optInt("seq", -1),
+                name = o.optString("name"),
+                lat = o.optDouble("lat").let { if (it.isFinite()) it else 0.0 },
+                lon = o.optDouble("lon").let { if (it.isFinite()) it else 0.0 },
+                arrival = o.optString("arr"),
+                departure = o.optString("dep"),
+            )
+        }.sortedBy { it.seq }
+    }
 
     /** Full stop sequence (with coordinates) of one trip via ?trip=<id>. */
     suspend fun fetchTripStops(tripId: String): List<TripStop> {
         if (tripId.isBlank()) return emptyList()
         return try {
             val json = getJson("${Constants.ALARM_BOARD_URL}?trip=$tripId") ?: return emptyList()
-            val arr = json.optJSONArray("stops") ?: return emptyList()
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                TripStop(o.optInt("seq", -1), o.optString("name"), o.optDouble("lat"), o.optDouble("lon"))
-            }.sortedBy { it.seq }
+            parseTripStops(json)
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()

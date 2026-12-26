@@ -3,6 +3,8 @@ package app.olauncher.helper
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.InputType
@@ -61,6 +63,69 @@ private data class AlarmEntryRow(
     val item: WatchedDeparture,
     val view: OutlinedTextView,
 )
+
+internal enum class JourneyStopRole { NONE, ORIGIN, DESTINATION }
+
+internal fun journeyStopRoles(
+    stops: List<DepartureAlarmClient.TripStop>,
+    departure: WatchedDeparture,
+): List<JourneyStopRole> {
+    fun findStation(name: String, lat: Double, lon: Double): Int {
+        if (name.isBlank()) return -1
+        val byName = stops.indexOfFirst { DepartureAlarmClient.sameStationName(it.name, name) }
+        if (byName >= 0) return byName
+        if (!lat.isFinite() || !lon.isFinite() || lat == 0.0 || lon == 0.0) return -1
+        return stops.indexOfFirst {
+            it.lat.isFinite() && it.lon.isFinite() && it.lat != 0.0 && it.lon != 0.0 &&
+                DepartureAlarmClient.coordinateDistanceMeters(it.lat, it.lon, lat, lon) < 300.0
+        }
+    }
+    val origin = findStation(departure.stopName, departure.lat, departure.lon)
+    val destination = if (departure.destination.isNotBlank() &&
+        (departure.destLat != 0.0 || departure.destLon != 0.0)
+    ) {
+        findStation(departure.destination, departure.destLat, departure.destLon)
+    } else {
+        -1
+    }
+    return stops.indices.map { index ->
+        when (index) {
+            origin -> JourneyStopRole.ORIGIN
+            destination -> JourneyStopRole.DESTINATION
+            else -> JourneyStopRole.NONE
+        }
+    }
+}
+
+internal fun journeyStopTime(stop: DepartureAlarmClient.TripStop): String {
+    val arrival = stop.arrival.trim()
+    val departure = stop.departure.trim()
+    return when {
+        arrival.isNotEmpty() && departure.isNotEmpty() && arrival != departure -> "$arrival – $departure"
+        departure.isNotEmpty() -> departure
+        else -> arrival
+    }
+}
+
+internal fun journeyDayParam(calendarDay: Int, now: Calendar): String {
+    val date = now.clone() as Calendar
+    val today = now.get(Calendar.DAY_OF_WEEK)
+    date.add(Calendar.DAY_OF_YEAR, (calendarDay - today + 7) % 7)
+    return "%04d%02d%02d".format(
+        date.get(Calendar.YEAR),
+        date.get(Calendar.MONTH) + 1,
+        date.get(Calendar.DAY_OF_MONTH),
+    )
+}
+
+internal fun journeyPassageMatches(
+    passage: DepartureAlarmClient.Passage,
+    departure: WatchedDeparture,
+): Boolean = passage.time == departure.plannedTime &&
+    normLine(passage.line) == normLine(departure.line) &&
+    dirMatch(departure.direction, passage.direction) &&
+    (departure.trainNumber.isBlank() ||
+        displayTrainNumber(passage.trainNumber) == displayTrainNumber(departure.trainNumber))
 
 internal fun stopSelectionNeedsClear(selectedName: String?, query: String): Boolean =
     selectedName != null && !query.trim().equals(selectedName.trim(), ignoreCase = true)
@@ -178,10 +243,6 @@ fun Fragment.showDepartureAlarmDialog() {
     val prefs = Prefs(requireContext())
     val appContext = requireContext().applicationContext
     var dialog: OlDialog? = null
-    fun rebuild() {
-        dialog?.dismiss()
-        showDepartureAlarmDialog()
-    }
     val watched = prefs.getWatchedDepartures()
     val nowCal = Calendar.getInstance()
     val nowDay = nowCal.get(Calendar.DAY_OF_WEEK)
@@ -291,27 +352,11 @@ fun Fragment.showDepartureAlarmDialog() {
             )
             setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
             setOnClickListener {
-                dialog?.dismiss()
-                showAddDepartureDialog(item)
+                showTripJourneyDialog(item)
             }
             setOnLongClickListener {
-                requireContext().createDialog(
-                    title = R.string.alarm_delete,
-                    action = R.string.alarm_delete,
-                    neutral = R.string.alarm_route,
-                    messageText = text,
-                    onNeutral = {
-                        val dest = item.destination.ifBlank { item.direction.ifBlank { item.line } }
-                        requireContext().openTransitRoute(
-                            item.stopName, dest,
-                            item.lat, item.lon, item.destLat, item.destLon,
-                        )
-                    },
-                    onAction = {
-                        prefs.setWatchedDepartures(prefs.getWatchedDepartures() - item)
-                        rebuild()
-                    },
-                ).showRespectingStatusBar()
+                dialog?.dismiss()
+                showAddDepartureDialog(item)
                 true
             }
         }
@@ -385,6 +430,106 @@ fun Fragment.showDepartureAlarmDialog() {
     shownDialog?.window?.decorView?.post {
         if (shownDialog?.isShowing == true) entryRows.forEach(::renderEntry)
     }
+}
+
+private fun Fragment.showTripJourneyDialog(item: WatchedDeparture) {
+    val context = requireContext()
+    val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    val stationViews = mutableListOf<Pair<OutlinedTextView, JourneyStopRole>>()
+    content.addView(OutlinedTextView(context).apply {
+        setText(R.string.alarm_loading)
+        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+    })
+    val journeyDialog = context.createDialog(
+        title = R.string.alarm_journey,
+        action = R.string.close,
+        messageText = "${item.plannedTime} · ${item.stopName} · ${item.displayLine}",
+        content = { content },
+    )
+    journeyDialog.showRespectingStatusBar()
+    suspend fun loadStops(): List<DepartureAlarmClient.TripStop> {
+        if (item.tripId.isNotBlank()) {
+            val direct = DepartureAlarmClient.fetchTripStops(item.tripId)
+            if (direct.isNotEmpty()) return direct
+        }
+        val calendar = Calendar.getInstance()
+        val catalog = DepartureAlarmClient.fetchStopCatalog(
+            item.lat,
+            item.lon,
+            days = 7,
+            lines = listOf(item.line),
+        )
+        val trip = item.days.asSequence()
+            .map { journeyDayParam(it, calendar) }
+            .mapNotNull { day ->
+                catalog.days[day]?.firstOrNull { journeyPassageMatches(it, item) }
+            }
+            .firstOrNull()?.trip.orEmpty()
+        return DepartureAlarmClient.fetchTripStops(trip)
+    }
+    val job = lifecycleScope.launch(Dispatchers.IO) {
+        val stops = loadStops()
+        launch(Dispatchers.Main) {
+            if (!journeyDialog.isShowing) return@launch
+            content.removeAllViews()
+            stationViews.clear()
+            if (stops.isEmpty()) {
+                content.addView(OutlinedTextView(context).apply {
+                    setText(R.string.alarm_journey_unavailable)
+                    setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                })
+                restyle(content)
+                return@launch
+            }
+            val roles = journeyStopRoles(stops, item)
+            stops.forEachIndexed { index, stop ->
+                val role = roles[index]
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                }
+                val time = journeyStopTime(stop)
+                if (time.isNotBlank()) {
+                    row.addView(OutlinedTextView(context).apply {
+                        text = time
+                        minWidth = 76.dpToPx()
+                        setPadding(12.dpToPx(), 8.dpToPx(), 8.dpToPx(), 8.dpToPx())
+                    })
+                }
+                val stationView = OutlinedTextView(context).apply {
+                    text = stop.name
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1f,
+                    )
+                    setPadding(8.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                    paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+                    contentDescription = context.getString(R.string.alarm_navigate_to_station, stop.name)
+                    setOnClickListener {
+                        context.openStationNavigation(stop.name, stop.lat, stop.lon)
+                    }
+                }
+                stationViews += stationView to role
+                row.addView(stationView)
+                content.addView(row)
+            }
+            restyle(content)
+            stationViews.forEach { (view, role) ->
+                val color = when (role) {
+                    JourneyStopRole.ORIGIN -> Color.GREEN
+                    JourneyStopRole.DESTINATION -> 0xFFFFC107.toInt()
+                    JourneyStopRole.NONE -> null
+                }
+                if (color != null) {
+                    view.setTextColor(color)
+                    view.textOutline = darkOutlineForColor(color, resources.displayMetrics.density)
+                    view.setTypeface(view.typeface, Typeface.BOLD)
+                }
+            }
+        }
+    }
+    journeyDialog.setOnDismissListener { job.cancel() }
 }
 
 private class StopSearchField(
@@ -1136,6 +1281,19 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         action = if (existing == null) R.string.alarm_add else R.string.alarm_save,
         neutral = if (existing == null) R.string.alarm_discard else R.string.alarm_discard_changes,
         onNeutral = { showDepartureAlarmDialog() },
+        secondaryAction = if (existing == null) 0 else R.string.alarm_delete,
+        onSecondaryAction = {
+            if (existing != null) {
+                prefs.setWatchedDepartures(
+                    prefs.getWatchedDepartures().filterNot { it.id == existing.id },
+                )
+                val statuses = alarmStatusCacheMap(prefs.alarmStatusCache).toMutableMap()
+                statuses.remove(existing.id)
+                prefs.alarmStatusCache = alarmStatusCacheJson(statuses)
+                scheduleNextAlarmRefresh(requireContext().applicationContext)
+                showDepartureAlarmDialog()
+            }
+        },
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL

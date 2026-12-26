@@ -337,6 +337,83 @@ class DepartureAlarmDialogsTest {
     }
 
     @Test
+    fun journeyRolesHighlightOriginAndOnlyExplicitDestination() {
+        val departure = WatchedDeparture(
+            id = "journey",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Hamburg Hbf",
+            lat = 53.55285,
+            lon = 10.00716,
+            line = "RE7",
+            direction = "Berlin Hbf",
+            plannedTime = "08:00",
+            days = setOf(Calendar.MONDAY),
+            destination = "Berlin Hbf",
+            destLat = 52.52549,
+            destLon = 13.36945,
+        )
+        val stops = listOf(
+            DepartureAlarmClient.TripStop(0, "Hamburg Hauptbahnhof", 53.55285, 10.00716),
+            DepartureAlarmClient.TripStop(1, "Zwischenhalt", 53.0, 11.0),
+            DepartureAlarmClient.TripStop(2, "Berlin Hauptbahnhof", 52.52549, 13.36945),
+        )
+
+        assertEquals(
+            listOf(JourneyStopRole.ORIGIN, JourneyStopRole.NONE, JourneyStopRole.DESTINATION),
+            journeyStopRoles(stops, departure),
+        )
+        assertEquals(
+            listOf(JourneyStopRole.ORIGIN, JourneyStopRole.NONE, JourneyStopRole.NONE),
+            journeyStopRoles(stops, departure.copy(destLat = 0.0, destLon = 0.0)),
+        )
+    }
+
+    @Test
+    fun journeyStopTimeUsesArrivalAndDepartureWithoutDuplicateTimes() {
+        assertEquals(
+            "08:05 – 08:07",
+            journeyStopTime(DepartureAlarmClient.TripStop(0, "A", 0.0, 0.0, "08:05", "08:07")),
+        )
+        assertEquals(
+            "08:07",
+            journeyStopTime(DepartureAlarmClient.TripStop(0, "A", 0.0, 0.0, "08:07", "08:07")),
+        )
+        assertEquals(
+            "08:05",
+            journeyStopTime(DepartureAlarmClient.TripStop(0, "A", 0.0, 0.0, "08:05", "")),
+        )
+    }
+
+    @Test
+    fun journeyFallbackMatchesDayLineDirectionTimeAndTrainNumber() {
+        val now = Calendar.getInstance().apply {
+            set(2026, Calendar.DECEMBER, 26, 12, 0)
+        }
+        assertEquals("20261228", journeyDayParam(Calendar.MONDAY, now))
+        val departure = WatchedDeparture(
+            id = "fallback",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Hamburg Hbf",
+            lat = 53.55285,
+            lon = 10.00716,
+            line = "IC 20",
+            direction = "Hamburg Hbf",
+            plannedTime = "17:04",
+            days = setOf(Calendar.MONDAY),
+            trainNumber = "000004",
+        )
+        val matching = DepartureAlarmClient.Passage(
+            line = "IC 20",
+            direction = "Hamburg Hbf",
+            time = "17:04",
+            trainNumber = "000004",
+        )
+        assertTrue(journeyPassageMatches(matching, departure))
+        assertFalse(journeyPassageMatches(matching.copy(trainNumber = "000070"), departure))
+        assertFalse(journeyPassageMatches(matching.copy(time = "17:05"), departure))
+    }
+
+    @Test
     fun nightSupplementRequiresSelectedNightLineAndCurrentDay() {
         val night = passage("N22", "00:40", "Klausdorf Ritzebeker Weg")
             .copy(afterMidnight = true)

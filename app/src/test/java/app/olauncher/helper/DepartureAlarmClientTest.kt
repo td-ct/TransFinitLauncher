@@ -484,6 +484,50 @@ class DepartureAlarmClientTest {
     }
 
     @Test
+    fun tripStopsParseTimesAndSortBySequence() {
+        val json = JSONObject().put("stops", JSONArray()
+            .put(JSONObject().apply {
+                put("seq", 2)
+                put("name", "Hamburg Hbf")
+                put("lat", 53.55285)
+                put("lon", 10.00716)
+                put("arr", "10:05")
+                put("dep", "10:07")
+            })
+            .put(JSONObject().apply {
+                put("seq", 1)
+                put("name", "Kiel Hbf")
+                put("lat", 54.31499)
+                put("lon", 10.13198)
+                put("arr", "08:00")
+                put("dep", "08:00")
+            }))
+
+        val stops = DepartureAlarmClient.parseTripStops(json)
+
+        assertEquals(listOf(1, 2), stops.map { it.seq })
+        assertEquals("08:00", stops[0].arrival)
+        assertEquals("08:00", stops[0].departure)
+        assertEquals("10:05", stops[1].arrival)
+        assertEquals("10:07", stops[1].departure)
+    }
+
+    @Test
+    fun tripStopsNormalizeMissingCoordinates() {
+        val json = JSONObject().put("stops", JSONArray().put(JSONObject().apply {
+            put("seq", 1)
+            put("name", "Ohne Koordinaten")
+            put("lat", JSONObject.NULL)
+            put("lon", JSONObject.NULL)
+        }))
+
+        val stop = DepartureAlarmClient.parseTripStops(json).single()
+
+        assertEquals(0.0, stop.lat, 0.0)
+        assertEquals(0.0, stop.lon, 0.0)
+    }
+
+    @Test
     fun statusFallbackKeepsOnlySelectedStationPlatforms() {
         val departure = WatchedDeparture(
             id = "re7",
