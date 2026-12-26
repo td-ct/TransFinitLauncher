@@ -124,6 +124,22 @@ class DepartureAlarmDialogsTest {
     }
 
     @Test
+    fun routeDetailsSupportExpandAndCollapse() {
+        val lines = listOf(
+            "IC 20" to alarmRouteNumbers(listOf("000070", "000004", "000104", "000004", "")),
+            "RE70" to emptyList<String>(),
+        )
+
+        assertEquals(mapOf(0 to "(4, 70, 104)"), alarmRouteDetails(lines))
+        val expanded = mutableSetOf<Int>()
+        assertFalse(0 in expanded)
+        toggleExpandedIndex(expanded, 0)
+        assertTrue(0 in expanded)
+        toggleExpandedIndex(expanded, 0)
+        assertFalse(0 in expanded)
+    }
+
+    @Test
     fun listFilterIsCaseInsensitiveAndKeepsOriginalIndices() {
         val items = listOf("ICE 43 (104)", "IC 20 (4, 70)", "ICE 22", "RE70")
 

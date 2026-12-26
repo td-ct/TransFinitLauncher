@@ -86,13 +86,25 @@ internal data class AlarmTimeChoice(
     val label: String get() = alarmTimeLabel(time, trainNumber)
 }
 
-internal fun alarmRouteLabel(line: String, trainNumbers: List<String>): String {
-    val route = line.trim()
-    val numbers = trainNumbers.map(::displayTrainNumber)
+internal fun alarmRouteNumbers(trainNumbers: List<String>): List<String> =
+    trainNumbers.map(::displayTrainNumber)
         .filter { it.isNotBlank() }
         .distinct()
         .sortedWith(::compareLines)
+
+internal fun alarmRouteLabel(line: String, trainNumbers: List<String>): String {
+    val route = line.trim()
+    val numbers = alarmRouteNumbers(trainNumbers)
     return if (numbers.isEmpty()) route else "$route (${numbers.joinToString(", ")})"
+}
+
+internal fun alarmRouteDetails(lines: List<Pair<String, List<String>>>): Map<Int, String> =
+    lines.mapIndexedNotNull { index, (_, numbers) ->
+        if (numbers.isEmpty()) null else index to "(${numbers.joinToString(", ")})"
+    }.toMap()
+
+internal fun toggleExpandedIndex(expanded: MutableSet<Int>, index: Int) {
+    if (index in expanded) expanded.remove(index) else expanded.add(index)
 }
 
 internal fun alarmSourceOptions(regionalSource: String): List<Pair<String, Int>> {
@@ -956,7 +968,12 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         ) { item -> onPick(item.itemId); true }
     }
 
-    fun showListDialog(title: Int, items: List<String>, onPick: (Int) -> Unit): OlDialog? {
+    fun showListDialog(
+        title: Int,
+        items: List<String>,
+        details: Map<Int, String> = emptyMap(),
+        onPick: (Int) -> Unit,
+    ): OlDialog? {
         if (items.isEmpty()) {
             requireContext().showToast(R.string.alarm_no_results)
             return null
@@ -971,6 +988,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     val listContainer = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                     }
+                    val expandedIndices = mutableSetOf<Int>()
                     val filter = EditText(context).apply {
                         hint = getString(R.string.alarm_filter_hint)
                         inputType = InputType.TYPE_CLASS_TEXT
@@ -981,14 +999,45 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                         listContainer.removeAllViews()
                         val matches = filterItemIndices(items, filter.text.toString())
                         matches.take(100).forEach { index ->
-                            listContainer.addView(OutlinedTextView(context).apply {
+                            val itemView = LinearLayout(context).apply {
+                                orientation = LinearLayout.VERTICAL
+                            }
+                            val row = LinearLayout(context).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = android.view.Gravity.CENTER_VERTICAL
+                            }
+                            row.addView(OutlinedTextView(context).apply {
                                 text = items[index]
+                                layoutParams = LinearLayout.LayoutParams(
+                                    0,
+                                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                                    1f,
+                                )
                                 setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
                                 setOnClickListener {
                                     onPick(index)
                                     listDialog?.dismiss()
                                 }
                             })
+                            val detail = details[index]
+                            if (detail != null) {
+                                row.addView(OutlinedTextView(context).apply {
+                                    text = if (index in expandedIndices) "▾" else "▸"
+                                    setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                                    setOnClickListener {
+                                        toggleExpandedIndex(expandedIndices, index)
+                                        rebuild()
+                                    }
+                                })
+                            }
+                            itemView.addView(row)
+                            if (detail != null && index in expandedIndices) {
+                                itemView.addView(OutlinedTextView(context).apply {
+                                    text = detail
+                                    setPadding(36.dpToPx(), 0, 12.dpToPx(), 8.dpToPx())
+                                })
+                            }
+                            listContainer.addView(itemView)
                         }
                         if (matches.size > 100) {
                             listContainer.addView(OutlinedTextView(context).apply {
@@ -1120,10 +1169,14 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                         val lines = allPassages()
                             .groupBy { it.line }
                             .map { (route, passages) ->
-                                route to alarmRouteLabel(route, passages.map { it.trainNumber })
+                                route to alarmRouteNumbers(passages.map { it.trainNumber })
                             }
                             .sortedWith { a, b -> compareLines(a.first, b.first) }
-                        showListDialog(R.string.alarm_line, lines.map { it.second }) { index ->
+                        showListDialog(
+                            R.string.alarm_line,
+                            lines.map { it.first },
+                            alarmRouteDetails(lines),
+                        ) { index ->
                             val selected = lines.getOrNull(index) ?: return@showListDialog
                             routeLine = selected.first
                             line = selected.first
