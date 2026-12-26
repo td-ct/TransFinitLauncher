@@ -416,7 +416,7 @@ class DepartureAlarmClientTest {
 
         assertEquals("ICE 43", passages.getValue("1007555").line)
         assertEquals("000104", passages.getValue("1007555").trainNumber)
-        assertEquals("104 (ICE 43)", passages.getValue("1007555").displayLine)
+        assertEquals("ICE 43 (104)", passages.getValue("1007555").displayLine)
         assertEquals("IC 20", passages.getValue("1012710").line)
         assertEquals("", passages.getValue("1012710").trainNumber)
         assertEquals("IC 20", passages.getValue("1012710").displayLine)

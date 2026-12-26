@@ -32,7 +32,7 @@ class DepartureAlarmDialogsTest {
     }
 
     @Test
-    fun trainNumberSelectsOnlyMatchingTripOnTheSameRoute() {
+    fun timeChoicesKeepIndividualTrainNumbersOnTheSameRoute() {
         val passages = listOf(
             DepartureAlarmClient.Passage(
                 line = "IC 20",
@@ -55,11 +55,24 @@ class DepartureAlarmDialogsTest {
                 trip = "ece70",
                 trainNumber = "000070",
             ),
+            DepartureAlarmClient.Passage(
+                line = "IC 20",
+                direction = "Hamburg Hbf",
+                time = "19:03",
+                trip = "ice104",
+                trainNumber = "000104",
+            ),
         )
 
+        val choices = timeChoicesForDay(passages, "IC 20", "Hamburg Hbf")
         assertEquals(
-            listOf("17:04", "18:04"),
-            passageTimesForDay(passages, "4 (IC 20)", "Hamburg Hbf"),
+            listOf("17:04 (4)", "18:04 (4)", "19:03 (70)", "19:03 (104)"),
+            choices.map { it.label },
+        )
+        assertEquals(listOf("000004", "000004", "000070", "000104"), choices.map { it.trainNumber })
+        assertEquals(
+            listOf("17:04", "18:04", "19:03"),
+            passageTimesForDay(passages, "IC 20", "Hamburg Hbf"),
         )
         val original = WatchedDeparture(
             id = "alarm",
@@ -76,13 +89,43 @@ class DepartureAlarmDialogsTest {
         )
         assertEquals(
             "ece4",
-            editedTripId(original, Calendar.FRIDAY, "4 (IC 20)", "Hamburg Hbf", "17:04", passages),
+            editedTripId(original, Calendar.FRIDAY, "IC 20", "Hamburg Hbf", "17:04", passages, "000004"),
+        )
+        assertEquals(
+            "ece70",
+            editedTripId(original, Calendar.FRIDAY, "IC 20", "Hamburg Hbf", "19:03", passages, "000070"),
+        )
+        assertEquals(
+            "",
+            editedTripId(original, Calendar.FRIDAY, "IC 20", "Hamburg Hbf", "19:03", emptyList(), "000070"),
+        )
+        assertEquals(
+            "",
+            editedTripId(original, Calendar.FRIDAY, "IC 20", "Hamburg Hbf", "17:04", emptyList(), "000070"),
+        )
+        assertEquals(
+            "old",
+            editedTripId(original, Calendar.FRIDAY, "IC 20", "Hamburg Hbf", "17:04", emptyList()),
+        )
+        assertEquals(
+            "",
+            editedTripId(original, Calendar.FRIDAY, "IC 20", "Hamburg Hbf", "17:04", emptyList(), ""),
         )
     }
 
     @Test
+    fun routeLabelsGroupAllTrainNumbersAfterTheRoute() {
+        assertEquals(
+            "IC 20 (4, 70, 104)",
+            alarmRouteLabel("IC 20", listOf("000070", "000004", "000104", "000004", "")),
+        )
+        assertEquals("RE70", alarmRouteLabel("RE70", emptyList()))
+        assertEquals("RE70 (70)", alarmRouteLabel("RE70", listOf("000070")))
+    }
+
+    @Test
     fun listFilterIsCaseInsensitiveAndKeepsOriginalIndices() {
-        val items = listOf("104 (ICE 43)", "4 (IC 20)", "ICE 22", "RE70")
+        val items = listOf("ICE 43 (104)", "IC 20 (4, 70)", "ICE 22", "RE70")
 
         assertEquals(listOf(0, 2), filterItemIndices(items, "ice"))
         assertEquals(listOf(1), filterItemIndices(items, "ic 20"))

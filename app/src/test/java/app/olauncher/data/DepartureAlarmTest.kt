@@ -113,13 +113,15 @@ class DepartureAlarmTest {
 
     @Test
     fun trainNumberLabelsStripZeroesWithoutInventingAPrefix() {
-        assertEquals("104 (ICE 43)", alarmLineLabel("ICE 43", "000104"))
-        assertEquals("4 (IC 20)", alarmLineLabel("IC 20", "000004"))
-        assertEquals("574 (ICE 4)", alarmLineLabel("ICE 4", "000574"))
+        assertEquals("ICE 43 (104)", alarmLineLabel("ICE 43", "000104"))
+        assertEquals("IC 20 (4)", alarmLineLabel("IC 20", "000004"))
+        assertEquals("ICE 4 (574)", alarmLineLabel("ICE 4", "000574"))
         assertEquals("RE70", alarmLineLabel("RE70", "000070"))
         assertEquals("ICE 43", alarmLineLabel("ICE 43", ""))
         assertEquals("104", alarmLineLabel("", "000104"))
-        assertEquals("ICE104 (ICE 43)", alarmLineLabel("ICE 43", "ICE104"))
+        assertEquals("ICE 43 (ICE104)", alarmLineLabel("ICE 43", "ICE104"))
+        assertEquals("17:04 (4)", alarmTimeLabel("17:04", "000004"))
+        assertEquals("17:04", alarmTimeLabel("17:04", ""))
     }
 
     @Test

@@ -17,15 +17,19 @@ data class BoardEntry(
     val hasRealtime: Boolean = true,
 )
 
-fun alarmLineLabel(line: String, trainNumber: String): String {
-    val route = line.trim()
+fun displayTrainNumber(trainNumber: String): String {
     val rawNumber = trainNumber.trim()
-    if (rawNumber.isEmpty()) return route
-    val number = if (rawNumber.all { it.isDigit() }) {
+    return if (rawNumber.isNotEmpty() && rawNumber.all { it.isDigit() }) {
         rawNumber.trimStart('0').ifEmpty { "0" }
     } else {
         rawNumber
     }
+}
+
+fun alarmLineLabel(line: String, trainNumber: String): String {
+    val route = line.trim()
+    val number = displayTrainNumber(trainNumber)
+    if (number.isEmpty()) return route
     if (route.isEmpty()) return number
     val compactRoute = route.replace(" ", "")
     val compactNumber = number.replace(" ", "")
@@ -35,7 +39,12 @@ fun alarmLineLabel(line: String, trainNumber: String): String {
     if (routeDigits != null && numberDigits != null &&
         routeDigits.trimStart('0') == numberDigits.trimStart('0')
     ) return route
-    return "$number ($route)"
+    return "$route ($number)"
+}
+
+fun alarmTimeLabel(time: String, trainNumber: String): String {
+    val number = displayTrainNumber(trainNumber)
+    return if (number.isEmpty()) time else "$time ($number)"
 }
 
 data class WatchedDeparture(
