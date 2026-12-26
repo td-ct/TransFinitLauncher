@@ -383,7 +383,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             val views = alarmCountdownViews.getOrNull(index) ?: return@forEachIndexed
             val color = colorForStatus(entry.status)
             val density = countdownLayout.resources.displayMetrics.density
-            views.station.text = "${entry.departure.stopName} · ${entry.departure.line} ${entry.departure.plannedTime}"
+            views.station.text = "${entry.departure.stopName} · ${entry.departure.displayLine} ${entry.departure.plannedTime}"
             views.countdown.text = formatAlarmCountdown(entry.remainingMillis)
             views.row.gravity = countdownGravity
             listOf(views.station, views.countdown).forEach { view ->

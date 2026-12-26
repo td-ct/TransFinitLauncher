@@ -112,10 +112,22 @@ class DepartureAlarmTest {
     }
 
     @Test
+    fun trainNumberLabelsStripZeroesWithoutInventingAPrefix() {
+        assertEquals("104 (ICE 43)", alarmLineLabel("ICE 43", "000104"))
+        assertEquals("4 (IC 20)", alarmLineLabel("IC 20", "000004"))
+        assertEquals("574 (ICE 4)", alarmLineLabel("ICE 4", "000574"))
+        assertEquals("RE70", alarmLineLabel("RE70", "000070"))
+        assertEquals("ICE 43", alarmLineLabel("ICE 43", ""))
+        assertEquals("104", alarmLineLabel("", "000104"))
+        assertEquals("ICE104 (ICE 43)", alarmLineLabel("ICE 43", "ICE104"))
+    }
+
+    @Test
     fun railLineDetectionSeparatesTrainsFromBuses() {
         assertTrue(isRailLine("RE7"))
         assertTrue(isRailLine("RE 7"))
         assertTrue(isRailLine("ICE 28"))
+        assertTrue(isRailLine("ECE 4"))
         assertFalse(isRailLine("22"))
         assertFalse(isRailLine("N22"))
     }

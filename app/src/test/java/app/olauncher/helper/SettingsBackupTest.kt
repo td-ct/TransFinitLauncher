@@ -69,6 +69,7 @@ class SettingsBackupTest {
                 direction = "Kiel Rungholtplatz",
                 plannedTime = "08:11",
                 days = setOf(2, 3, 4, 5, 6),
+                trainNumber = "000104",
             )
         )
         val entries = mapOf(

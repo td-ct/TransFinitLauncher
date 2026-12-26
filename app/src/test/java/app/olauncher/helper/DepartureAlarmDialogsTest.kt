@@ -32,6 +32,64 @@ class DepartureAlarmDialogsTest {
     }
 
     @Test
+    fun trainNumberSelectsOnlyMatchingTripOnTheSameRoute() {
+        val passages = listOf(
+            DepartureAlarmClient.Passage(
+                line = "IC 20",
+                direction = "Hamburg Hbf",
+                time = "17:04",
+                trip = "ece4",
+                trainNumber = "000004",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "IC 20",
+                direction = "Hamburg Hbf",
+                time = "18:04",
+                trip = "other",
+                trainNumber = "000004",
+            ),
+            DepartureAlarmClient.Passage(
+                line = "IC 20",
+                direction = "Hamburg Hbf",
+                time = "19:03",
+                trip = "ece70",
+                trainNumber = "000070",
+            ),
+        )
+
+        assertEquals(
+            listOf("17:04", "18:04"),
+            passageTimesForDay(passages, "4 (IC 20)", "Hamburg Hbf"),
+        )
+        val original = WatchedDeparture(
+            id = "alarm",
+            source = Constants.ALARM_SOURCE_DELFI,
+            stopName = "Mannheim Hauptbahnhof",
+            lat = 49.47949,
+            lon = 8.47037,
+            line = "IC 20",
+            trainNumber = "000004",
+            direction = "Hamburg Hbf",
+            plannedTime = "17:04",
+            days = setOf(Calendar.FRIDAY),
+            tripId = "old",
+        )
+        assertEquals(
+            "ece4",
+            editedTripId(original, Calendar.FRIDAY, "4 (IC 20)", "Hamburg Hbf", "17:04", passages),
+        )
+    }
+
+    @Test
+    fun listFilterIsCaseInsensitiveAndKeepsOriginalIndices() {
+        val items = listOf("104 (ICE 43)", "4 (IC 20)", "ICE 22", "RE70")
+
+        assertEquals(listOf(0, 2), filterItemIndices(items, "ice"))
+        assertEquals(listOf(1), filterItemIndices(items, "ic 20"))
+        assertEquals(items.indices.toList(), filterItemIndices(items, "  "))
+    }
+
+    @Test
     fun missingDirectionDoesNotFallBackToAnotherDirection() {
         val passages = listOf(passage("N22", "23:40", "Klausdorf Ritzebeker Weg"))
 

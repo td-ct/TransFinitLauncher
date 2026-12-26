@@ -248,6 +248,8 @@
     <string name="alarm_lat">Breitengrad</string>
     <string name="alarm_lon">Längengrad</string>
     <string name="alarm_line">Linie</string>
+    <string name="alarm_filter_hint">Einträge filtern</string>
+    <string name="alarm_list_more">%1$d weitere Einträge – bitte filtern</string>
     <string name="alarm_direction">Richtung</string>
     <string name="alarm_time">Abfahrt (HH:MM)</string>
     <string name="alarm_days">Tage</string>

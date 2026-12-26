@@ -392,6 +392,37 @@ class DepartureAlarmClientTest {
     }
 
     @Test
+    fun catalogKeepsRouteLineAndReadsOptionalTrainNumber() {
+        val json = JSONObject().put("days", JSONArray().put(JSONObject()
+            .put("day", "20261226")
+            .put("deps", JSONArray()
+                .put(JSONObject().apply {
+                    put("line", "ICE 43")
+                    put("dir", "Hamburg-Altona")
+                    put("dep", "17:33")
+                    put("depMin", 1053)
+                    put("trip", 1007555)
+                    put("trainNumber", "000104")
+                })
+                .put(JSONObject().apply {
+                    put("line", "IC 20")
+                    put("dir", "Hamburg Hbf")
+                    put("dep", "17:04")
+                    put("depMin", 1024)
+                    put("trip", 1012710)
+                }))))
+
+        val passages = DepartureAlarmClient.parseCatalogDays(json).getValue("20261226").associateBy { it.trip }
+
+        assertEquals("ICE 43", passages.getValue("1007555").line)
+        assertEquals("000104", passages.getValue("1007555").trainNumber)
+        assertEquals("104 (ICE 43)", passages.getValue("1007555").displayLine)
+        assertEquals("IC 20", passages.getValue("1012710").line)
+        assertEquals("", passages.getValue("1012710").trainNumber)
+        assertEquals("IC 20", passages.getValue("1012710").displayLine)
+    }
+
+    @Test
     fun stationSearchKeepsDistantHamburgStationsSeparate() {
         val airport = DepartureAlarmClient.StopInfo(
             id = "airport",

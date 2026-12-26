@@ -17,6 +17,27 @@ data class BoardEntry(
     val hasRealtime: Boolean = true,
 )
 
+fun alarmLineLabel(line: String, trainNumber: String): String {
+    val route = line.trim()
+    val rawNumber = trainNumber.trim()
+    if (rawNumber.isEmpty()) return route
+    val number = if (rawNumber.all { it.isDigit() }) {
+        rawNumber.trimStart('0').ifEmpty { "0" }
+    } else {
+        rawNumber
+    }
+    if (route.isEmpty()) return number
+    val compactRoute = route.replace(" ", "")
+    val compactNumber = number.replace(" ", "")
+    if (compactRoute.equals(compactNumber, ignoreCase = true)) return route
+    val routeDigits = Regex("(\\d+)[A-Za-z]?$").find(compactRoute)?.groupValues?.get(1)
+    val numberDigits = Regex("(\\d+)").find(compactNumber)?.groupValues?.get(1)
+    if (routeDigits != null && numberDigits != null &&
+        routeDigits.trimStart('0') == numberDigits.trimStart('0')
+    ) return route
+    return "$number ($route)"
+}
+
 data class WatchedDeparture(
     val id: String,
     val source: String,
@@ -32,7 +53,10 @@ data class WatchedDeparture(
     val destination: String = "",
     val destLat: Double = 0.0,
     val destLon: Double = 0.0,
+    val trainNumber: String = "",
 ) {
+    val displayLine: String get() = alarmLineLabel(line, trainNumber)
+
     fun runsOn(calendarDay: Int): Boolean = days.contains(calendarDay)
 }
 
@@ -158,7 +182,7 @@ internal fun alarmColorIndex(nowMillis: Long, intervalMillis: Long, colorCount: 
 }
 
 fun isRailLine(line: String): Boolean =
-    Regex("^(ICE|IC|EC|RE|RB|IR|S|U)M?\\d*$").matches(line.uppercase().replace(Regex("\\s+"), ""))
+    Regex("^(ICE|ECE|IC|EC|RJ|TGV|THA|EN|NJ|RE|RB|IR|S|U)M?\\d*$").matches(line.uppercase().replace(Regex("\\s+"), ""))
 
 internal fun alarmLineKey(line: String): String =
     line.trim().uppercase().replace(Regex("^BUS\\s+"), "").replace(Regex("[^A-Z0-9]"), "")
@@ -292,6 +316,7 @@ object DepartureAlarmCodec {
     private const val KEY_DEST = "dest"
     private const val KEY_DEST_LAT = "destlat"
     private const val KEY_DEST_LON = "destlon"
+    private const val KEY_TRAIN_NUMBER = "trainnumber"
 
     fun encode(list: List<WatchedDeparture>): String {
         val array = JSONArray()
@@ -311,6 +336,7 @@ object DepartureAlarmCodec {
                 if (watched.destination.isNotBlank()) put(KEY_DEST, watched.destination)
                 if (watched.destLat != 0.0) put(KEY_DEST_LAT, watched.destLat)
                 if (watched.destLon != 0.0) put(KEY_DEST_LON, watched.destLon)
+                if (watched.trainNumber.isNotBlank()) put(KEY_TRAIN_NUMBER, watched.trainNumber)
             })
         }
         return array.toString()
@@ -339,6 +365,7 @@ object DepartureAlarmCodec {
                     destination = json.optString(KEY_DEST),
                     destLat = json.optDouble(KEY_DEST_LAT, 0.0),
                     destLon = json.optDouble(KEY_DEST_LON, 0.0),
+                    trainNumber = json.optString(KEY_TRAIN_NUMBER),
                     days = days,
                 )
             }

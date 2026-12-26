@@ -73,7 +73,7 @@ internal fun shouldLoadNightSupplement(
     currentDay: Int,
     today: Int,
 ): Boolean = !destinationSelected && line.isNotBlank() && currentDay == today && passages.any {
-    it.afterMidnight && normLine(it.line) == normLine(line)
+    it.afterMidnight && normLine(it.displayLine) == normLine(line)
 }
 
 internal fun alarmSourceOptions(regionalSource: String): List<Pair<String, Int>> {
@@ -115,11 +115,11 @@ internal fun editedTripId(
     passages: List<DepartureAlarmClient.Passage>,
 ): String {
     val fromCatalog = passages.firstOrNull {
-        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == plannedTime
+        normLine(it.displayLine) == normLine(line) && dirMatch(direction, it.direction) && it.time == plannedTime
     }?.trip.orEmpty()
     if (fromCatalog.isNotBlank()) return fromCatalog
     if (original == null || day !in original.days || original.plannedTime != plannedTime ||
-        normLine(original.line) != normLine(line) || original.direction != direction
+        normLine(original.displayLine) != normLine(line) || original.direction != direction
     ) return ""
     return original.tripId
 }
@@ -200,7 +200,7 @@ fun Fragment.showDepartureAlarmDialog() {
             append(" ").append(item.plannedTime)
             append(" · ").append(item.stopName)
             if (item.direction.isNotBlank()) append(" → ").append(item.direction)
-            append(" · ").append(item.line)
+            append(" · ").append(item.displayLine)
             if (statusLabel != 0) {
                 append(" · ")
                 append(row.view.context.getString(statusLabel))
@@ -560,7 +560,9 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
     var sourceManuallySelected = existing != null
     var sourceJob: Job? = null
     var stop: DepartureAlarmClient.StopInfo? = existing?.let(::departureStopInfo)
-    var line: String = existing?.line.orEmpty()
+    var routeLine: String = existing?.line.orEmpty()
+    var trainNumber: String = existing?.trainNumber.orEmpty()
+    var line: String = existing?.displayLine.orEmpty()
     var direction: String = existing?.direction.orEmpty()
     val dayTimes = mutableMapOf<Int, String>().apply {
         if (existing != null) existing.days.forEach { put(it, existing.plannedTime) }
@@ -613,7 +615,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         sourceJob?.cancel()
         if (sourceManuallySelected) return
         val selected = stop ?: return
-        val selectedLine = line
+        val selectedLine = routeLine.ifBlank { line }
         if (selectedLine.isBlank()) return
         val regional = DepartureAlarmClient.regionSourceFor(selected.lat, selected.lon, selected.id)
         if (isRailLine(selectedLine) || regional != Constants.ALARM_SOURCE_KVG) {
@@ -631,7 +633,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
             )
             val automatic = routes?.let { kvgSourceForLine(selectedLine, it) } ?: fallbackSource
             launch(Dispatchers.Main) {
-                if (!sourceManuallySelected && stop?.id == stationId && line == selectedLine) {
+                if (!sourceManuallySelected && stop?.id == stationId && routeLine.ifBlank { line } == selectedLine) {
                     setSource(automatic)
                 }
             }
@@ -651,10 +653,11 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         existing.days.forEach { day ->
             dayPassageCache[dayParam(day)] = listOf(
                 DepartureAlarmClient.Passage(
-                    line = line,
+                    line = routeLine,
                     direction = direction,
                     time = existing.plannedTime,
                     trip = existing.tripId,
+                    trainNumber = trainNumber,
                 ),
             )
         }
@@ -671,12 +674,12 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         dayPassageCache.values.flatten().distinct()
 
     fun refreshLineRows() {
-        val lineCount = allPassages().map { normLine(it.line) }.distinct().size
+        val lineCount = allPassages().map { it.displayLine }.distinct().size
         if (line.isEmpty())
             lineRow.setText(getString(R.string.alarm_line) + if (boardLoading || lineCount == 0) "" else " ($lineCount)")
         if (direction.isEmpty()) {
             val dirCount = if (line.isBlank()) 0 else allPassages()
-                .filter { normLine(it.line) == normLine(line) }.map { it.direction }.distinct().size
+                .filter { normLine(it.displayLine) == normLine(line) }.map { it.direction }.distinct().size
             directionRow.setText(getString(R.string.alarm_direction) +
                 if (boardLoading || line.isBlank() || dirCount == 0) "" else " ($dirCount)")
         }
@@ -688,6 +691,8 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
         catalogJob?.cancel()
         catalogRetryJob?.cancel()
         nightJob?.cancel()
+        routeLine = ""
+        trainNumber = ""
         line = ""
         direction = ""
         dayTimes.clear()
@@ -919,16 +924,43 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
             content = { container ->
                 LinearLayout(container.context).apply {
                     orientation = LinearLayout.VERTICAL
-                    items.forEachIndexed { index, label ->
-                        addView(OutlinedTextView(context).apply {
-                            text = label
-                            setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
-                            setOnClickListener {
-                                onPick(index)
-                                listDialog?.dismiss()
-                            }
-                        })
+                    val listContainer = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
                     }
+                    val filter = EditText(context).apply {
+                        hint = getString(R.string.alarm_filter_hint)
+                        inputType = InputType.TYPE_CLASS_TEXT
+                        setSingleLine()
+                        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                    }
+                    fun rebuild() {
+                        listContainer.removeAllViews()
+                        val matches = filterItemIndices(items, filter.text.toString())
+                        matches.take(100).forEach { index ->
+                            listContainer.addView(OutlinedTextView(context).apply {
+                                text = items[index]
+                                setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                                setOnClickListener {
+                                    onPick(index)
+                                    listDialog?.dismiss()
+                                }
+                            })
+                        }
+                        if (matches.size > 100) {
+                            listContainer.addView(OutlinedTextView(context).apply {
+                                text = getString(R.string.alarm_list_more, matches.size - 100)
+                                setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+                            })
+                        }
+                    }
+                    filter.addTextChangedListener(object : TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                        override fun afterTextChanged(s: Editable?) = rebuild()
+                    })
+                    addView(filter)
+                    addView(listContainer)
+                    rebuild()
                 }
             },
         )
@@ -1026,9 +1058,9 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     timeLabel?.text = dayTimes[currentDay].orEmpty()
                     val sel = dayTimes[currentDay].orEmpty()
                     val stationPlatforms = maxOf(stop?.platformNrs?.size ?: 0, stop?.pointNrs?.size ?: 0)
-                    val showLabel = stationPlatforms > 4 || isRailLine(line)
+                    val showLabel = stationPlatforms > 4 || isRailLine(routeLine.ifBlank { line })
                     val plat = if (sel.isEmpty() || !showLabel) null else dayPassageCache[dayParam(currentDay)]?.firstOrNull {
-                        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction) && it.time == sel
+                        normLine(it.displayLine) == normLine(line) && dirMatch(direction, it.direction) && it.time == sel
                     }?.platform?.takeIf { it.isNotBlank() }
                     platformLabel?.text = plat?.let { "Steig $it" }.orEmpty()
                 }
@@ -1039,9 +1071,15 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                             requireContext().showToast(R.string.alarm_loading)
                             return@setOnClickListener
                         }
-                        val lines = allPassages().map { it.line }.distinct().sorted()
-                        showListDialog(R.string.alarm_line, lines) { index ->
-                            line = lines.getOrNull(index).orEmpty()
+                        val lines = allPassages()
+                            .map { Triple(it.line, it.trainNumber, it.displayLine) }
+                            .distinct()
+                            .sortedWith { a, b -> compareLines(a.third, b.third) }
+                        showListDialog(R.string.alarm_line, lines.map { it.third }) { index ->
+                            val selected = lines.getOrNull(index) ?: return@showListDialog
+                            routeLine = selected.first
+                            trainNumber = selected.second
+                            line = selected.third
                             setText(line)
                             applyAutomaticSource()
                             direction = ""
@@ -1075,7 +1113,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                             requireContext().showToast(R.string.alarm_loading)
                             return@setOnClickListener
                         }
-                        val dirs = allPassages().filter { normLine(it.line) == normLine(line) }
+                        val dirs = allPassages().filter { normLine(it.displayLine) == normLine(line) }
                             .map { it.direction }.distinct().sorted()
                         showListDialog(R.string.alarm_direction, dirs) { index ->
                             direction = dirs.getOrNull(index).orEmpty()
@@ -1227,7 +1265,8 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                     stopId = selected.id,
                     lat = if (selected.lat.isNaN()) 0.0 else selected.lat,
                     lon = if (selected.lon.isNaN()) 0.0 else selected.lon,
-                    line = line,
+                    line = routeLine,
+                    trainNumber = trainNumber,
                     direction = direction,
                     destination = destination.ifBlank { direction },
                     destLat = destLat,
@@ -1270,6 +1309,14 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
     }
 }
 
+internal fun filterItemIndices(items: List<String>, query: String): List<Int> {
+    val normalized = query.trim().lowercase()
+    if (normalized.isEmpty()) return items.indices.toList()
+    return items.mapIndexedNotNull { index, label ->
+        index.takeIf { label.lowercase().contains(normalized) }
+    }
+}
+
 private fun lineChunks(l: String): List<Any> =
     Regex("(\\d+)|([A-Za-z]+)").findAll(normLine(l)).map {
         it.groupValues[1].toIntOrNull() as Any? ?: it.groupValues[2].uppercase()
@@ -1304,7 +1351,7 @@ internal fun passageTimesForDay(
 ): List<String> {
     if (line.isBlank() || direction.isBlank()) return emptyList()
     return passages.filter {
-        normLine(it.line) == normLine(line) && dirMatch(direction, it.direction)
+        normLine(it.displayLine) == normLine(line) && dirMatch(direction, it.direction)
     }.map { it.time }.distinct().sortedWith(::compareLines)
 }
 
