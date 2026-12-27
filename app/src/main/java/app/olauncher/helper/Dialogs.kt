@@ -285,6 +285,7 @@ fun Context.createDialog(
     onAction: () -> Unit = {},
     @StringRes secondaryAction: Int = 0,
     onSecondaryAction: () -> Unit = {},
+    iconActions: Boolean = false,
     content: ((ViewGroup) -> View)? = null,
 ): OlDialog {
     val dialog = OlDialog(this)
@@ -300,11 +301,20 @@ fun Context.createDialog(
     }
     if (neutral != 0) {
         binding.tvNeutral.setText(neutral)
-        binding.tvNeutral.isVisible = true
+        binding.tvNeutral.isVisible = !iconActions
+        binding.ivNeutralIcon.isVisible = iconActions
+        binding.ivNeutralIcon.contentDescription = getString(neutral)
     }
     if (secondaryAction != 0) {
         binding.tvSecondaryAction.setText(secondaryAction)
-        binding.tvSecondaryAction.isVisible = true
+        binding.tvSecondaryAction.isVisible = !iconActions
+        binding.ivSecondaryActionIcon.isVisible = iconActions
+        binding.ivSecondaryActionIcon.contentDescription = getString(secondaryAction)
+    }
+    if (iconActions) {
+        binding.tvAction.isVisible = false
+        binding.ivActionIcon.isVisible = true
+        binding.ivActionIcon.contentDescription = getString(action)
     }
     content?.let {
         binding.contentContainer.addView(it(binding.contentContainer))
@@ -329,19 +339,29 @@ fun Context.createDialog(
         }
     }
     binding.ivClose.imageTintList = android.content.res.ColorStateList.valueOf(menuTextColor(spec))
+    val actionTint = android.content.res.ColorStateList.valueOf(menuTextColor(spec))
+    binding.ivNeutralIcon.imageTintList = actionTint
+    binding.ivSecondaryActionIcon.imageTintList = actionTint
+    binding.ivActionIcon.imageTintList = actionTint
     binding.ivClose.setOnClickListener { dialog.dismiss() }
-    binding.tvNeutral.setOnClickListener {
+    val neutralListener = View.OnClickListener {
         onNeutral()
         dialog.dismiss()
     }
-    binding.tvSecondaryAction.setOnClickListener {
+    val secondaryListener = View.OnClickListener {
         onSecondaryAction()
         dialog.dismiss()
     }
-    binding.tvAction.setOnClickListener {
+    val actionListener = View.OnClickListener {
         onAction()
         dialog.dismiss()
     }
+    binding.tvNeutral.setOnClickListener(neutralListener)
+    binding.ivNeutralIcon.setOnClickListener(neutralListener)
+    binding.tvSecondaryAction.setOnClickListener(secondaryListener)
+    binding.ivSecondaryActionIcon.setOnClickListener(secondaryListener)
+    binding.tvAction.setOnClickListener(actionListener)
+    binding.ivActionIcon.setOnClickListener(actionListener)
     return dialog
 }
 

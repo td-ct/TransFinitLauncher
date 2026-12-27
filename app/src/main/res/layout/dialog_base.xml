@@ -95,6 +95,17 @@
             tools:text="@string/not_working"
             tools:visibility="visible" />
 
+        <ImageView
+            android:id="@+id/ivNeutralIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/alarm_discard_changes"
+            android:focusable="true"
+            android:padding="12dp"
+            android:src="@drawable/ic_close"
+            android:visibility="gone" />
+
         <app.olauncher.ui.widget.OutlinedTextView
             android:id="@+id/tvSecondaryAction"
             style="@style/TextSmall"
@@ -108,6 +119,17 @@
             tools:ignore="RtlSymmetry"
             tools:text="@string/alarm_delete"
             tools:visibility="visible" />
+
+        <ImageView
+            android:id="@+id/ivSecondaryActionIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/alarm_delete"
+            android:focusable="true"
+            android:padding="12dp"
+            android:src="@drawable/ic_delete"
+            android:visibility="gone" />
 
         <Space
             android:layout_width="0dp"
@@ -125,6 +147,17 @@
             android:padding="8dp"
             android:textSize="18sp"
             tools:text="@string/okay" />
+
+        <ImageView
+            android:id="@+id/ivActionIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/alarm_save"
+            android:focusable="true"
+            android:padding="12dp"
+            android:src="@drawable/ic_check"
+            android:visibility="gone" />
     </LinearLayout>
 
 </LinearLayout>

@@ -37,6 +37,7 @@ import app.olauncher.data.automaticSourceForLine
 import app.olauncher.data.displayTrainNumber
 import app.olauncher.data.alarmTimeLabel
 import app.olauncher.data.alarmLineLabel
+import app.olauncher.data.parseHhMm
 import app.olauncher.data.isDepartureInObservationWindow
 import app.olauncher.data.isRailLine
 import app.olauncher.data.kvgSourceForLine
@@ -98,9 +99,15 @@ internal fun journeyStopRoles(
     }
 }
 
+internal fun journeyClockTime(value: String): String {
+    val trimmed = value.trim()
+    val minutes = parseHhMm(trimmed) ?: return trimmed
+    return "%02d:%02d".format((minutes / 60) % 24, minutes % 60)
+}
+
 internal fun journeyStopTime(stop: DepartureAlarmClient.TripStop): String {
-    val arrival = stop.arrival.trim()
-    val departure = stop.departure.trim()
+    val arrival = journeyClockTime(stop.arrival)
+    val departure = journeyClockTime(stop.departure)
     return when {
         arrival.isNotEmpty() && departure.isNotEmpty() && arrival != departure -> "$arrival – $departure"
         departure.isNotEmpty() -> departure
@@ -1380,6 +1387,7 @@ private fun Fragment.showAddDepartureDialog(existing: WatchedDeparture? = null) 
                 showDepartureAlarmDialog()
             }
         },
+        iconActions = true,
         content = { container ->
             LinearLayout(container.context).apply {
                 orientation = LinearLayout.VERTICAL
