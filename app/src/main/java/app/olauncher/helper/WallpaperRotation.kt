@@ -24,8 +24,9 @@ internal fun wallpaperInfoVisible(
     source: String,
     currentImageUrl: String,
     info: WallpaperInfo?,
+    onDemand: Boolean = false,
 ): Boolean = PublicDomainWallpaper.isPublicDomainSource(source) &&
-    currentImageUrl.isNotBlank() && info?.imageUrl == currentImageUrl
+    (onDemand || currentImageUrl.isNotBlank() && info?.imageUrl == currentImageUrl)
 
 private fun clearWallpaperMetadata(prefs: Prefs) {
     prefs.dailyWallpaperUrl = ""
@@ -51,9 +52,9 @@ suspend fun rotateWallpaper(context: Context): Boolean {
 private suspend fun rotateWallpaperLocked(context: Context): Boolean {
     val prefs = Prefs(context)
     when (prefs.wallpaperSource) {
+        Constants.WALLPAPER_SOURCE_SYSTEM,
         Constants.WALLPAPER_SOURCE_NONE -> {
-            val applied = setPlainWallpaperByTheme(context, prefs.appTheme)
-            prefs.dailyWallpaper = false
+            val applied = restoreSystemWallpaper(context)
             clearWallpaperMetadata(prefs)
             prefs.lastWallpaperChange = 0L
             return applied
@@ -90,6 +91,18 @@ private suspend fun rotateWallpaperLocked(context: Context): Boolean {
         return true
     }
     return false
+}
+
+suspend fun restoreSystemWallpaper(context: Context): Boolean = withContext(Dispatchers.IO) {
+    try {
+        WallpaperManager.getInstance(context).clear(
+            WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+        )
+        true
+    } catch (e: Exception) {
+        e.printStackTrace()
+        false
+    }
 }
 
 suspend fun setSolidWallpaper(context: Context, color: Int): Boolean = withContext(Dispatchers.IO) {
@@ -140,9 +153,9 @@ suspend fun reapplyCurrentWallpaper(context: Context): Boolean {
         if (generation != wallpaperRotationGeneration.get()) return@withLock false
         val prefs = Prefs(context)
         val applied = when (prefs.wallpaperSource) {
+            Constants.WALLPAPER_SOURCE_SYSTEM,
             Constants.WALLPAPER_SOURCE_NONE -> {
-                val applied = setPlainWallpaperByTheme(context, prefs.appTheme)
-                prefs.dailyWallpaper = false
+                val applied = restoreSystemWallpaper(context)
                 clearWallpaperMetadata(prefs)
                 prefs.lastWallpaperChange = 0L
                 applied
@@ -173,15 +186,5 @@ suspend fun reapplyCurrentWallpaper(context: Context): Boolean {
         } else {
             applied
         }
-    }
-}
-
-suspend fun resetWallpaperMetadata(context: Context) {
-    wallpaperRotationMutex.withLock {
-        val prefs = Prefs(context)
-        prefs.dailyWallpaper = false
-        prefs.dailyWallpaperUrl = ""
-        prefs.setWallpaperInfo(null)
-        prefs.lastWallpaperChange = 0L
     }
 }

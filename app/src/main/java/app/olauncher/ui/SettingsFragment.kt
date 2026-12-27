@@ -202,8 +202,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.appLanguageLayout -> showLanguageMenu(view)
             R.id.autoShowKeyboard -> toggleKeyboardText()
-            R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
-            R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
             R.id.wallpaperSourceLayout -> showWallpaperSourceMenu(view)
             R.id.wallpaperCategoryLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperCategoryMenu(view)
             R.id.wallpaperKeywordLayout -> if (PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) showWallpaperKeywordDialog()
@@ -434,7 +432,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 requireContext().showToast(getString(R.string.alignment_changed))
             }
 
-            R.id.dailyWallpaper -> removeWallpaper()
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
@@ -464,8 +461,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         // Home button for recents feature disabled
         // binding.homeButtonRecents.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
-        binding.dailyWallpaperUrl.setOnClickListener(this)
-        binding.dailyWallpaper.setOnClickListener(this)
         binding.wallpaperSourceLayout.setOnClickListener(this)
         binding.wallpaperCategoryLayout.setOnClickListener(this)
         binding.wallpaperKeywordLayout.setOnClickListener(this)
@@ -516,7 +511,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.privacy.setOnClickListener(this)
         binding.footer.setOnClickListener(this)
 
-        binding.dailyWallpaper.setOnLongClickListener(this)
         binding.alignment.setOnLongClickListener(this)
         binding.appThemeText.setOnLongClickListener(this)
         binding.swipeLeftApp.setOnLongClickListener(this)
@@ -600,7 +594,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun showWallpaperSourceMenu(anchor: View) {
         val sources = listOf(
-            Constants.WALLPAPER_SOURCE_NONE,
+            Constants.WALLPAPER_SOURCE_SYSTEM,
             Constants.WALLPAPER_SOURCE_OPENVERSE,
             Constants.WALLPAPER_SOURCE_MET,
             Constants.WALLPAPER_SOURCE_COLOR,
@@ -861,39 +855,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         } catch (e: Exception) {
             e.printStackTrace()
         }
-    }
-
-    private fun removeWallpaper() {
-        if (requireContext().isEinkDisplay()) {
-            prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
-            setPlainWallpaper(requireContext(), android.R.color.white)
-        } else {
-            prefs.appTheme = AppCompatDelegate.MODE_NIGHT_YES
-            setPlainWallpaper(requireContext(), android.R.color.black)
-        }
-        prefs.dailyWallpaper = false
-        populateWallpaperText()
-        viewModel.cancelWallpaperWorker()
-    }
-
-    private fun toggleDailyWallpaperUpdate() {
-        if (!prefs.dailyWallpaper && prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_NONE) {
-            populateWallpaperText()
-            viewModel.cancelWallpaperWorker()
-            viewModel.rotateWallpaperNow()
-            return
-        }
-        prefs.dailyWallpaper = !prefs.dailyWallpaper
-        populateWallpaperText()
-        if (prefs.dailyWallpaper) {
-            viewModel.setWallpaperWorker()
-            viewModel.rotateWallpaperNow()
-            showWallpaperToasts()
-        } else viewModel.cancelWallpaperWorker()
-    }
-
-    private fun showWallpaperToasts() {
-        requireContext().showToast(getString(R.string.your_wallpaper_will_update_shortly))
     }
 
     private var pendingTextSizeScale: Float = -1f
@@ -1176,9 +1137,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateWallpaperText() {
-        if (prefs.dailyWallpaper) binding.dailyWallpaper.text = getString(R.string.on)
-        else binding.dailyWallpaper.text = getString(R.string.off)
-
         binding.wallpaperSource.text = getString(PublicDomainWallpaper.sourceLabel(prefs.wallpaperSource))
         binding.wallpaperCategory.text = getString(
             PublicDomainWallpaper.categoryFor(prefs.wallpaperSource, prefs.wallpaperCategory).label
@@ -1298,26 +1256,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         input?.showKeyboard()
     }
 
-    private fun intervalLabel(minutes: Int): String =
-        if (minutes >= 60 && minutes % 60 == 0)
+    private fun intervalLabel(minutes: Int): String = when {
+        minutes <= 0 -> getString(R.string.wallpaper_interval_on_demand)
+        minutes >= 60 && minutes % 60 == 0 ->
             resources.getQuantityString(R.plurals.wallpaper_interval_hours, minutes / 60, minutes / 60)
-        else
+        else ->
             resources.getQuantityString(R.plurals.wallpaper_interval_minutes, minutes, minutes)
+    }
 
     private fun updateWallpaperSource(source: String) {
-        if (source == Constants.WALLPAPER_SOURCE_NONE) {
-            if (prefs.wallpaperSource == source && !prefs.dailyWallpaper) {
-                viewModel.rotateWallpaperNow()
-                return
-            }
-            prefs.wallpaperSource = source
-            prefs.wallpaperCategory = PublicDomainWallpaper.ANY_CATEGORY
-            populateWallpaperText()
-            viewModel.cancelWallpaperWorker()
-            viewModel.rotateWallpaperNow()
+        if (prefs.wallpaperSource == source) {
+            if (source == Constants.WALLPAPER_SOURCE_SYSTEM) viewModel.rotateWallpaperNow()
             return
         }
-        if (prefs.wallpaperSource == source) return
         invalidateWallpaperRotations()
         prefs.wallpaperSource = source
         prefs.wallpaperCategory = PublicDomainWallpaper.ANY_CATEGORY
@@ -1350,8 +1301,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun updateWallpaperWorker() {
-        if (prefs.dailyWallpaper) viewModel.setWallpaperWorker()
-        viewModel.rotateWallpaperNow()
+        viewModel.setWallpaperWorker()
+        if (!PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource) || prefs.dailyWallpaper) {
+            viewModel.rotateWallpaperNow()
+        }
     }
 
     private fun updateHomeBottomAlignment() {

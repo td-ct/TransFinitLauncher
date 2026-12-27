@@ -198,8 +198,8 @@
     <string name="unable_to_open_shortcut">Verknüpfung kann nicht geöffnet werden</string>
     <string name="unable_to_open_app_info">App-Informationen können nicht geöffnet werden</string>
     <string name="bold_font">Fette Schrift</string>
-    <string name="wallpaper_source">Hintergrundbild-Quelle</string>
-    <string name="wallpaper_source_none">Kein Hintergrundbild (einfarbig)</string>
+    <string name="wallpaper_source">Quelle</string>
+    <string name="wallpaper_source_system">Systemhintergrund wiederherstellen</string>
     <string name="wallpaper_source_openverse">Openverse</string>
     <string name="wallpaper_source_met">The Met</string>
     <string name="wallpaper_category">Hintergrundbild-Kategorie</string>
@@ -225,6 +225,9 @@
     <string name="wallpaper_keyword">Hintergrundbild-Stichwort</string>
     <string name="wallpaper_keyword_message">Mit diesem Stichwort werden die neuen Hintergrundbilder gesucht. Leer lassen für beliebige Public-Domain-Bilder.</string>
     <string name="wallpaper_interval">Neues Hintergrundbild</string>
+    <string name="wallpaper_interval_on_demand">Nur auf Anfrage</string>
+    <string name="wallpaper_info_next">Neues Bild laden</string>
+    <string name="wallpaper_info_on_demand_message">Es wird kein neues Bild automatisch geladen. Über „Neues Bild laden“ rufst du eins ab.</string>
     <plurals name="wallpaper_interval_hours">
         <item quantity="one">Jede Stunde</item>
         <item quantity="other">Alle %1$d Stunden</item>

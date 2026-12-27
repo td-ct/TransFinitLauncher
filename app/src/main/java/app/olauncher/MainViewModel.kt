@@ -27,11 +27,9 @@ import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
 import app.olauncher.helper.reapplyCurrentWallpaper
 import app.olauncher.helper.reapplyWallpaperFrame
-import app.olauncher.helper.resetWallpaperMetadata
 import app.olauncher.helper.rotateWallpaper
 import app.olauncher.helper.formattedTimeSpent
 import app.olauncher.helper.getAppsList
-import app.olauncher.helper.invalidateWallpaperRotations
 import app.olauncher.helper.getPrivateSpaceApps
 import app.olauncher.helper.getPrivateSpaceUserHandle
 import app.olauncher.helper.hasBeenMinutes
@@ -308,8 +306,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setWallpaperWorker() {
-        if (prefs.wallpaperSource == Constants.WALLPAPER_SOURCE_NONE) {
-            cancelWallpaperWorker()
+        if (!prefs.dailyWallpaper) {
+            WorkManager.getInstance(appContext).cancelUniqueWork(Constants.WALLPAPER_WORKER_NAME)
             return
         }
         val constraints = Constraints.Builder()
@@ -334,19 +332,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
                 uploadWorkRequest
             )
-    }
-
-    fun cancelWallpaperWorker() {
-        WorkManager.getInstance(appContext).cancelUniqueWork(Constants.WALLPAPER_WORKER_NAME)
-        prefs.dailyWallpaper = false
-        prefs.dailyWallpaperUrl = ""
-        prefs.setWallpaperInfo(null)
-        prefs.lastWallpaperChange = 0L
-        invalidateWallpaperRotations()
-        viewModelScope.launch(Dispatchers.IO) {
-            resetWallpaperMetadata(appContext)
-            withContext(Dispatchers.Main) { refreshHome(false) }
-        }
     }
 
     fun reconcileWallpaper() {

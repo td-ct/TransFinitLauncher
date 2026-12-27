@@ -22,9 +22,18 @@ class WallpaperRotationTest {
 
     @Test
     fun infoIconIsHiddenForNonImageAndNonAppSources() {
-        assertFalse(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_NONE, imageUrl, info))
+        assertFalse(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_SYSTEM, imageUrl, info))
         assertFalse(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_COLOR, imageUrl, info))
         assertFalse(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_CUSTOM, imageUrl, info))
-        assertFalse(PublicDomainWallpaper.isPublicDomainSource(Constants.WALLPAPER_SOURCE_NONE))
+        assertFalse(PublicDomainWallpaper.isPublicDomainSource(Constants.WALLPAPER_SOURCE_SYSTEM))
+    }
+
+    @Test
+    fun onDemandInfoActionIsVisibleWithoutCurrentImageMetadata() {
+        assertTrue(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_OPENVERSE, "", null, onDemand = true))
+        assertTrue(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_MET, "", null, onDemand = true))
+        assertFalse(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_SYSTEM, "", null, onDemand = true))
+        assertFalse(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_COLOR, "", null, onDemand = true))
+        assertFalse(wallpaperInfoVisible(Constants.WALLPAPER_SOURCE_CUSTOM, "", null, onDemand = true))
     }
 }

@@ -59,6 +59,7 @@ object Constants {
 
     const val WALLPAPER_SOURCE_LEGACY_OLAUNCHER = "default"
     const val WALLPAPER_SOURCE_NONE = "none"
+    const val WALLPAPER_SOURCE_SYSTEM = "system"
     const val WALLPAPER_SOURCE_OPENVERSE = "openverse"
     const val WALLPAPER_SOURCE_MET = "met"
     const val WALLPAPER_SOURCE_COLOR = "color"
@@ -67,7 +68,7 @@ object Constants {
     const val WALLPAPER_BRIGHTNESS_LIGHT = "light"
     const val WALLPAPER_BRIGHTNESS_DARK = "dark"
 
-    val WALLPAPER_INTERVALS_MINUTES = listOf(5, 15, 30, 60, 180, 360, 720, 1440)
+    val WALLPAPER_INTERVALS_MINUTES = listOf(0, 5, 15, 30, 60, 180, 360, 720, 1440)
     const val DEFAULT_WALLPAPER_INTERVAL_MINUTES = 240
     const val MIN_PERIODIC_WALLPAPER_MINUTES = 15
     const val WALLPAPER_FRAME_AUTO = 0
@@ -166,4 +167,25 @@ object Constants {
     const val DIGITAL_WELLBEING_SAMSUNG_PACKAGE_NAME = "com.samsung.android.forest"
     const val DIGITAL_WELLBEING_SAMSUNG_ACTIVITY = "com.samsung.android.forest.launcher.LauncherActivity"
     const val WALLPAPER_WORKER_NAME = "WALLPAPER_WORKER_NAME"
+
+    internal fun normalizeWallpaperSource(source: String): String = when (source) {
+        WALLPAPER_SOURCE_LEGACY_OLAUNCHER -> WALLPAPER_SOURCE_OPENVERSE
+        WALLPAPER_SOURCE_NONE -> WALLPAPER_SOURCE_SYSTEM
+        else -> source
+    }
+
+    internal fun migratedWallpaperIntervalMinutes(
+        storedMinutes: Int,
+        storedHours: Int,
+        dailyWallpaper: Boolean,
+    ): Int = when {
+        storedMinutes == 0 -> 0
+        storedMinutes > 0 -> if (dailyWallpaper) storedMinutes else 0
+        dailyWallpaper -> storedHours.coerceAtLeast(1) * 60
+        else -> 0
+    }
+
+    internal fun automaticWallpaperEnabled(source: String, intervalMinutes: Int): Boolean =
+        intervalMinutes > 0 &&
+            (source == WALLPAPER_SOURCE_OPENVERSE || source == WALLPAPER_SOURCE_MET)
 }

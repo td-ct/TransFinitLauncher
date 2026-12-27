@@ -262,8 +262,8 @@
     <string name="invalid_shortcut">Invalid shortcut</string>
     <string name="shortcut_not_found">Shortcut not found</string>
     <string name="unable_to_open_shortcut">Unable to open shortcut</string>
-    <string name="wallpaper_source">Wallpaper source</string>
-    <string name="wallpaper_source_none">No wallpaper (plain colour)</string>
+    <string name="wallpaper_source">Source</string>
+    <string name="wallpaper_source_system">Restore system wallpaper</string>
     <string name="wallpaper_source_openverse">Openverse</string>
     <string name="wallpaper_source_met">The Met</string>
     <string name="wallpaper_source_color">Solid colour</string>
@@ -297,7 +297,8 @@
     <string name="wallpaper_category_arts_africa_oceania_americas">Arts of Africa, Oceania &amp; the Americas</string>
     <string name="wallpaper_keyword">Wallpaper keyword</string>
     <string name="wallpaper_keyword_message">The new wallpapers are searched with this keyword. Leave it empty to get any public domain image.</string>
-    <string name="wallpaper_interval">New wallpaper every</string>
+    <string name="wallpaper_interval">New wallpaper</string>
+    <string name="wallpaper_interval_on_demand">Only on request</string>
     <plurals name="wallpaper_interval_hours">
         <item quantity="one">Every hour</item>
         <item quantity="other">Every %1$d hours</item>
@@ -336,7 +337,8 @@
     <string name="wallpaper_frame_light_grey">Light grey</string>
     <string name="wallpaper_info_title">Wallpaper</string>
     <string name="wallpaper_info_open">Open source</string>
-    <string name="wallpaper_info_next">Next image</string>
+    <string name="wallpaper_info_next">Load new image</string>
+    <string name="wallpaper_info_on_demand_message">No image is loaded automatically. Use “Load new image” to fetch one.</string>
     <string name="wallpaper_info_loading">Fetching image info…</string>
 
     <string name="app_language">Language</string>

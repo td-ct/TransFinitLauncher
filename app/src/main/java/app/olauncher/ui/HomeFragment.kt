@@ -886,13 +886,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun requestWallpaperInfoIfMissing() {
-        if (wallpaperInfoRequested) return
-        if (wallpaperInfoVisible(prefs.wallpaperSource, prefs.dailyWallpaperUrl, prefs.getWallpaperInfo())) return
-        if (!prefs.dailyWallpaper || !PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) {
+        if (!PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) {
             wallpaperInfoRequested = false
             binding.wallpaperInfo.isVisible = false
             return
         }
+        if (prefs.wallpaperIntervalMinutes == 0) {
+            populateWallpaperInfo()
+            return
+        }
+        if (wallpaperInfoRequested) return
+        if (wallpaperInfoVisible(prefs.wallpaperSource, prefs.dailyWallpaperUrl, prefs.getWallpaperInfo())) return
         wallpaperInfoRequested = true
         viewModel.rotateWallpaperNow()
     }
@@ -902,6 +906,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             prefs.wallpaperSource,
             prefs.dailyWallpaperUrl,
             prefs.getWallpaperInfo(),
+            onDemand = prefs.wallpaperIntervalMinutes == 0,
         )
         binding.wallpaperInfo.isVisible = visible
         if (visible) wallpaperInfoRequested = false
@@ -909,12 +914,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun showWallpaperInfoDialog() {
+        if (!PublicDomainWallpaper.isPublicDomainSource(prefs.wallpaperSource)) return
         val info = prefs.getWallpaperInfo()
-        if (info == null || !wallpaperInfoVisible(prefs.wallpaperSource, prefs.dailyWallpaperUrl, info)) {
+        val currentInfo = info?.takeIf {
+            wallpaperInfoVisible(prefs.wallpaperSource, prefs.dailyWallpaperUrl, it)
+        }
+        if (prefs.wallpaperIntervalMinutes == 0 && currentInfo == null) {
+            requireContext().createDialog(
+                title = R.string.wallpaper_info_title,
+                action = R.string.wallpaper_info_next,
+                message = R.string.wallpaper_info_on_demand_message,
+                onAction = { viewModel.rotateWallpaperNow() },
+            ).showRespectingStatusBar()
+            return
+        }
+        if (currentInfo == null) {
             populateWallpaperInfo()
             return
         }
-        val message = if (info.details.isBlank()) info.title else "${info.title}\n\n${info.details}"
+        val message = if (currentInfo.details.isBlank()) currentInfo.title
+        else "${currentInfo.title}\n\n${currentInfo.details}"
         val dialog = requireContext().createDialog(
             title = R.string.wallpaper_info_title,
             action = R.string.wallpaper_info_open,
@@ -922,7 +941,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             neutral = R.string.wallpaper_info_next,
             onNeutral = { viewModel.rotateWallpaperNow() },
             onAction = {
-                if (info.hasSourcePage) requireContext().openUrl(info.sourcePage)
+                if (currentInfo.hasSourcePage) requireContext().openUrl(currentInfo.sourcePage)
             },
         )
         dialog.showRespectingStatusBar()

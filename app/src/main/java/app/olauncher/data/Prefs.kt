@@ -174,19 +174,17 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEYBOARD_MESSAGE, false)
         set(value) = prefs.edit { putBoolean(KEYBOARD_MESSAGE, value).apply() }
 
-    var dailyWallpaper: Boolean
-        get() = prefs.getBoolean(DAILY_WALLPAPER, false)
-        set(value) = prefs.edit { putBoolean(DAILY_WALLPAPER, value).apply() }
+    val dailyWallpaper: Boolean
+        get() = Constants.automaticWallpaperEnabled(wallpaperSource, wallpaperIntervalMinutes)
 
     var dailyWallpaperUrl: String
         get() = prefs.getString(DAILY_WALLPAPER_URL, "").toString()
         set(value) = prefs.edit { putString(DAILY_WALLPAPER_URL, value).apply() }
 
     var wallpaperSource: String
-        get() = prefs.getString(WALLPAPER_SOURCE, Constants.WALLPAPER_SOURCE_OPENVERSE)
-            .toString()
-            .takeIf { it != Constants.WALLPAPER_SOURCE_LEGACY_OLAUNCHER }
-            ?: Constants.WALLPAPER_SOURCE_OPENVERSE
+        get() = Constants.normalizeWallpaperSource(
+            prefs.getString(WALLPAPER_SOURCE, Constants.WALLPAPER_SOURCE_OPENVERSE).toString()
+        )
         set(value) = prefs.edit { putString(WALLPAPER_SOURCE, value).apply() }
 
     var wallpaperCategory: String
@@ -208,12 +206,29 @@ class Prefs(context: Context) {
     var wallpaperIntervalMinutes: Int
         get() {
             val stored = prefs.getInt(WALLPAPER_INTERVAL_MINUTES, -1)
-            if (stored > 0) return stored
-            val migrated = prefs.getInt(WALLPAPER_INTERVAL_HOURS, 4) * 60
-            prefs.edit { putInt(WALLPAPER_INTERVAL_MINUTES, migrated).apply() }
+            val daily = prefs.getBoolean(DAILY_WALLPAPER, false)
+            val migrated = Constants.migratedWallpaperIntervalMinutes(
+                stored,
+                prefs.getInt(WALLPAPER_INTERVAL_HOURS, 4),
+                daily,
+            )
+            if (stored != migrated || daily != (migrated > 0)) {
+                prefs.edit {
+                    putInt(WALLPAPER_INTERVAL_MINUTES, migrated)
+                    putBoolean(DAILY_WALLPAPER, migrated > 0)
+                    apply()
+                }
+            }
             return migrated
         }
-        set(value) = prefs.edit { putInt(WALLPAPER_INTERVAL_MINUTES, value).apply() }
+        set(value) {
+            val minutes = value.coerceAtLeast(0)
+            prefs.edit {
+                putInt(WALLPAPER_INTERVAL_MINUTES, minutes)
+                putBoolean(DAILY_WALLPAPER, minutes > 0)
+                apply()
+            }
+        }
 
     var wallpaperFrame: Int
         get() = prefs.getInt(WALLPAPER_FRAME, Constants.WALLPAPER_FRAME_AUTO)
