@@ -44,9 +44,18 @@ fun alarmLineLabel(line: String, trainNumber: String, routeNumber: String = ""):
     return "$route ($number)"
 }
 
+fun formatServiceTime(value: String): String {
+    val trimmed = value.trim()
+    val totalMinutes = parseHhMm(trimmed) ?: return trimmed
+    val dayOffset = totalMinutes / 1440
+    val clock = "%02d:%02d".format((totalMinutes / 60) % 24, totalMinutes % 60)
+    return if (dayOffset == 0) clock else "$clock +$dayOffset"
+}
+
 fun alarmTimeLabel(time: String, trainNumber: String): String {
     val number = displayTrainNumber(trainNumber)
-    return if (number.isEmpty()) time else "$time ($number)"
+    val formattedTime = formatServiceTime(time)
+    return if (number.isEmpty()) formattedTime else "$formattedTime ($number)"
 }
 
 data class WatchedDeparture(

@@ -38,6 +38,7 @@ import app.olauncher.data.displayTrainNumber
 import app.olauncher.data.alarmTimeLabel
 import app.olauncher.data.alarmLineLabel
 import app.olauncher.data.parseHhMm
+import app.olauncher.data.formatServiceTime
 import app.olauncher.data.isDepartureInObservationWindow
 import app.olauncher.data.isRailLine
 import app.olauncher.data.kvgSourceForLine
@@ -99,17 +100,21 @@ internal fun journeyStopRoles(
     }
 }
 
-internal fun journeyClockTime(value: String): String {
-    val trimmed = value.trim()
-    val minutes = parseHhMm(trimmed) ?: return trimmed
-    return "%02d:%02d".format((minutes / 60) % 24, minutes % 60)
-}
+internal fun journeyClockTime(value: String): String = formatServiceTime(value)
 
 internal fun journeyStopTime(stop: DepartureAlarmClient.TripStop): String {
     val arrival = journeyClockTime(stop.arrival)
     val departure = journeyClockTime(stop.departure)
+    val arrivalMinutes = parseHhMm(stop.arrival)
+    val departureMinutes = parseHhMm(stop.departure)
+    val sameClockTime = arrival == departure ||
+        (arrivalMinutes != null && departureMinutes != null &&
+            arrivalMinutes % 1440 == departureMinutes % 1440)
     return when {
-        arrival.isNotEmpty() && departure.isNotEmpty() && arrival != departure -> "$arrival – $departure"
+        arrival.isNotEmpty() && departure.isNotEmpty() && !sameClockTime -> "$arrival – $departure"
+        arrival.isNotEmpty() && departure.isNotEmpty() &&
+            arrivalMinutes != null && departureMinutes != null &&
+            arrivalMinutes > departureMinutes -> arrival
         departure.isNotEmpty() -> departure
         else -> arrival
     }
@@ -345,7 +350,7 @@ fun Fragment.showDepartureAlarmDialog() {
             val days = DAY_ORDER.filter { item.days.contains(it) }
                 .joinToString(" ") { dayLabel(it) }
             append(days)
-            append(" ").append(item.plannedTime)
+            append(" ").append(formatServiceTime(item.plannedTime))
             append(" · ").append(item.stopName)
             if (item.direction.isNotBlank()) append(" → ").append(item.direction)
             append(" · ").append(item.displayLine)
@@ -494,7 +499,7 @@ private fun Fragment.showTripJourneyDialog(item: WatchedDeparture) {
     val journeyDialog = context.createDialog(
         title = R.string.alarm_journey,
         action = R.string.close,
-        messageText = "${item.plannedTime} · ${item.stopName} · ${item.displayLine}",
+        messageText = "${formatServiceTime(item.plannedTime)} · ${item.stopName} · ${item.displayLine}",
         content = { content },
     )
     journeyDialog.showRespectingStatusBar()

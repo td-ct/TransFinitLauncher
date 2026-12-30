@@ -536,15 +536,17 @@ class DepartureAlarmDialogsTest {
             journeyStopTime(DepartureAlarmClient.TripStop(0, "A", 0.0, 0.0, "08:05", "")),
         )
         assertEquals(
-            "01:36 – 01:40",
+            "01:36 +1 – 01:40 +1",
             journeyStopTime(DepartureAlarmClient.TripStop(0, "A", 0.0, 0.0, "25:36", "25:40")),
         )
         assertEquals(
-            "01:40",
+            "01:40 +1",
             journeyStopTime(DepartureAlarmClient.TripStop(0, "A", 0.0, 0.0, "25:40", "01:40")),
         )
-        assertEquals("00:00", journeyClockTime("24:00"))
-        assertEquals("04:22", journeyClockTime("28:22"))
+        assertEquals("23:59", journeyClockTime("23:59"))
+        assertEquals("00:00 +1", journeyClockTime("24:00"))
+        assertEquals("00:07 +1", journeyClockTime("24:07"))
+        assertEquals("04:22 +1", journeyClockTime("28:22"))
     }
 
     @Test

@@ -180,6 +180,17 @@ class DepartureAlarmTest {
     }
 
     @Test
+    fun serviceTimeLabelsKeepTheNextDayOffset() {
+        assertEquals("23:59", formatServiceTime("23:59"))
+        assertEquals("00:00 +1", formatServiceTime("24:00"))
+        assertEquals("00:07 +1", formatServiceTime("24:07"))
+        assertEquals("01:09 +1", formatServiceTime("25:09"))
+        assertEquals("23:59 +1", formatServiceTime("47:59"))
+        assertEquals("01:09 +1 (9)", alarmTimeLabel("25:09", "000009"))
+        assertEquals(1509, parseHhMm("25:09"))
+    }
+
+    @Test
     fun railLineDetectionSeparatesTrainsFromBuses() {
         assertTrue(isRailLine("RE7"))
         assertTrue(isRailLine("RE 7"))
